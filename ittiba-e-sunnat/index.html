@@ -158,6 +158,10 @@ html[lang="en"] .tile .t{line-height:1.35; font-size:.95em}
 .person .av{width:44px; height:44px; border-radius:12px; flex:none; background:var(--black); color:var(--saffron-lt); display:flex; align-items:center; justify-content:center}
 .person .av svg{width:22px; height:22px}
 .person .pn{font-weight:700; color:var(--black); line-height:1.9}
+.person.has-intro{grid-column:1/-1; align-items:flex-start}
+.person.has-intro .av{width:84px; height:84px; border:2px solid var(--saffron); border-radius:14px}
+.person .pbody{display:flex; flex-direction:column; min-width:0}
+.person .pi{display:block; font-size:.92em; color:#444; line-height:1.9; margin-top:2px}
 .chips{display:flex; gap:8px; flex-wrap:wrap; justify-content:center}
 .chip{background:var(--ivory); border:1px solid var(--line-2); color:var(--black); border-radius:999px; padding:2px 16px; font-size:.95em; line-height:2.1}
 .bayan{display:flex; align-items:center; gap:12px; background:var(--paper); border:1px solid var(--line); border-radius:14px; padding:12px 14px; margin:10px 0; text-decoration:none; color:var(--ink); box-shadow:var(--sh-1); transition:border-color .15s, box-shadow .15s, transform .15s}
@@ -814,7 +818,7 @@ function azTab(i){document.querySelectorAll(".az-b").forEach(function(b,j){b.cla
   /* NAIBEEN (v5.6) — order by age. To add a person: add one line {n:'name', img:''}.
      To add a photo: put the file in people/ and set img:'people/<file>.jpg'. */
   var PEOPLE=[
-    {n:'خلیفہ کرنل اورنگزیب عظیمی نقشبندی', img:''},
+    {n:'خلیفہ کرنل اورنگزیب عظیمی نقشبندی', img:'people/colonel-aurangzeb.jpg', k:'naibeen.001', d:'تاریخِ پیدائش: <span class="lat">9</span> جنوری <span class="lat">1970</span><br>تعلیم: ایم بی اے (ایچ آر ایم)<br>پاک فوج: <span class="lat">28</span> ستمبر <span class="lat">1986</span> تا اکتوبر <span class="lat">2018</span> (ریٹائرڈ کرنل)<br>بیعت: <span class="lat">1986</span><br>خلافت: حضور پیر کرامت علی رزّاقی نقشبندی کی طرف سے عطا ہوئی'},
     {n:'خلیفہ سعید اختر کرامتی نقشبندی', img:'people/saeed-akhtar.jpg'},
     {n:'خلیفہ منظور حسین کرامتی نقشبندی', img:''},
     {n:'خلیفہ محمد سمیع اللہ عظیمی نقشبندی', img:''},
@@ -826,6 +830,7 @@ function azTab(i){document.querySelectorAll(".az-b").forEach(function(b,j){b.cla
   ];
   document.getElementById('people').innerHTML=PEOPLE.map(function(p){
     var av=p.img?'<img src="'+p.img+'" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">':svg('user');
+    if(p.d) return '<div class="person has-intro"><span class="av">'+av+'</span><span class="pbody"><span class="pn">'+p.n+'</span><span class="pi" data-key="'+p.k+'">'+p.d+'</span></span></div>';
     return '<div class="person"><span class="av">'+av+'</span><span class="pn">'+p.n+'</span></div>';}).join('');
 
   var SOON='<div class="soon"><svg class="orn" viewBox="0 0 64 64"><g fill="none" stroke="#d0701f" stroke-width="2"><rect x="14" y="14" width="36" height="36" transform="rotate(45 32 32)"/><rect x="14" y="14" width="36" height="36"/></g><circle cx="32" cy="32" r="6" fill="#141414"/></svg><b>جلد آ رہا ہے</b><span>اس حصے کی تفصیل جلد شامل کی جائے گی، ان شاء اللہ۔</span></div>';
