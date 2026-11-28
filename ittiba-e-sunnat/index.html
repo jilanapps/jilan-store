@@ -164,6 +164,13 @@ html[lang="en"] .tile .t{line-height:1.35; font-size:.95em}
 .person .pi{display:block; font-size:.92em; color:#444; line-height:1.9; margin-top:2px}
 .chips{display:flex; gap:8px; flex-wrap:wrap; justify-content:center}
 .chip{background:var(--ivory); border:1px solid var(--line-2); color:var(--black); border-radius:999px; padding:2px 16px; font-size:.95em; line-height:2.1}
+.mz-tab{cursor:pointer; font-family:inherit}
+.mz-tab.on{background:var(--black); color:#ffffff; border-color:var(--saffron); box-shadow:0 0 0 2px var(--saffron)}
+.mz-p{display:none; margin-top:16px; padding-top:12px; border-top:1px solid var(--line)}
+.mz-p.on{display:block}
+.mz-h{text-align:center; color:var(--black); margin:0 0 6px}
+.mz-sub{color:var(--saffron-deep,#d0701f); margin:10px 0 4px}
+.mz-soon{text-align:center; margin-top:10px}
 .bayan{display:flex; align-items:center; gap:12px; background:var(--paper); border:1px solid var(--line); border-radius:14px; padding:12px 14px; margin:10px 0; text-decoration:none; color:var(--ink); box-shadow:var(--sh-1); transition:border-color .15s, box-shadow .15s, transform .15s}
 .bayan:hover{border-color:var(--saffron-tint-2); box-shadow:var(--sh-2); transform:translateY(-1px)}
 .bayan>div{min-width:0}
@@ -665,11 +672,17 @@ html[dir="ltr"] .tz-force{text-align:left}
   <section class="panel" id="marakiz" data-title="ذیلی مراکز و مدارس">
     <div class="card">
       <h2 data-key="marakiz.001">ذیلی مراکز و مدارس</h2><div class="rule"></div>
-      <div class="chips">
-        <span data-key="marakiz.002" class="chip">اسلام پور</span><span data-key="marakiz.003" class="chip">کوٹلی نجابت</span><span data-key="marakiz.004" class="chip">وہاڑی</span><span data-key="marakiz.005" class="chip">کوٹ مصری خان</span><span data-key="marakiz.006" class="chip">مہاجر گوٹھ</span><span data-key="marakiz.007" class="chip">گوٹھ ابڑو</span><span data-key="marakiz.008" class="chip">35 چک</span><span data-key="marakiz.009" class="chip">راؤ گڑھ</span>
-      </div>
-      <div class="mk-gal mk-one"><img src="people/faizan-e-azeem-islampur.jpg" alt="Faizan-e-Azeem Masjid Islam Pur" loading="lazy"></div><p class="mk-cap" data-key="marakiz.002a">بہارِ مدینہ فیضانِ عظیم مسجد، اسلام پور</p>
-      <p data-key="marakiz.010" class="muted" style="text-align:center; margin-top:12px">باقی مراکز و مدارس کی تفصیل جلد شامل کی جائے گی، ان شاء اللہ۔</p>
+      <div class="chips mz-tabs"><button type="button" class="chip mz-tab on" onclick="mzTab(0)"><span data-key="marakiz.002">اسلام پور</span></button><button type="button" class="chip mz-tab" onclick="mzTab(1)"><span data-key="marakiz.003">کوٹلی نجابت</span></button><button type="button" class="chip mz-tab" onclick="mzTab(2)"><span data-key="marakiz.004">وہاڑی</span></button><button type="button" class="chip mz-tab" onclick="mzTab(3)"><span data-key="marakiz.005">کوٹ مصری خان</span></button><button type="button" class="chip mz-tab" onclick="mzTab(4)"><span data-key="marakiz.006">مہاجر گوٹھ</span></button><button type="button" class="chip mz-tab" onclick="mzTab(5)"><span data-key="marakiz.007">گوٹھ ابڑو</span></button><button type="button" class="chip mz-tab" onclick="mzTab(6)"><span data-key="marakiz.008">35 چک</span></button><button type="button" class="chip mz-tab" onclick="mzTab(7)"><span data-key="marakiz.009">راؤ گڑھ</span></button><button type="button" class="chip mz-tab" onclick="mzTab(8)"><span data-key="marakiz.011">العظیم مکتب قرآنِ کریم، <span class="lat">135-10/R</span></span></button></div>
+      <div class="mz-p on"><h3 class="mz-h"><span data-key="marakiz.002">اسلام پور</span></h3><div class="mk-gal mk-one"><img src="people/faizan-e-azeem-islampur.jpg" alt="Faizan-e-Azeem Masjid Islam Pur" loading="lazy"></div><p class="mk-cap" data-key="marakiz.002a">بہارِ مدینہ فیضانِ عظیم مسجد، اسلام پور</p><p data-key="marakiz.015" class="muted mz-soon">تفصیل جلد شامل کی جائے گی، ان شاء اللہ۔</p></div>
+      <div class="mz-p"><h3 class="mz-h"><span data-key="marakiz.003">کوٹلی نجابت</span></h3><p data-key="marakiz.015" class="muted mz-soon">تفصیل جلد شامل کی جائے گی، ان شاء اللہ۔</p></div>
+      <div class="mz-p"><h3 class="mz-h"><span data-key="marakiz.004">وہاڑی</span></h3><p data-key="marakiz.015" class="muted mz-soon">تفصیل جلد شامل کی جائے گی، ان شاء اللہ۔</p></div>
+      <div class="mz-p"><h3 class="mz-h"><span data-key="marakiz.005">کوٹ مصری خان</span></h3><p data-key="marakiz.015" class="muted mz-soon">تفصیل جلد شامل کی جائے گی، ان شاء اللہ۔</p></div>
+      <div class="mz-p"><h3 class="mz-h"><span data-key="marakiz.006">مہاجر گوٹھ</span></h3><p data-key="marakiz.015" class="muted mz-soon">تفصیل جلد شامل کی جائے گی، ان شاء اللہ۔</p></div>
+      <div class="mz-p"><h3 class="mz-h"><span data-key="marakiz.007">گوٹھ ابڑو</span></h3><p data-key="marakiz.015" class="muted mz-soon">تفصیل جلد شامل کی جائے گی، ان شاء اللہ۔</p></div>
+      <div class="mz-p"><h3 class="mz-h"><span data-key="marakiz.008">35 چک</span></h3><p data-key="marakiz.015" class="muted mz-soon">تفصیل جلد شامل کی جائے گی، ان شاء اللہ۔</p></div>
+      <div class="mz-p"><h3 class="mz-h"><span data-key="marakiz.009">راؤ گڑھ</span></h3><p data-key="marakiz.015" class="muted mz-soon">تفصیل جلد شامل کی جائے گی، ان شاء اللہ۔</p></div>
+      <div class="mz-p"><h3 class="mz-h"><span data-key="marakiz.011">العظیم مکتب قرآنِ کریم، <span class="lat">135-10/R</span></span></h3><div class="mk-gal mk-one"><img src="people/al-azeem-maktab-135-10r.jpg" alt="Al-Azeem Maktab Quran-e-Kareem 135-10/R" loading="lazy"></div><p class="mk-cap" data-key="marakiz.012">العظیم مکتب قرآنِ کریم، <span class="lat">135-10/R</span></p><h4 class="mz-sub" data-key="marakiz.013">تعارف</h4><p data-key="marakiz.014"><span class="lat">2019</span> میں بانی و قائد تحریک اتباعِ سنت پاکستان راؤ کرامت علی رزّاقی صاحب نے اپنے دستِ شفقت سے العظیم مکتب قرآنِ کریم کا سنگِ بنیاد رکھا۔ یہ ادارہ تحریک اتباعِ سنت پاکستان کا ایک ذیلی مرکز ہے۔ اس مقصد کے لیے راؤ محمد ساجد ڈرائیور ولد خوشی محمد نے اپنے <span class="lat">10</span> مرلے کا پلاٹ مکتب کے قیام کے لیے وقف کیا۔ بانیِ تحریک کے مکاتب کے قیام کے مشن کو عملی جامہ پہنانے کی غرض سے راؤ محمد مبشر عظیمی نے اس کی ترغیبی مہم کا آغاز <span class="lat">2017</span> میں کیا تھا۔</p></div>
+      <script>function mzTab(i){document.querySelectorAll(".mz-tab").forEach(function(b,j){b.classList.toggle("on",j===i)});document.querySelectorAll(".mz-p").forEach(function(p,j){p.classList.toggle("on",j===i)});var p=document.querySelectorAll(".mz-p")[i];if(p&&p.scrollIntoView)p.scrollIntoView({behavior:"smooth",block:"nearest"});}</script>
     </div>
   </section>
 
@@ -890,7 +903,7 @@ function azTab(i){document.querySelectorAll(".az-b").forEach(function(b,j){b.cla
   window.tzSwap=function(lang, reapply){
     if(lang!=='ur' && CACHE[lang]===undefined && !LOADING[lang]){
       LOADING[lang]=1;
-      var sc=document.createElement('script'); sc.src=BASE+lang+'.js'+(location.protocol.indexOf('http')===0?'?v=53':'');
+      var sc=document.createElement('script'); sc.src=BASE+lang+'.js'+(location.protocol.indexOf('http')===0?'?v=60':'');
       var done=function(){ LOADING[lang]=0; var C=window.TZ_CONTENT||{}; CACHE[lang]=C[lang]||{}; if(document.documentElement.getAttribute('data-lang')===lang && reapply) reapply(); };
       sc.onload=done; sc.onerror=done; document.head.appendChild(sc);
     }
