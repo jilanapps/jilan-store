@@ -719,6 +719,8 @@
     // v4.13: chunked video — the chunks are uploaded first under a known
     // message id, then the message doc is written with that same id.
     if (data.type === "video" && data.video) msg.video = data.video;
+    // v4.18: walkie-talkie flag (auto-plays on the other phone while the app is open).
+    if (data.walkie && data.type === "voice") msg.walkie = true;
     // v4.8: location / disappearing timer / system note (features.js).
     if (JC.applyMessageExtras) JC.applyMessageExtras(msg, data, false);
     if (!msg.mediaData) delete msg.mediaData;
@@ -851,7 +853,15 @@
   };
 
   // ---------- voice messages (max 60 s, low bitrate, no Storage) ----------
+  // v4.18: WhatsApp-style recorder rebuilt (user report 2026-11-29):
+  //  - hold = record, release = send, slide LEFT = cancel, slide UP = lock
+  //  - quick tap does NOT record: shows "Hold to record, release to send"
+  //  - under 1 s is always discarded (no accidental 0:01 messages)
+  //  - releasing before the mic opens aborts the start (no ghost recording)
+  //  - locked mode: Delete, Pause / Resume, preview Play (while paused), Send
+  //  - opts.walkie = Walkie-Talkie message (auto-plays on the other phone)
   var recorder = null, recChunks = [], recTimer = null, recSeconds = 0, recStream = null, recStartedAt = 0;
+  var recPausedAt = 0, recPausedMs = 0, recAbort = false, recWalkie = false, recPreview = null;
   JC.pickVoiceMime = function () {
     if (typeof MediaRecorder === "undefined") return "";
     var list = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"];
@@ -861,80 +871,140 @@
     return "";
   };
   function fmtRec(sec) { return Math.floor(sec / 60) + ":" + (sec % 60 < 10 ? "0" : "") + (sec % 60); }
-  JC.isRecording = function () { return !!(recorder && recorder.state === "recording"); };
+  JC.isRecording = function () { return !!(recorder && (recorder.state === "recording" || recorder.state === "paused")); };
+  JC.isRecPaused = function () { return !!(recorder && recorder.state === "paused"); };
   var recStarting = false;
+  JC.isRecStarting = function () { return recStarting; };
   function setComposerRec(on) {
     var c = document.getElementById("composer");
     if (!c || !c.classList) return;
     if (on) c.classList.add("recording");
-    else { c.classList.remove("recording"); c.classList.remove("holding"); c.classList.remove("cancel-armed"); }
+    else ["recording", "holding", "cancel-armed", "locked", "rec-paused", "walkie"].forEach(function (k) { c.classList.remove(k); });
   }
-  JC.recElapsedMs = function () { return JC.isRecording() ? Date.now() - recStartedAt : 0; };
-  JC.startVoiceRecord = function () {
+  JC.recElapsedMs = function () {
+    if (!JC.isRecording()) return 0;
+    var end = JC.isRecPaused() ? recPausedAt : Date.now();
+    return Math.max(0, end - recStartedAt - recPausedMs);
+  };
+  function stopPreview() { if (recPreview) { try { recPreview.pause(); } catch (e) {} recPreview = null; } var pb = $("btnRecPlay"); if (pb) pb.classList.remove("playing"); }
+  JC.startVoiceRecord = function (opts) {
+    opts = opts || {};
     if (JC.isRecording() || recStarting) return;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
       JC.toast("Voice recording isn't supported on this phone.");
       return;
     }
-    recStarting = true;
+    recStarting = true; recAbort = false; recWalkie = !!opts.walkie;
     navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(function (stream) {
       recStarting = false;
+      // Finger already lifted / cancelled before the mic opened: do nothing.
+      if (recAbort) { recAbort = false; stream.getTracks().forEach(function (t) { t.stop(); }); setComposerRec(false); return; }
       recStream = stream;
-      var opts = { audioBitsPerSecond: 16000 };
+      var o = { audioBitsPerSecond: 16000 };
       var mt = JC.pickVoiceMime();
-      if (mt) opts.mimeType = mt;
-      try { recorder = new MediaRecorder(stream, opts); }
+      if (mt) o.mimeType = mt;
+      try { recorder = new MediaRecorder(stream, o); }
       catch (e) {
         try { recorder = new MediaRecorder(stream); }
-        catch (e2) { JC.toast("Couldn't start recording."); stream.getTracks().forEach(function (t) { t.stop(); }); recStream = null; return; }
+        catch (e2) { JC.toast("Couldn't start recording."); stream.getTracks().forEach(function (t) { t.stop(); }); recStream = null; setComposerRec(false); return; }
       }
       recChunks = [];
+      recorder._walkie = recWalkie;
       recorder.ondataavailable = function (e) { if (e.data && e.data.size) recChunks.push(e.data); };
-      recorder.onstop = function () { finishVoiceRecord(); };
+      recorder.onstop = function () { finishVoiceRecord(this); };
       recorder.start(1000);
-      recSeconds = 0;
+      recSeconds = 0; recPausedMs = 0; recPausedAt = 0;
       recStartedAt = Date.now();
       $("recTime").textContent = "0:00";
       $("recBar").classList.add("show");
       setComposerRec(true);
+      var c = document.getElementById("composer");
+      if (c && c.classList && recWalkie) c.classList.add("walkie");
       recTimer = setInterval(function () {
-        recSeconds = Math.min(JC.VOICE_MAX_SEC, Math.round((Date.now() - recStartedAt) / 1000));
+        recSeconds = Math.min(JC.VOICE_MAX_SEC, Math.floor(JC.recElapsedMs() / 1000));
         $("recTime").textContent = fmtRec(recSeconds);
         // 60 s limit: stop and send automatically.
         if (recSeconds >= JC.VOICE_MAX_SEC) JC.stopVoiceRecord(true);
       }, 250);
+      if (JC.onRecordStarted) { try { JC.onRecordStarted(recWalkie); } catch (e) {} }
     }).catch(function () {
-      recStarting = false;
+      recStarting = false; recAbort = false;
       setComposerRec(false);
       JC.toast("Microphone permission denied. Allow Microphone for Jilan Chat in your phone Settings.");
     });
   };
+  // Cancel a start that is still waiting for the microphone.
+  JC.abortVoiceStart = function () { if (recStarting) recAbort = true; };
+  JC.pauseVoiceRecord = function () {
+    if (!recorder || recorder.state !== "recording" || !recorder.pause) return false;
+    try { recorder.pause(); } catch (e) { return false; }
+    recPausedAt = Date.now();
+    try { recorder.requestData(); } catch (e) {}
+    var c = document.getElementById("composer"); if (c && c.classList) c.classList.add("rec-paused");
+    return true;
+  };
+  JC.resumeVoiceRecord = function () {
+    if (!recorder || recorder.state !== "paused" || !recorder.resume) return false;
+    stopPreview();
+    try { recorder.resume(); } catch (e) { return false; }
+    recPausedMs += Date.now() - recPausedAt; recPausedAt = 0;
+    var c = document.getElementById("composer"); if (c && c.classList) c.classList.remove("rec-paused");
+    return true;
+  };
+  JC.toggleVoicePause = function () { if (JC.isRecPaused()) JC.resumeVoiceRecord(); else JC.pauseVoiceRecord(); };
+  // Preview what is recorded so far (only while paused).
+  JC.previewVoiceRecord = function () {
+    if (!JC.isRecPaused()) return;
+    if (recPreview) { stopPreview(); return; }
+    var type = ((recorder && recorder.mimeType) || "audio/webm").split(";")[0];
+    if (!recChunks.length) { JC.toast("Nothing recorded yet."); return; }
+    try {
+      recPreview = new Audio(URL.createObjectURL(new Blob(recChunks, { type: type })));
+      var pb = $("btnRecPlay"); if (pb) pb.classList.add("playing");
+      recPreview.onended = stopPreview;
+      var pr = recPreview.play(); if (pr && pr.catch) pr.catch(function () { stopPreview(); JC.toast("Couldn't play the preview."); });
+    } catch (e) { stopPreview(); }
+  };
+  JC.lockVoiceRecord = function () {
+    var c = document.getElementById("composer");
+    if (c && c.classList) { c.classList.remove("holding"); c.classList.remove("cancel-armed"); c.classList.add("locked"); }
+  };
   JC.stopVoiceRecord = function (send) {
+    if (recStarting && !recorder) { recAbort = true; }
+    stopPreview();
     if (recTimer) { clearInterval(recTimer); recTimer = null; }
     if (recorder && recorder.state !== "inactive") {
-      recSeconds = Math.max(1, Math.min(JC.VOICE_MAX_SEC, Math.round((Date.now() - recStartedAt) / 1000)));
-      recorder._sendAfterStop = !!send;
+      if (recorder.state === "paused") { recPausedMs += Date.now() - recPausedAt; recPausedAt = 0; }
+      var ms = Math.max(0, Date.now() - recStartedAt - recPausedMs);
+      recSeconds = Math.max(1, Math.min(JC.VOICE_MAX_SEC, Math.round(ms / 1000)));
+      // Under 1 second is never sent (accidental tap / bounce).
+      recorder._sendAfterStop = !!send && ms >= JC.VOICE_MIN_MS;
+      recorder._tooShort = !!send && ms < JC.VOICE_MIN_MS;
       try { recorder.stop(); } catch (e) {}
-    }
+    } else if (recorder) { recorder._sendAfterStop = false; }
+    recorder = null;
     $("recBar").classList.remove("show");
     setComposerRec(false);
     if (recStream) { recStream.getTracks().forEach(function (t) { t.stop(); }); recStream = null; }
   };
+  JC.VOICE_MIN_MS = 1000;
   JC.blobToDataUrl = function (blob, done) {
     var r = new FileReader();
     r.onload = function () { done(String(r.result || "")); };
     r.onerror = function () { done(""); };
     r.readAsDataURL(blob);
   };
-  function finishVoiceRecord() {
-    var send = recorder && recorder._sendAfterStop;
-    var type = ((recorder && recorder.mimeType) || "audio/webm").split(";")[0];
+  function finishVoiceRecord(rec) {
+    rec = rec || {};
+    var send = rec._sendAfterStop, walkie = !!rec._walkie;
+    var type = (rec.mimeType || "audio/webm").split(";")[0];
     var blob = new Blob(recChunks, { type: type });
     recChunks = [];
     var dur = recSeconds;
+    if (rec._tooShort) { JC.toast("Hold to record, release to send"); return; }
     if (!send || !blob.size) return;
     if (!JC.currentChatId) { JC.toast("Open a chat first."); return; }
-    JC.showSending("Sending voice message…");
+    JC.showSending(walkie ? "Sending walkie-talkie…" : "Sending voice message…");
     JC.blobToDataUrl(blob, function (dataUrl) {
       if (!dataUrl || dataUrl.indexOf("data:") !== 0) { JC.showSending(""); JC.toast("Voice message not sent."); return; }
       // Firestore cannot store the codec suffix reliably — normalise.
@@ -944,70 +1014,91 @@
         JC.toast("Voice message is too long. Record a shorter one.");
         return;
       }
-      JC.sendCurrentMessage({ type: "voice", mediaData: dataUrl, mediaMime: type, durationSec: dur })
-        .then(function () { JC.showSending(""); JC.toast("Voice message sent"); })
+      var data = { type: "voice", mediaData: dataUrl, mediaMime: type, durationSec: dur };
+      if (walkie) data.walkie = true;
+      JC.sendCurrentMessage(data)
+        .then(function () { JC.showSending(""); JC.toast(walkie ? "Walkie-talkie sent" : "Voice message sent"); })
         .catch(function () { JC.showSending(""); JC.toast("Message not sent."); });
     });
   }
 
-  // ---------- mic button: tap = record (then trash / send), hold = record,
-  // release = send, slide left = cancel (WhatsApp-style) ----------
-  JC.HOLD_MS = 280;          // press longer than this = hold-to-record
+  // ---------- mic button (WhatsApp-style) ----------
+  // Press and hold = record; release = send; slide left = cancel;
+  // slide up = lock (hands-free, with Pause / Delete / Send).
+  // A quick tap only shows the hint — it never records or sends.
+  JC.HOLD_MS = 220;          // press longer than this = hold-to-record
   JC.SLIDE_CANCEL_PX = 90;   // slide this far left while holding = cancel
-  JC.wireMicButton = function () {
-    var mic = $("btnMic");
-    if (!mic) return;
+  JC.SLIDE_LOCK_PX = 70;     // slide this far up while holding = lock
+  JC.wireHoldToRecord = function (btn, opts) {
+    opts = opts || {};
+    if (!btn || btn._jcHoldWired) return;
+    btn._jcHoldWired = true;
     var composer = document.getElementById("composer");
     var hint = document.getElementById("recHint");
-    var holdTimer = null, holding = false, startX = 0;
+    var holdTimer = null, holding = false, startX = 0, startY = 0, pid = null;
     function cls(add, c) { if (composer && composer.classList) composer.classList[add ? "add" : "remove"](c); }
     function resetHint() { if (hint && hint.style) hint.style.transform = ""; cls(false, "cancel-armed"); }
     function endHold() { holding = false; cls(false, "holding"); resetHint(); }
     if (typeof window === "undefined" || !window.PointerEvent) {
-      mic.addEventListener("click", function () { JC.startVoiceRecord(); });
+      btn.addEventListener("click", function () { if (!JC.isRecording()) { JC.startVoiceRecord(opts); setTimeout(JC.lockVoiceRecord, 50); } });
       return;
     }
-    mic.addEventListener("pointerdown", function (e) {
-      if (JC.isRecording()) return;
+    btn.addEventListener("pointerdown", function (e) {
+      if (JC.isRecording() || JC.isRecStarting()) return;
       if (e.preventDefault) e.preventDefault();
-      startX = e.clientX || 0;
-      try { mic.setPointerCapture(e.pointerId); } catch (er) {}
+      startX = e.clientX || 0; startY = e.clientY || 0; pid = e.pointerId;
+      try { btn.setPointerCapture(e.pointerId); } catch (er) {}
       holdTimer = setTimeout(function () {
         holdTimer = null; holding = true;
         cls(true, "holding");
-        JC.startVoiceRecord();
+        JC.startVoiceRecord(opts);
       }, JC.HOLD_MS);
     });
-    mic.addEventListener("pointermove", function (e) {
+    btn.addEventListener("pointermove", function (e) {
       if (!holding) return;
       var dx = Math.min(0, (e.clientX || 0) - startX);
+      var dy = Math.min(0, (e.clientY || 0) - startY);
+      if (opts.allowLock !== false && dy <= -JC.SLIDE_LOCK_PX && dx > -JC.SLIDE_CANCEL_PX / 2) {
+        endHold();
+        if (JC.isRecording()) JC.lockVoiceRecord();
+        else if (JC.isRecStarting()) setTimeout(JC.lockVoiceRecord, 400);
+        return;
+      }
       if (hint && hint.style) hint.style.transform = "translateX(" + dx + "px)";
       cls(dx < -JC.SLIDE_CANCEL_PX / 2, "cancel-armed");
       if (dx <= -JC.SLIDE_CANCEL_PX) {
         endHold();
         JC.stopVoiceRecord(false);
-        JC.toast("Voice message cancelled");
+        JC.toast(opts.walkie ? "Walkie-talkie cancelled" : "Voice message cancelled");
       }
     });
-    mic.addEventListener("pointerup", function () {
-      if (holdTimer) {            // short tap: start in tap mode (trash / send)
+    function release() {
+      if (holdTimer) {            // quick tap: hint only, never records
         clearTimeout(holdTimer); holdTimer = null;
-        JC.startVoiceRecord();
+        JC.toast(opts.walkie ? "Hold to talk, release to send" : "Hold to record, release to send");
         return;
       }
       if (!holding) return;
       endHold();
-      if (!JC.isRecording()) return;   // mic permission still pending: stays in tap mode
-      if (JC.recElapsedMs() < 1000) { JC.stopVoiceRecord(false); JC.toast("Hold to record, release to send"); return; }
-      JC.stopVoiceRecord(true);
+      if (JC.isRecStarting() && !JC.isRecording()) { JC.abortVoiceStart(); JC.toast(opts.walkie ? "Hold to talk, release to send" : "Hold to record, release to send"); return; }
+      if (!JC.isRecording()) return;
+      JC.stopVoiceRecord(true);   // under 1 s is discarded inside
+    }
+    btn.addEventListener("pointerup", release);
+    btn.addEventListener("pointercancel", function () {
+      // The system took the touch (scroll / gesture). Never send by
+      // accident: keep the recording, locked, so Delete or Send is a choice.
+      if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; return; }
+      if (holding) { endHold(); if (JC.isRecording()) JC.lockVoiceRecord(); else JC.abortVoiceStart(); }
     });
-    mic.addEventListener("pointercancel", function () {
-      // Finger left the button (scroll/system gesture): keep recording in
-      // tap mode so the user can still use trash or send.
-      if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
-      if (holding) endHold();
-    });
-    mic.addEventListener("contextmenu", function (e) { if (e.preventDefault) e.preventDefault(); });
+    btn.addEventListener("contextmenu", function (e) { if (e.preventDefault) e.preventDefault(); });
+  };
+  JC.wireMicButton = function () {
+    JC.wireHoldToRecord($("btnMic"), {});
+    var pause = $("btnRecPause");
+    if (pause && !pause._jcW) { pause._jcW = true; pause.addEventListener("click", function (e) { e.stopPropagation(); JC.toggleVoicePause(); }); }
+    var play = $("btnRecPlay");
+    if (play && !play._jcW) { play._jcW = true; play.addEventListener("click", function (e) { e.stopPropagation(); JC.previewVoiceRecord(); }); }
   };
 
   // ---------- new chat: find a user by Gmail ----------
@@ -1348,9 +1439,12 @@
       if (JC.openAttachSheet) JC.openAttachSheet(); else $("fileInput").click();
     });
     $("fileInput").addEventListener("change", function () {
-      var f = $("fileInput").files && $("fileInput").files[0];
-      if (f) JC.sendFile(f);
+      // v4.18: several photos/videos picked at once are all sent, in order.
+      var list = Array.prototype.slice.call($("fileInput").files || []);
       $("fileInput").value = "";
+      if (!list.length) return;
+      if (list.length === 1 || !JC.sendFilesInOrder) { JC.sendFile(list[0]); return; }
+      JC.sendFilesInOrder(list);
     });
     $("btnCamera").addEventListener("click", function () {
       if (window.JC && JC.openCamera) JC.openCamera();

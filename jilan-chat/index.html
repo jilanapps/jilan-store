@@ -177,6 +177,7 @@
     </div>
     <!-- Call buttons: voice first, then video. Both use WebRTC + Firestore
          signalling (calls.js). Hidden in group chats — calls are 1-to-1 only. -->
+    <button class="icon-btn" id="btnWalkie" title="Walkie-Talkie: hold to talk" aria-label="Walkie-Talkie, hold to talk"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="10" height="15" rx="2"/><path d="M10 7V2M10 11h4M10 14h4"/><circle cx="12" cy="18" r="1" fill="currentColor"/></svg></button>
     <button class="icon-btn" id="btnVoiceCall" title="Voice call" aria-label="Voice call"><svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg></button>
     <button class="icon-btn" id="btnVideoCall" title="Video call" aria-label="Video call"><svg width="25" height="25" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg></button>
     <button class="icon-btn" id="btnChatMenu" title="Chat settings" aria-label="Chat settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
@@ -218,14 +219,16 @@
     <!-- WhatsApp-style recording row: replaces the input box while recording. -->
     <div id="recBar" class="rec-bar">
       <span class="dot"></span><span id="recTime" data-fmt="short">0:00</span>
-      <span class="rec-hint" id="recHint"><span class="hold-only">&lsaquo; Slide to cancel</span><span class="tap-only">Recording&hellip;</span></span>
-      <button type="button" class="in-btn rec-trash" id="btnRecCancel" title="Cancel" aria-label="Cancel recording"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button>
+      <span class="rec-hint" id="recHint"><span class="hold-only">&lsaquo; Slide to cancel &nbsp;&middot;&nbsp; &uarr; Lock</span><span class="tap-only rec-live">Recording&hellip;</span><span class="tap-only rec-pausedtxt">Paused</span></span>
+      <button type="button" class="in-btn rec-play" id="btnRecPlay" title="Play preview" aria-label="Play preview"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
+      <button type="button" class="in-btn rec-pause" id="btnRecPause" title="Pause / resume" aria-label="Pause or resume recording"><svg class="ic-pause" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg><svg class="ic-resume" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg></button>
+      <button type="button" class="in-btn rec-trash" id="btnRecCancel" title="Delete" aria-label="Delete recording"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button>
     </div>
     <button type="button" class="round-btn" id="btnMic" title="Voice message (tap, or hold to record)" aria-label="Voice message"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg></button>
     <button type="button" class="round-btn hidden" id="btnSend" title="Send" aria-label="Send"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg></button>
     <button type="button" class="round-btn" id="btnRecSend" title="Send voice message" aria-label="Send voice message"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg></button>
   </div>
-  <input type="file" id="fileInput" class="hidden" accept="image/*">
+  <input type="file" id="fileInput" class="hidden" accept="image/*" multiple>
 </div>
 
 <!-- ============ STATUS ============ -->
@@ -263,7 +266,7 @@
     <div class="ab-top">
       <img src="icon-192.png" alt="" class="ab-logo">
       <h2 class="ab-name">Jilan Chat</h2>
-      <div class="ab-ver" id="aboutVersion">Version 4.17</div>
+      <div class="ab-ver" id="aboutVersion">Version 4.18</div>
       <p class="ab-tag">Private chats with friends and family. No ads, no tracking, no price.</p>
     </div>
     <h3 class="ab-h">What you can do</h3>
@@ -599,6 +602,7 @@
     <div class="sas-title">Add status</div>
     <button type="button" class="sas-row" id="sasText"><span class="sas-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></span><span>Text status</span></button>
     <button type="button" class="sas-row" id="sasPhoto"><span class="sas-ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z"/><path d="M9 2 7.17 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3.17L15 2H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"/></svg></span><span>Photo status</span></button>
+    <button type="button" class="sas-row" id="sasVideo"><span class="sas-ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg></span><span>Video status (up to 30 s)</span></button>
     <button type="button" class="sas-row" id="sasVoice"><span class="sas-ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg></span><span>Voice status</span></button>
   </div>
 </div>
@@ -700,6 +704,7 @@
 <script src="status2.js"></script>
 <script src="v413.js"></script>
 <script src="v417.js"></script>
+<script src="v418.js"></script>
 <!-- Long-press action sheet (messages + chat rows) -->
 </body>
 </html>

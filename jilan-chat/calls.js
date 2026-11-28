@@ -90,7 +90,9 @@
     } catch (e) { proximityOn = false; return false; }
   }
   function updateProximity() {
-    setProximity(callState === "active" && callKind === "voice" && !speakerOn);
+    // v4.18: also while MY outgoing voice call is ringing ("Calling…"), like WhatsApp.
+    var live = callState === "active" || (callState === "ringing" && callRole === "caller");
+    setProximity(live && callKind === "voice" && !speakerOn);
   }
   JC._setProximity = setProximity;
   JC._updateProximity = updateProximity;
@@ -105,11 +107,17 @@
       .onSnapshot(function (snap) {
         snap.docChanges().forEach(function (ch) {
           if (ch.type !== "added") return;
-          if (callState !== "idle") return; // already in a call — ignore
           var data = ch.doc.data();
+          // v4.18: already in a call -> tell the caller "Busy" (WhatsApp-style).
+          if (callState !== "idle") {
+            if (ch.doc.id !== callId) { try { ch.doc.ref.update({ status: "busy", busyAt: firebase.firestore.FieldValue.serverTimestamp() }).catch(function () {}); } catch (e) {} }
+            return;
+          }
           // Blocked callers never ring: ignore their call silently.
           if (JC.isBlocked && JC.isBlocked(data.callerUid)) return;
           showIncoming(ch.doc.id, data);
+          // v4.18: ack -> caller screen changes "Calling…" to "Ringing…".
+          try { ch.doc.ref.update({ ringAck: firebase.firestore.FieldValue.serverTimestamp() }).catch(function () {}); } catch (e) {}
         });
       }, function () { /* listener errors are non-fatal; calls just will not ring */ });
   };
@@ -238,6 +246,7 @@
     callState = "ringing";
     setCallPeer(JC.currentChatOther || null);
     setCallState(kind === "video" ? "Video calling…" : "Calling…");
+    try { updateProximity(); } catch (e) {}
     $("callButtonsIncoming").classList.add("hidden");
     $("callButtonsActive").classList.remove("hidden");
     $("btnVideoOff").classList.toggle("hidden", kind !== "video");
@@ -274,11 +283,22 @@
         return callDocRef.update({ offer: { type: offer.type, sdp: offer.sdp } });
       });
     }).then(function () {
-      setCallState("Ringing…");
+      // v4.18: "Calling…" until the other phone confirms it is ringing.
+      setCallState(callKind === "video" ? "Video calling…" : "Calling…");
       // Watch for the callee's answer.
       callUnsub = callDocRef.onSnapshot(function (snap) {
         var d = snap.data();
         if (!d) return;
+        if (d.status === "busy" && callState === "ringing") {
+          finalStatus = "busy";
+          setCallState("Busy on another call");
+          stopRinging();
+          if (callTimer) { clearTimeout(callTimer); callTimer = null; }
+          callState = "busy";
+          setTimeout(function () { if (callState === "busy") { callState = "ringing"; endCall("Busy on another call"); } }, 3000);
+          return;
+        }
+        if (d.ringAck && callState === "ringing" && !d.answer) setCallState("Ringing…");
         if (d.answer && pc && !pc.currentRemoteDescription) {
           pc.setRemoteDescription(new RTCSessionDescription(d.answer)).then(function () {
             onConnected();

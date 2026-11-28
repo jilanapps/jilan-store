@@ -799,3 +799,41 @@ html.dark .fab.fab-mini { background: #2a3942; color: #e9edef; }
 .sv-qr { border: none; background: none; font-size: 28px; line-height: 1; padding: 4px 2px; }
 .sv-pop { position: absolute; left: 50%; bottom: 120px; z-index: 70; font-size: 64px; transform: translateX(-50%); pointer-events: none; animation: svpop .9s ease-out forwards; }
 @keyframes svpop { 0% { opacity: 0; transform: translate(-50%, 20px) scale(.6); } 25% { opacity: 1; transform: translate(-50%, 0) scale(1.15); } 100% { opacity: 0; transform: translate(-50%, -140px) scale(1); } }
+
+/* ---------- v4.18: voice record lock / pause / preview, walkie-talkie, message select, video status ---------- */
+#btnRecPause, #btnRecPlay { display: none; color: #54656f; }
+.composer.locked #btnRecPause { display: flex; }
+.composer.locked.rec-paused #btnRecPlay { display: flex; color: #1f7ae0; }
+#btnRecPause .ic-resume { display: none; }
+.composer.rec-paused #btnRecPause .ic-pause { display: none; }
+.composer.rec-paused #btnRecPause .ic-resume { display: block; color: #ea0038; }
+.rec-hint .rec-pausedtxt { display: none; }
+.composer.rec-paused .rec-hint .rec-live { display: none; }
+.composer.rec-paused .rec-hint .rec-pausedtxt { display: inline; color: #ea0038; }
+.composer.holding .rec-hint .rec-pausedtxt { display: none; }
+.composer.rec-paused #recBar .dot { animation: none; opacity: .4; }
+.composer.locked .rec-trash { visibility: visible; }
+.composer.locked #recBar { gap: 4px; padding-left: 12px; }
+.composer.locked .rec-hint { text-align: left; }
+.composer.walkie #recBar .dot { background: #f59e0b; }
+html.dark #btnRecPause { color: #9fb0bd; }
+#btnWalkie { touch-action: none; user-select: none; -webkit-user-select: none; }
+#btnWalkie.talking { background: rgba(255,255,255,.25); border-radius: 50%; }
+.wt-banner { position: fixed; top: 8px; left: 50%; transform: translate(-50%, -140%); z-index: 9999; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 24px); background: #1565c0; color: #fff; padding: 10px 12px 10px 14px; border-radius: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.25); transition: transform .2s ease; font-size: 14px; box-sizing: border-box; }
+.wt-banner.show { transform: translate(-50%, 0); }
+.wt-banner .wt-txt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wt-banner .wt-dot { width: 10px; height: 10px; border-radius: 50%; background: #f59e0b; flex-shrink: 0; animation: blink 1s infinite; }
+.wt-banner .wt-stop { background: #fff; color: #1565c0; border: none; border-radius: 16px; padding: 6px 12px; font-weight: 600; font-size: 13px; flex-shrink: 0; }
+.wt-label { font-size: 11px; font-weight: 600; color: #b45309; margin-bottom: 2px; letter-spacing: .2px; }
+html.dark .wt-label { color: #fbbf24; }
+.sel-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 40; display: flex; align-items: center; gap: 4px; background: #1565c0; color: #fff; padding: 8px 10px; min-height: 56px; box-sizing: border-box; }
+.sel-bar.hidden { display: none; }
+.sel-bar button { background: none; border: none; color: #fff; font-size: 14px; font-weight: 600; padding: 8px 10px; border-radius: 8px; }
+.sel-bar button:active { background: rgba(255,255,255,.15); }
+.sel-bar .sel-x { font-size: 18px; }
+.sel-bar .sel-count { flex: 1; font-size: 17px; font-weight: 600; padding-left: 4px; }
+html.dark .sel-bar { background: #0d47a1; }
+#screen-chat { position: relative; }
+#screen-chat.selecting .msg { cursor: pointer; }
+.msg.selected { background-image: linear-gradient(rgba(31,122,224,.28), rgba(31,122,224,.28)) !important; outline: 2px solid rgba(31,122,224,.55); }
+.sv-wait { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #fff; background: rgba(0,0,0,.55); padding: 10px 16px; border-radius: 20px; font-size: 14px; z-index: 5; pointer-events: none; }

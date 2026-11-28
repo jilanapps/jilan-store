@@ -48,6 +48,7 @@
       outgoing: outgoing,
       missed: !outgoing && !connected,
       declined: d.status === "declined",
+      busy: d.status === "busy",
       connected: connected,
       durationSec: dur,
       at: startMs
@@ -63,7 +64,7 @@
         g.count++; g.items.push(e);
         return;
       }
-      out.push({ otherUid: e.otherUid, kind: e.kind, outgoing: e.outgoing, missed: e.missed,
+      out.push({ otherUid: e.otherUid, kind: e.kind, outgoing: e.outgoing, missed: e.missed, busy: !!e.busy,
         at: e.at, durationSec: e.durationSec, connected: e.connected, count: 1, items: [e] });
     });
     return out;
@@ -77,6 +78,7 @@
   JC.callLabel = function (g) {
     var k = g.kind === "video" ? "video call" : "voice call";
     if (g.missed) return "Missed " + k;
+    if (g.busy && g.outgoing) return "Busy · " + k;
     return (g.outgoing ? "Outgoing " : "Incoming ") + k;
   };
 

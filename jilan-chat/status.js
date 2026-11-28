@@ -228,7 +228,11 @@
     var isImage = file.type && file.type.indexOf("image/") === 0;
     // v4.4: no Storage (Blaze nahi) — status photo is shrunk and saved in
     // the status doc itself. Video status cannot fit, so say so clearly.
-    if (!isImage) { JC.toast("Video status isn't supported yet. Post a photo or text status."); return; }
+    if (!isImage) {
+      if (file.type && file.type.indexOf("video/") === 0 && JC.postVideoStatus) { JC.postVideoStatus(file); return; }
+      JC.toast("Post a photo, video or text status.");
+      return;
+    }
     JC.toast("Preparing status…");
     JC.imageFileToDataUrl(file, function (dataUrl) {
       if (!dataUrl) { JC.toast("Photo is too large for a status."); return; }
@@ -527,15 +531,35 @@
     } else if (d.type === "video") {
       var vid = document.createElement("video");
       vid.className = "sv-img";
-      vid.src = d.mediaUrl || "";
       vid.autoplay = true;
       vid.playsInline = true;
-      vid.onerror = function () { statusGone(body); };
+      vid.setAttribute("playsinline", "");
       vid.onended = function () { nextItem(); };
       body.appendChild(vid);
-      ms = JC.STATUS_VIDEO_MS;
+      if (d.video && d.video.parts && JC.loadStatusVideoUrl) {
+        // v4.18: chunked video status — progress starts once the video is ready.
+        ms = -1;
+        stopProgress(); paused = false; elapsed = 0; duration = 1; updateBars();
+        if (d.video.thumb) vid.poster = d.video.thumb;
+        var wait = document.createElement("div"); wait.className = "sv-wait"; wait.textContent = "Loading video…"; body.appendChild(wait);
+        JC.loadStatusVideoUrl(item).then(function (url) {
+          if (viewQueue[viewIndex] !== item) return;
+          if (wait.parentNode) wait.parentNode.removeChild(wait);
+          vid.onloadedmetadata = function () {
+            var dur = (isFinite(vid.duration) && vid.duration > 0) ? vid.duration : (d.durationSec || 15);
+            startProgress(Math.round(dur * 1000) + 400);
+          };
+          vid.onerror = function () { statusGone(body); };
+          vid.src = url;
+          try { var pr = vid.play(); if (pr && pr.catch) pr.catch(function () { vid.muted = true; vid.play().catch(function () {}); }); } catch (e) {}
+        }).catch(function () { if (viewQueue[viewIndex] === item) statusGone(body); });
+      } else {
+        vid.src = d.mediaUrl || "";
+        vid.onerror = function () { statusGone(body); };
+        ms = JC.STATUS_VIDEO_MS;
+      }
     }
-    if (ms) startProgress(ms); else startVoiceProgress(body);
+    if (ms > 0) startProgress(ms); else if (ms === 0) startVoiceProgress(body);
     if (viewMine) watchViews(item);
     else { markSeen(item.id); JC.recordStatusView(item); }
     if (JC.onStatusItemShown) { try { JC.onStatusItemShown(item, viewMine); } catch (e) {} }
