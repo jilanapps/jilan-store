@@ -1,0 +1,60 @@
+Jilan Gold EA v1.20 - Aasan Guide (Dr Asif)
+============================================
+
+v1.20 me naya kya hai
+---------------------
+- Settings me "Account type" ka dropdown hai. Jo account khareedein wohi chunein.
+- Daily loss, max loss, risk per trade, target, news filter aur Friday close khud set ho jate hain.
+- EA hamesha firm ki hadd se PEHLE ruk jata hai:
+  daily hadd ka 80% aur max loss ka 85% (ye "Safety buffer" settings me badal sakte hain).
+- Aik trade ka SL kabhi baqi din ki gunjaish ke aadhe se zyada nahi hota.
+- Chart par panel: account type, aaj kitni gunjaish baqi, max loss ki gunjaish, aaj ki trades, status.
+- Restart ke baad bhi start balance, din ka hisab aur "halt" yaad rehta hai.
+- Strategy wohi purani: Gold H1, EMA 20/50/200 + RSI, aik waqt me 1 trade, SL/TP har trade par.
+  Martingale, grid, hedging bilkul nahi.
+
+Kaunsa option chunein
+---------------------
+FundingPips 2-Step Lite ($100K, aaj $194.22)  -> FundingPips 2-Step Lite
+   1% daily, 2% max. Risk 0.25% (~$250). EA $800 daily aur $1,700 kul par ruk jata hai.
+   Target: Phase 1 = 6%, Phase 2 = 3%. "Phase" setting me sahi phase chunein.
+FundingPips 1-Step Lite ($100K, aaj $242.58)  -> FundingPips 1-Step Lite
+   1% daily, 2% max, target 6%. Risk 0.25%.
+FundingPips 2-Step Pro                         -> FundingPips 2-Step Pro (3% / 6%, risk 0.5%)
+FundingPips 2-Step Standard 5% daily           -> 2-Step Standard (5% daily, 10% max), risk 0.75%
+FundingPips 2-Step Standard 3% daily           -> 2-Step Standard (3% daily, 10% max), risk 0.5%
+FundingPips 2-Step Flex                        -> 2-Step Flex (4% / 12%)
+FundingPips 1-Step Flex                        -> 1-Step Flex 3% ya 2% (jo daily aap ne liya)
+FundingPips Zero (Instant)                     -> FundingPips Zero
+   5% trailing max loss, $50K ya bara account = 2% daily, chhota = 3%.
+   Khuli trades ka kul nuqsan 1% se kam rakhta hai.
+   News se pehle trade band kar deta hai aur Jumma shaam sab band (Zero me ye lazmi hai).
+FTMO 1-Step                                    -> FTMO 1-Step (3% daily, 10% trailing)
+The5ers Bootcamp                               -> The5ers Bootcamp (daily nahi, 5% max)
+Koi aur firm                                   -> Custom, phir "Custom preset" wale khane khud bharein.
+
+Funded account mil jaye to "Phase" = Funded kar dein, phir target par nahi rukta.
+
+Install
+-------
+1. Computer par MT5 kholein (mobile app me EA nahi chalta).
+2. File > Open Data Folder > MQL5 > Experts. Yahan Jilan_Gold_EA_v1.20.mq5 rakhein.
+3. MetaEditor me file kholein, F7 dabaein. "0 errors" aana chahiye.
+   Error aaye to us ki screenshot mujhe bhejein.
+4. MT5 me XAUUSD H1 chart kholein, EA ko chart par drag karein.
+5. Inputs me "Account type" aur "Phase" chunein. "Algo Trading" button ON karein.
+6. Naya account ho to pehli dafa "Reset saved data" = true, phir dobara false.
+
+Zaroori baatein
+---------------
+- Ye file maine compile ya test nahi ki, mere paas MT5 nahi hai. Pehle F7 se compile,
+  phir Strategy Tester me backtest, phir kam az kam 2 hafte DEMO par.
+- Strategy Tester me news filter kaam nahi karta (MT5 ka calendar tester me nahi chalta).
+  Live/demo par chalta hai.
+- MT5 ka Algo Trading ON aur computer on rehna chahiye. FundingPips VPS aur VPN mana karta hai,
+  apne ghar ke computer par hi chalayein aur IP aik hi jagah ka rakhein.
+- FundingPips sirf apna EA maanta hai. Wo saboot maang sakte hain: source code (.mq5 file)
+  aur logic samjhana. Ye .mq5 file aur ye guide sambhal kar rakhein.
+- Firm ke rules badalte rehte hain. Khareedte waqt checkout par daily/max % dekh lein,
+  agar preset se mukhtalif ho to "Custom" use karein.
+- Koi bot pass hone ki guarantee nahi deta. Fees aap ke apne paise hain.
