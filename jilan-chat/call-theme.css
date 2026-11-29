@@ -1,0 +1,181 @@
+/* Jilan Chat — WhatsApp-style call screen (v4.19 live).
+   Load AFTER style.css, polish.css and theme-a.css (or theme-c.css).
+   CSS only: no element ids changed. Call screen is dark by nature, so the
+   same rules are used in light and html.dark (html.dark selectors included
+   only where the base dark rules would otherwise win).
+   Optional JS hook: #screen-call.call-busy -> status shown as a warm pill. */
+
+#screen-call, html.dark #screen-call {
+  --cr-bg1: #1b2a6b; --cr-bg2: #3a1f7a; --cr-bg3: #6a1f6e;
+  --cr-glow1: rgba(79,95,240,.55); --cr-glow2: rgba(255,107,94,.38);
+  --cr-ava: var(--th-acc-grad, linear-gradient(135deg,#ff8a5c,#ff4d79));
+  --cr-ring: rgba(255,138,92,.55);
+  background:
+    radial-gradient(120% 70% at 15% 10%, var(--cr-glow1) 0%, transparent 60%),
+    radial-gradient(110% 60% at 90% 85%, var(--cr-glow2) 0%, transparent 60%),
+    linear-gradient(165deg, var(--cr-bg1) 0%, var(--cr-bg2) 55%, var(--cr-bg3) 100%);
+  color: #fff;
+}
+/* soft blurred blobs behind everything (pure CSS, no images) */
+#screen-call::before {
+  content: ""; position: absolute; inset: -20%; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(closest-side, var(--cr-blob1, rgba(61,139,253,.45)), transparent) 10% 20% / 60% 40% no-repeat,
+    radial-gradient(closest-side, var(--cr-blob2, rgba(255,77,121,.35)), transparent) 85% 60% / 55% 45% no-repeat,
+    radial-gradient(closest-side, var(--cr-blob3, rgba(142,68,232,.40)), transparent) 40% 95% / 70% 40% no-repeat;
+  filter: blur(30px);
+}
+
+/* ---------- overlay layout (audio + incoming) ---------- */
+#screen-call .call-overlay {
+  box-sizing: border-box; background: none;
+  justify-content: space-between;
+  padding: calc(26px + env(safe-area-inset-top, 0px)) 18px calc(26px + env(safe-area-inset-bottom, 0px));
+}
+#screen-call .call-overlay > div:first-child { display: flex; flex-direction: column; align-items: center; width: 100%; }
+
+/* small top line — text only, makes no security claim */
+#screen-call .call-overlay > div:first-child::before {
+  content: "Jilan Chat voice call";
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 13px; font-weight: 500; letter-spacing: .2px; color: rgba(255,255,255,.78);
+  padding-left: 20px; margin-bottom: 70px; min-height: 16px;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ffffffcc'><path d='M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z'/></svg>") left center / 14px 14px no-repeat;
+}
+/* video variant of the top line (Chrome 105+ WebView; older shows the voice text) */
+#screen-call:has(#localVideo:not(.hidden)) .call-overlay > div:first-child::before { content: "Jilan Chat video call"; }
+
+/* big avatar with pulsing ring */
+#screen-call #callAvatar, html.dark #screen-call #callAvatar {
+  width: 140px; height: 140px; font-size: 58px; font-weight: 700;
+  background: var(--cr-ava); color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,.18);
+  box-shadow: 0 0 0 0 var(--cr-ring), 0 12px 34px rgba(0,0,0,.35);
+  animation: crPulse 1.8s ease-out infinite;
+}
+@keyframes crPulse {
+  0%   { box-shadow: 0 0 0 0 var(--cr-ring), 0 0 0 0 rgba(255,255,255,.18), 0 12px 34px rgba(0,0,0,.35); }
+  70%  { box-shadow: 0 0 0 22px rgba(255,138,92,0), 0 0 0 40px rgba(255,255,255,0), 0 12px 34px rgba(0,0,0,.35); }
+  100% { box-shadow: 0 0 0 0 rgba(255,138,92,0), 0 0 0 0 rgba(255,255,255,0), 0 12px 34px rgba(0,0,0,.35); }
+}
+/* optional JS hook: add .call-connected when the timer starts -> ring stops pulsing */
+#screen-call.call-connected #callAvatar { animation: none; box-shadow: 0 0 0 6px rgba(255,255,255,.12), 0 12px 34px rgba(0,0,0,.35); }
+
+#screen-call .call-overlay .call-name {
+  font-size: 30px; font-weight: 600; margin-top: 26px; letter-spacing: .2px;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  text-shadow: 0 2px 8px rgba(0,0,0,.25);
+}
+#screen-call .call-overlay .call-state {
+  font-size: 16px; opacity: 1; color: rgba(255,255,255,.85); margin-top: 8px;
+  font-variant-numeric: tabular-nums; letter-spacing: .3px;
+}
+/* busy pill (needs the one-line JS hook adding .call-busy) */
+#screen-call.call-busy .call-overlay .call-state {
+  display: inline-block; margin-top: 14px; padding: 7px 16px; border-radius: 999px;
+  background: linear-gradient(135deg,#ff7a45,#ef4444); color: #fff; font-weight: 600; font-size: 14px;
+  box-shadow: 0 6px 18px rgba(239,68,68,.35);
+}
+#screen-call.call-busy #callAvatar { animation: none; }
+
+/* ---------- active audio control bar ---------- */
+#screen-call #callButtonsActive {
+  box-sizing: border-box; width: 100%; max-width: 360px;
+  flex-wrap: nowrap; justify-content: space-around; align-items: center; gap: 4px;
+  padding: 14px 12px; border-radius: 30px;
+  background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.14);
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+  box-shadow: 0 10px 30px rgba(0,0,0,.25);
+}
+#screen-call #callButtonsActive .call-btn {
+  width: 54px; height: 54px; flex: 0 0 54px; padding: 0;
+  background: rgba(255,255,255,.16); color: #fff; border-radius: 50%;
+  transition: background .15s ease, color .15s ease, transform .1s ease;
+}
+#screen-call #callButtonsActive .call-btn svg { width: 25px; height: 25px; }
+#screen-call #callButtonsActive .call-btn:active { transform: scale(.94); }
+#screen-call #callButtonsActive .call-btn.on,
+#screen-call #callButtonsActive .call-btn.off { background: #fff; color: #2b2f6b; }
+#screen-call #callButtonsActive .call-btn.end { background: #ef2b46; color: #fff; box-shadow: 0 6px 16px rgba(239,43,70,.45); }
+#screen-call #callButtonsActive .call-btn.end svg { width: 28px; height: 28px; }
+/* WhatsApp order for audio: Speaker, Video, Mute, End */
+#screen-call #btnSpeaker { order: 1; }
+#screen-call #btnVideoOff { order: 2; }
+#screen-call #btnMute { order: 3; }
+#screen-call #btnShareScreen { order: 4; }
+#screen-call #btnEndCall { order: 9; }
+
+/* ---------- incoming ---------- */
+#screen-call #callButtonsIncoming {
+  width: 100%; max-width: 320px; flex-wrap: nowrap; justify-content: space-between;
+  align-items: flex-end; padding: 0 22px 26px; box-sizing: border-box; gap: 0;
+}
+#screen-call #callButtonsIncoming .call-btn {
+  position: relative; width: 72px; height: 72px; flex: 0 0 72px; overflow: visible;
+}
+#screen-call #callButtonsIncoming .call-btn svg { width: 32px; height: 32px; }
+#screen-call #callButtonsIncoming .call-btn.decline { background: #ef2b46; box-shadow: 0 8px 22px rgba(239,43,70,.45); }
+#screen-call #callButtonsIncoming .call-btn.accept { background: #22c55e; box-shadow: 0 8px 22px rgba(34,197,94,.45); animation: crBounce 1.6s ease-in-out infinite; }
+#screen-call #callButtonsIncoming .call-btn::after {
+  content: attr(title); position: absolute; left: 50%; top: calc(100% + 10px); transform: translateX(-50%);
+  font-size: 14px; font-weight: 500; color: rgba(255,255,255,.9); white-space: nowrap;
+}
+/* swipe hint with chevron above Accept */
+#screen-call #callButtonsIncoming .call-btn.accept::before {
+  content: "Swipe up to accept"; position: absolute; left: 50%; bottom: calc(100% + 14px); transform: translateX(-50%);
+  font-size: 12px; color: rgba(255,255,255,.75); white-space: nowrap; padding-top: 20px;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffffcc' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'><path d='M6 15l6-6 6 6'/></svg>") center top / 18px 18px no-repeat;
+}
+@keyframes crBounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+
+/* ---------- video call ---------- */
+#screen-call.call-video .call-overlay {
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 14px calc(18px + env(safe-area-inset-bottom, 0px));
+  background:
+    linear-gradient(rgba(0,0,0,.62), rgba(0,0,0,0) 22%),
+    linear-gradient(to top, rgba(0,0,0,.70), rgba(0,0,0,0) 26%);
+}
+#screen-call.call-video .call-overlay > div:first-child { align-items: flex-start; text-align: left; padding-right: 116px; box-sizing: border-box; }
+#screen-call.call-video .call-overlay > div:first-child::before { display: none; }
+#screen-call.call-video .call-overlay .call-name { font-size: 20px; margin-top: 4px; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
+#screen-call.call-video .call-overlay .call-state { font-size: 14px; margin-top: 2px; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
+#screen-call.call-video #remoteVideo { z-index: 1; }
+#screen-call.call-video #localVideo, #screen-call #localVideo {
+  top: calc(14px + env(safe-area-inset-top, 0px)); right: 14px; width: 100px; height: 150px;
+  border-radius: 14px; border: 2px solid #fff; box-shadow: 0 8px 22px rgba(0,0,0,.45); z-index: 8;
+}
+#screen-call.call-video #callButtonsActive {
+  max-width: 340px; padding: 12px 14px; gap: 6px; justify-content: space-around;
+  background: rgba(20,20,30,.45); border: 1px solid rgba(255,255,255,.12);
+}
+#screen-call.call-video #callButtonsActive .call-btn { width: auto; height: auto; flex: 1 1 0; max-width: 52px; min-width: 0; aspect-ratio: 1 / 1; background: rgba(255,255,255,.16); }
+#screen-call.call-video #callButtonsActive .call-btn svg { width: 24px; height: 24px; }
+#screen-call.call-video #callButtonsActive .call-btn.end { background: #ef2b46; }
+#screen-call.call-video #callButtonsActive .call-btn.on,
+#screen-call.call-video #callButtonsActive .call-btn.off { background: #fff; color: #2b2f6b; }
+/* WhatsApp order for video: Flip, Video off, Mute, (Speaker), End */
+#screen-call.call-video #btnCamFlipCall { order: 1; }
+#screen-call.call-video #btnVideoOff { order: 2; }
+#screen-call.call-video #btnMute { order: 3; }
+#screen-call.call-video #btnSpeaker { order: 4; }
+#screen-call.call-video #btnFlashCall { order: 5; }
+#screen-call.call-video #btnEndCall { order: 9; }
+
+@media (prefers-reduced-motion: reduce) {
+  #screen-call #callAvatar, #screen-call #callButtonsIncoming .call-btn.accept { animation: none; }
+}
+
+/* ---------- v4.19 per-theme call colours ---------- */
+html #screen-call, html.dark #screen-call { --cr-bg1: #14202b; --cr-bg2: #1d2c3a; --cr-bg3: #26364a; --cr-glow1: rgba(70,110,160,.45); --cr-glow2: rgba(120,140,170,.30); --cr-blob1: rgba(80,130,190,.35); --cr-blob2: rgba(140,150,180,.25); --cr-blob3: rgba(90,110,150,.30); --cr-ava: linear-gradient(135deg,#4f6d8f,#2f4a66); --cr-ring: rgba(160,190,230,.45); }
+html.th-a #screen-call, html.th-a.dark #screen-call { --cr-bg1: #1b2a6b; --cr-bg2: #3a1f7a; --cr-bg3: #6a1f6e; --cr-glow1: rgba(79,95,240,.55); --cr-glow2: rgba(255,107,94,.38); --cr-blob1: rgba(61,139,253,.45); --cr-blob2: rgba(255,77,121,.35); --cr-blob3: rgba(142,68,232,.40); --cr-ava: linear-gradient(135deg,#ff8a5c,#ff4d79); --cr-ring: rgba(255,138,92,.55); }
+html.th-b #screen-call, html.th-b.dark #screen-call { --cr-bg1: #073b40; --cr-bg2: #0b5a50; --cr-bg3: #2f5e1e; --cr-glow1: rgba(14,159,168,.50); --cr-glow2: rgba(245,179,1,.30); --cr-blob1: rgba(16,185,129,.40); --cr-blob2: rgba(255,210,63,.28); --cr-blob3: rgba(14,159,168,.38); --cr-ava: linear-gradient(135deg,#ffd23f,#ffa62b); --cr-ring: rgba(255,210,63,.55); }
+html.th-c #screen-call, html.th-c.dark #screen-call { --cr-bg1: #241a6b; --cr-bg2: #4a1f7f; --cr-bg3: #7a1648; --cr-glow1: rgba(99,102,241,.55); --cr-glow2: rgba(236,72,153,.40); --cr-blob1: rgba(124,58,237,.45); --cr-blob2: rgba(236,72,153,.38); --cr-blob3: rgba(168,85,247,.40); --cr-ava: linear-gradient(135deg,#a855f7,#ec4899); --cr-ring: rgba(236,72,153,.55); }
+html.th-b #screen-call #callButtonsActive .call-btn.on, html.th-b #screen-call #callButtonsActive .call-btn.off { color: #0b4f4a; }
+html.th-c #screen-call #callButtonsActive .call-btn.on, html.th-c #screen-call #callButtonsActive .call-btn.off { color: #4a1f7f; }
+/* video call: small avatar until the other camera arrives (then it hides) */
+#screen-call.call-video #callAvatar, html.dark #screen-call.call-video #callAvatar { width: 54px; height: 54px; font-size: 24px; animation: none; margin: 0 0 6px !important; box-shadow: 0 4px 12px rgba(0,0,0,.35); }
+/* keep older call features intact */
+html #screen-call.front-light, html.dark #screen-call.front-light { background: #fff; }
+#screen-call.front-light::before { display: none; }
+html #screen-call.call-video.pip-swapped #localVideo { left: 0 !important; top: 0 !important; right: 0 !important; bottom: 0 !important; width: 100%; height: 100%; border: none; border-radius: 0; box-shadow: none; z-index: 0; }
+html #screen-call.call-video.pip-swapped #remoteVideo { inset: auto; top: calc(14px + env(safe-area-inset-top, 0px)); right: 14px; width: 100px; height: 150px; border-radius: 14px; border: 2px solid #fff; box-shadow: 0 8px 22px rgba(0,0,0,.45); z-index: 8; }
+

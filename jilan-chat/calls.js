@@ -67,7 +67,12 @@
   function localVideo() { return $("localVideo"); }
   function remoteAudio() { return $("remoteAudio"); }
 
-  function setCallState(text) { $("callState").textContent = text; }
+  function setCallState(text) {
+    $("callState").textContent = text;
+    // v4.19: classes for the WhatsApp-style call screen (busy pill, ring stops once connected)
+    var sc = $("screen-call");
+    if (sc && sc.classList) { sc.classList.toggle("call-busy", /^Busy/.test(text)); sc.classList.toggle("call-connected", /^\d+:\d\d/.test(text)); }
+  }
   // v4.6: no screenshot / screen recording while a call is on screen
   // (FLAG_SECURE via the shell, vc7+). Guarded: older shells lack it.
   function setSecure(on) {

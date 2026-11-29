@@ -7,6 +7,8 @@
 <meta name="theme-color" content="#ffffff">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="polish.css">
+<script>/* v4.19: apply saved colour theme before first paint (default Ocean Sunset) */
+try{var jcT=JSON.parse(localStorage.getItem("jc_colorTheme")||"null");if(["a","b","c","classic"].indexOf(jcT)<0)jcT="a";if(jcT!=="classic")document.documentElement.classList.add("th-"+jcT);}catch(e){document.documentElement.classList.add("th-a");}</script>
 <style>video{background:#000}</style>
 </head>
 <body>
@@ -266,7 +268,7 @@
     <div class="ab-top">
       <img src="icon-192.png" alt="" class="ab-logo">
       <h2 class="ab-name">Jilan Chat</h2>
-      <div class="ab-ver" id="aboutVersion">Version 4.18</div>
+      <div class="ab-ver" id="aboutVersion">Version 4.19</div>
       <p class="ab-tag">Private chats with friends and family. No ads, no tracking, no price.</p>
     </div>
     <h3 class="ab-h">What you can do</h3>
@@ -383,7 +385,14 @@
     <div id="setMain" data-sgi="main"></div>
     <div id="setAccount" data-sgi="account"></div>
     <div id="appearanceBox">
-      <h2>Theme</h2>
+      <h2>Colour theme</h2>
+      <div class="opt-row wrap" id="colorThemeRow">
+        <button type="button" class="opt-btn ct-sw ct-a" data-color-opt="a">Ocean Sunset</button>
+        <button type="button" class="opt-btn ct-sw ct-b" data-color-opt="b">Fresh Mint</button>
+        <button type="button" class="opt-btn ct-sw ct-c" data-color-opt="c">Royal Candy</button>
+        <button type="button" class="opt-btn ct-sw ct-classic" data-color-opt="classic">Classic</button>
+      </div>
+      <h2 style="margin-top:16px;">Theme</h2>
       <div class="opt-row">
         <button type="button" class="opt-btn" data-theme-opt="system">System</button>
         <button type="button" class="opt-btn" data-theme-opt="light">Light</button>
@@ -705,6 +714,10 @@
 <script src="v413.js"></script>
 <script src="v417.js"></script>
 <script src="v418.js"></script>
+<script src="v419.js"></script>
+<!-- v4.19: colour themes + WhatsApp-style call screen. Loaded last so they win over JS-injected styles. -->
+<link rel="stylesheet" href="themes.css">
+<link rel="stylesheet" href="call-theme.css">
 <!-- Long-press action sheet (messages + chat rows) -->
 </body>
 </html>
