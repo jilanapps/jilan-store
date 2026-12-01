@@ -396,7 +396,19 @@ gtag('config', 'G-5MMXNYT2HN');
       html { scroll-behavior: auto; }
       *, *::before, *::after { transition: none !important; animation: none !important; }
     }
-  </style>
+  
+    .chat-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chat-ask { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: #25d366; color: #06371c; font-weight: 800; font-size: 13px; text-decoration: none !important; }
+    .chat-ask:focus-visible, .chat-pbtn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    .chat-products { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+    .chat-prod { display: grid; grid-template-columns: 52px 1fr; gap: 10px; align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+    .chat-prod img { width: 52px; height: 52px; object-fit: contain; background: #fff; border-radius: 8px; }
+    .chat-prod b { display: block; font-size: 13px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .chat-prod .pr { font-size: 13px; font-weight: 800; color: var(--accent); }
+    .chat-pbtns { display: flex; gap: 6px; margin-top: 4px; }
+    .chat-pbtn { height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink, inherit); font-size: 12px; font-weight: 700; }
+    .chat-pbtn.add { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+</style>
 </head>
 <body>
 <div id="refBanner">🤝 Aap <b id="refBannerId"></b> ke referral se aaye hain — shukriya! <button onclick="document.getElementById('refBanner').style.display='none'" aria-label="Band karein">✕</button></div>
@@ -605,7 +617,7 @@ gtag('config', 'G-5MMXNYT2HN');
 
   <section class="chat-panel" id="chatPanel" role="dialog" aria-modal="false" aria-labelledby="chatTitle" aria-hidden="true">
     <div class="chat-head">
-      <div><strong id="chatTitle">Jilan AI Assistant</strong><span>Roman Urdu & English help</span></div>
+      <div><strong id="chatTitle">Jilan AI Assistant</strong><span>Order, delivery, products — quick help</span></div>
       <button class="chat-close" id="chatClose" type="button" aria-label="Close AI assistant"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     </div>
     <div class="chat-log" id="chatLog" role="log" aria-live="polite" aria-relevant="additions">
@@ -613,14 +625,16 @@ gtag('config', 'G-5MMXNYT2HN');
     </div>
     <div>
       <div class="chat-quick" aria-label="Common questions">
-        <button type="button" data-chat-question="How do I order?">How to order?</button>
-        <button type="button" data-chat-question="Delivery kitne din mein hogi?">Delivery time</button>
-        <button type="button" data-chat-question="Payment ka tareeqa?">Payment</button>
-        <button type="button" data-chat-question="Return exchange policy?">Return / exchange</button>
+        <button type="button" data-chat-question="How do I order?">How to order</button>
+        <button type="button" data-chat-question="Delivery kitne din mein hogi?">Delivery</button>
+        <button type="button" data-chat-question="Payment ka tareeqa? COD?">Payment / COD</button>
+        <button type="button" data-chat-question="Return exchange policy?">Return / Exchange</button>
+        <button type="button" data-chat-topic="find">Find a product</button>
+        <button type="button" data-chat-topic="ask">Ask Dr Asif</button>
       </div>
       <form class="chat-compose" id="chatForm">
         <label class="sr-only" for="chatInput">Ask the AI assistant</label>
-        <input id="chatInput" type="text" autocomplete="off" placeholder="Apna sawal likhein…" />
+        <input id="chatInput" type="text" autocomplete="off" placeholder="Sawal ya product ka naam likhein…" />
         <button class="chat-send" type="submit" aria-label="Send question"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m4 12 16-8-6 16-2.5-6.5L4 12Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m11.5 13.5 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
       </form>
     </div>
@@ -824,55 +838,109 @@ gtag('config', 'G-5MMXNYT2HN');
         chatToggle.focus();
       }
 
-      function appendChatMessage(text, type, withWhatsAppLink) {
-        var message = document.createElement('p');
+      var WA_NUMBER = '923007379385';
+      var lastUserQuestion = '';
+      function askDrAsifUrl(question) {
+        var t = 'Assalam-o-Alaikum, Jilan Online Shopping Store website se sawal:\n' + (question || '');
+        return 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(t);
+      }
+      function appendChatMessage(text, type, opts) {
+        opts = opts === true ? { ask: true } : (opts || {});
+        var message = document.createElement('div');
         message.className = 'chat-message ' + type;
-        message.textContent = text;
-        if (withWhatsAppLink) {
-          message.appendChild(document.createElement('br'));
-          var link = document.createElement('a');
-          link.href = 'https://wa.me/923007379385';
-          link.target = '_blank';
-          link.rel = 'noopener noreferrer';
-          link.textContent = 'WhatsApp chat kholein';
-          link.addEventListener('click', function () { trackEvent('whatsapp_click', { placement: 'ai_assistant', link_text: link.textContent }); });
-          message.appendChild(link);
+        var p = document.createElement('p'); p.style.margin = '0'; p.textContent = text; message.appendChild(p);
+        if (opts.products && opts.products.length) {
+          var box = document.createElement('div'); box.className = 'chat-products';
+          opts.products.forEach(function (pr) {
+            var row = document.createElement('div'); row.className = 'chat-prod';
+            var img = document.createElement('img'); img.loading = 'lazy'; img.alt = '';
+            img.src = (pr.images && pr.images[0]) || ''; row.appendChild(img);
+            var info = document.createElement('div');
+            var nm = document.createElement('b'); nm.textContent = pr.name; info.appendChild(nm);
+            var price = document.createElement('span'); price.className = 'pr'; price.textContent = money(pr.price) + (pr.stock === 'out' ? ' · Out of stock' : ''); info.appendChild(price);
+            var btns = document.createElement('div'); btns.className = 'chat-pbtns';
+            if (pr.stock !== 'out') {
+              var add = document.createElement('button'); add.type = 'button'; add.className = 'chat-pbtn add'; add.textContent = 'Add to cart';
+              add.addEventListener('click', function () { addToCart(pr.id); add.textContent = 'Added'; trackEvent('ai_assistant_add_to_cart', { item_id: String(pr.id) }); });
+              btns.appendChild(add);
+            }
+            var view = document.createElement('button'); view.type = 'button'; view.className = 'chat-pbtn'; view.textContent = 'View';
+            view.addEventListener('click', function () { closeChat(); if (typeof scrollToProduct === 'function') scrollToProduct(pr.id); else { var s = document.getElementById('searchInput'); if (s) { s.value = pr.name; s.dispatchEvent(new Event('input', { bubbles: true })); } } });
+            btns.appendChild(view);
+            info.appendChild(btns); row.appendChild(info); box.appendChild(row);
+          });
+          message.appendChild(box);
+        }
+        if (opts.ask) {
+          var acts = document.createElement('div'); acts.className = 'chat-actions';
+          var a = document.createElement('a'); a.className = 'chat-ask';
+          a.href = askDrAsifUrl(opts.question || lastUserQuestion); a.target = '_blank'; a.rel = 'noopener noreferrer';
+          a.textContent = 'Dr Asif se poochein (WhatsApp)';
+          a.addEventListener('click', function () { trackEvent('whatsapp_click', { placement: 'ai_assistant_handoff', link_text: a.textContent }); });
+          acts.appendChild(a); message.appendChild(acts);
         }
         chatLog.appendChild(message);
         chatLog.scrollTop = chatLog.scrollHeight;
       }
 
+      var STOP = { the:1,a:1,an:1,for:1,and:1,of:1,with:1,in:1,ka:1,ki:1,ke:1,ko:1,hai:1,he:1,hain:1,mujhe:1,chahiye:1,find:1,search:1,dhoond:1,dhoondo:1,show:1,me:1,mein:1,price:1,rate:1,kitne:1,kitna:1,ki:1,kya:1,koi:1,do:1,de:1,dein:1,please:1,plz:1,product:1,products:1,item:1,wala:1,wali:1,ka:1,is:1,are:1,have:1,you:1,any:1,i:1,want:1,need:1 };
+      function findProducts(question) {
+        var words = question.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(function (w) { return w.length > 1 && !STOP[w]; });
+        if (!words.length) return [];
+        var scored = [];
+        products.forEach(function (pr) {
+          var hay = (pr.name + ' ' + (pr.category || '')).toLowerCase();
+          var s = 0;
+          words.forEach(function (w) { if (new RegExp('\\b' + w.replace(/[^a-z0-9]/g, '')).test(hay)) s++; });
+          if (s) scored.push({ p: pr, s: s + (pr.stock === 'out' ? -0.5 : 0) });
+        });
+        var need = Math.max(1, Math.ceil(words.length * 0.6));
+        return scored.filter(function (x) { return x.s >= need; }).sort(function (x, y) { return y.s - x.s; }).slice(0, 4).map(function (x) { return x.p; });
+      }
+
+      var findMode = false;
       function assistantReply(question) {
-        var q = question.toLowerCase().replace(/[^a-z0-9\s]/g, ' ');
-        var reply;
-        var includeLink = false;
-        if (/\b(whatsapp|help|madad|human|person|agent|contact|rabta|number)\b/.test(q)) {
-          reply = 'Mazeed madad ke liye WhatsApp par rabta karein: 03007379385';
-          includeLink = true;
-        } else if (/\b(return|exchange|replace|replacement|refund|wapas|wapis|wapasi)\b/.test(q)) {
-          reply = 'Return ya exchange item ki condition aur order details par depend karta hai. Parcel use karne se pehle WhatsApp par order details bhej kar eligibility confirm karein. For return or exchange help, please contact us on WhatsApp: 03007379385.';
-          includeLink = true;
-        } else if (/\b(delivery|deliver|parcel|days|din|kab|time)\b/.test(q)) {
-          reply = 'Delivery time product aur city ke mutabiq vary karti hai. Exact delivery days order confirm karte waqt WhatsApp par bataye jayenge. Delivery charges bhi alag se confirm hotay hain.';
-        } else if (/\b(payment|pay|cod|cash|paisa|paise|jama)\b/.test(q)) {
-          reply = 'Payment Cash on Delivery hai — parcel milne par payment karein. You pay when your order arrives.';
-        } else if (/\b(order|purchase|buy|khareed|kharid|book|cart|kaise)\b/.test(q)) {
-          reply = 'Product par “Add to cart” ya “Order now” dabayein, apni details fill karein, phir “Order on WhatsApp” select karein. Your order details will open in WhatsApp for confirmation.';
-        } else if (/\b(store|dukaan|jilan|about|shop|products)\b/.test(q)) {
-          reply = 'Jilan Online Shopping Store Pakistan mein fashion, beauty, electronics aur home essentials offer karta hai. Orders WhatsApp par confirm hotay hain aur Cash on Delivery available hai.';
-        } else if (/\b(salam|assalam|hello|hi|hey)\b/.test(q)) {
-          reply = 'Wa-Alaikum-Salam! How can I help? Aap order, delivery, payment, return/exchange, ya store ke baare mein pooch sakte hain.';
+        var q = ' ' + question.toLowerCase().replace(/[^a-z0-9\s]/g, ' ') + ' ';
+        var reply, opts = {};
+        var topic = 'faq';
+        if (findMode) {
+          findMode = false;
+          var hits0 = findProducts(question);
+          if (hits0.length) { reply = 'Ye products mile:'; opts.products = hits0; topic = 'find'; }
+          else { reply = 'Is naam se koi product nahi mila. Dr Asif se pooch lein, wo bata denge.'; opts.ask = true; topic = 'handoff'; }
+        } else if (/\b(order status|status|tracking|track|kahan hai|kab ayega|kab aayega|parcel kahan|cancel)\b/.test(q)) {
+          reply = 'Order status ya cancel ke liye apna Order Ref (JL-...) WhatsApp par bhej dein, wahan se jawab milega.';
+          opts.ask = true; topic = 'handoff';
+        } else if (/\b(whatsapp|help|madad|human|person|agent|contact|rabta|number|call)\b/.test(q)) {
+          reply = 'WhatsApp par rabta karein: 0300 7379385. Neeche button se aap ka sawal seedha chala jayega.';
+          opts.ask = true; topic = 'handoff';
+        } else if (/\b(return|exchange|replace|replacement|refund|wapas|wapis|wapasi|badal)\b/.test(q)) {
+          reply = 'Return ya exchange ka faisla item ki condition aur order par hota hai. Parcel use karne se pehle WhatsApp par order details bhej kar confirm kar lein.';
+          opts.ask = true;
+        } else if (/\b(delivery|deliver|parcel|days|din|kab|time|charges|shipping)\b/.test(q)) {
+          reply = 'Delivery poore Pakistan mein hoti hai. Delivery ke din aur charges product aur city ke mutabiq hain, order confirm karte waqt WhatsApp par bata diye jate hain.';
+        } else if (/\b(payment|pay|cod|cash|paisa|paise|jama|advance|jazzcash|easypaisa)\b/.test(q)) {
+          reply = 'Payment Cash on Delivery hai. Parcel milne par payment karein, pehle koi advance nahi.';
+        } else if (/\b(how to order|order|purchase|buy|khareed|kharid|book|cart|kaise|tareeqa)\b/.test(q)) {
+          reply = '1. Product par "Add to cart" ya "Order now" dabayein. 2. Apna naam, phone, city aur address likhein. 3. "Order on WhatsApp" dabayein, order WhatsApp par confirm hoga.';
+        } else if (/\b(salam|assalam|aoa|hello|hi|hey)\b/.test(q)) {
+          reply = 'Wa-Alaikum-Salam! Order, delivery, payment, return ke baare mein poochein, ya kisi product ka naam likhein.';
+        } else if (/\b(store|dukaan|jilan|about|shop|kaun|who)\b/.test(q)) {
+          reply = 'Jilan Online Shopping Store Pakistan mein fashion, beauty, electronics aur ghar ki cheezein deta hai. Order WhatsApp par confirm hota hai aur Cash on Delivery hai.';
         } else {
-          reply = 'Maaf kijiye, mujhe is sawal ka yaqini jawab nahin mila. Mazeed madad ke liye WhatsApp par rabta karein: 03007379385';
-          includeLink = true;
+          var hits = findProducts(question);
+          if (hits.length) { reply = 'Ye products mile:'; opts.products = hits; topic = 'find'; }
+          else { reply = 'Is sawal ka pakka jawab mere paas nahi. Neeche button dabayein, aap ka sawal Dr Asif ko WhatsApp par chala jayega.'; opts.ask = true; topic = 'handoff'; }
         }
-        window.setTimeout(function () { appendChatMessage(reply, 'bot', includeLink); }, 180);
-        trackEvent('ai_assistant_question', { topic: includeLink ? 'whatsapp_handoff' : 'faq' });
+        opts.question = question;
+        window.setTimeout(function () { appendChatMessage(reply, 'bot', opts); }, 180);
+        trackEvent('ai_assistant_question', { topic: topic });
       }
 
       function submitChatQuestion(question) {
         var cleaned = question.trim();
         if (!cleaned) return;
+        lastUserQuestion = cleaned;
         appendChatMessage(cleaned, 'user', false);
         assistantReply(cleaned);
         chatInput.value = '';
@@ -1060,6 +1128,8 @@ gtag('config', 'G-5MMXNYT2HN');
         return true;
       }
 
+      function itemCode(p) { var m = String(p.link || '').match(/(\d+)\/?(?:[?#].*)?$/); return 'JLN-' + (m ? m[1] : p.id); }
+
       function sendOrder() {
         if ((directOrderId === null && !Object.keys(cart).length) || !validateOrder()) return;
         var name = document.getElementById('customerName').value.trim();
@@ -1074,7 +1144,7 @@ gtag('config', 'G-5MMXNYT2HN');
           lines.push('1. ' + directProduct.name);
           lines.push('Price: ' + money(directProduct.price));
           lines.push('Quantity: ' + directOrderQty);
-          lines.push('Markaz link: ' + directProduct.link);
+          lines.push('Item Code: ' + itemCode(directProduct));
           lines.push('');
           total = directProduct.price * directOrderQty;
         } else {
@@ -1083,7 +1153,7 @@ gtag('config', 'G-5MMXNYT2HN');
             lines.push((index + 1) + '. ' + p.name);
             lines.push('Price: ' + money(p.price));
             lines.push('Quantity: ' + cart[id]);
-            lines.push('Markaz link: ' + p.link);
+            lines.push('Item Code: ' + itemCode(p));
             lines.push('');
           });
           total = cartTotal();
@@ -1257,6 +1327,13 @@ gtag('config', 'G-5MMXNYT2HN');
         submitChatQuestion(chatInput.value);
       });
       document.querySelector('.chat-quick').addEventListener('click', function (event) {
+        var topicButton = event.target.closest('[data-chat-topic]');
+        if (topicButton) {
+          var t = topicButton.getAttribute('data-chat-topic');
+          if (t === 'find') { findMode = true; appendChatMessage('Product ka naam likhein, jaise "watch", "bedsheet" ya "shoes".', 'bot', false); chatInput.focus(); }
+          else if (t === 'ask') { appendChatMessage('Apna sawal neeche likhein aur bhejein, ya seedha Dr Asif se WhatsApp par poochein.', 'bot', { ask: true, question: chatInput.value.trim() }); }
+          return;
+        }
         var questionButton = event.target.closest('[data-chat-question]');
         if (questionButton) submitChatQuestion(questionButton.getAttribute('data-chat-question'));
       });
