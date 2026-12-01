@@ -131,12 +131,14 @@ canvas.chart{width:100%;height:180px;background:#fff;border:1px solid var(--line
     <p style="text-align:center" class="hint">Sirf authorized owner • Jilan Store</p>
     <div class="card">
       <div id="loginErr" class="err hidden"></div>
-      <label>Email</label>
-      <input id="loginEmail" type="email" placeholder="aapka@email.com" autocomplete="username">
-      <label>Password</label>
-      <input id="loginPass" type="password" placeholder="••••••••" autocomplete="current-password">
-      <div class="btnrow"><button class="btn" style="flex:1" onclick="doLogin()">Login</button></div>
-      <div class="hint">⚠️ Password bhool gaye? Firebase Console → Authentication → Users me reset karein. Yahan koi "default password" nahi hai.</div>
+      <button class="btn" style="width:100%;padding:14px;font-size:17px" onclick="doGoogle()">G&nbsp; Google se Login</button>
+      <div class="hint" style="margin-top:10px">Sirf ye Gmail login kar sakti hain: jilanappsofficial@gmail.com, doctorasifattari0012@gmail.com</div>
+      <details style="margin-top:12px"><summary class="hint" style="cursor:pointer">Google login na chale to — Gmail par login link mangwayein</summary>
+        <label>Gmail</label>
+        <input id="loginEmail" type="email" placeholder="jilanappsofficial@gmail.com" autocomplete="username">
+        <div class="btnrow"><button class="btn ghost" id="linkBtn" style="flex:1" onclick="doSendLink()">📧 Login link bhejein</button></div>
+      </details>
+      <div class="hint">🔒 Koi password nahi. Sirf owner ki Google account.</div>
     </div>
   </div>
 </div>
@@ -371,10 +373,11 @@ async function init(){
   }
   firebase.initializeApp(window.FIREBASE_CONFIG);
   auth=firebase.auth(); db=firebase.firestore();
+  finishGoogle(); finishLink();
   auth.onAuthStateChanged(u=>{
     USER=u;
-    if(u){$("hdrUser").textContent=u.email;$("secEmail").textContent=u.email;showApp();}
-    else{showLogin();}
+    if(isStoreAdminUser(u)){$("hdrUser").textContent=u.email;$("secEmail").textContent=u.email;showApp();}
+    else{showLogin();if(u){loginErr("Ye account ("+u.email+") admin nahi hai. Sahi Gmail se login karein.");auth.signOut();}}
   });
 }
 function showLogin(){$("loginScreen").classList.remove("hidden");$("app").classList.add("hidden");$("setupScreen").classList.add("hidden");}
@@ -382,16 +385,32 @@ async function showApp(){
   $("loginScreen").classList.add("hidden");$("setupScreen").classList.add("hidden");$("app").classList.remove("hidden");
   await loadAll(); goTab("home");
 }
-async function doLogin(){
-  const e=$("loginEmail").value.trim(),p=$("loginPass").value;
-  $("loginErr").classList.add("hidden");
-  if(!e||!p){$("loginErr").textContent="Email aur password likhein.";$("loginErr").classList.remove("hidden");return;}
-  try{await auth.signInWithEmailAndPassword(e,p);toast("✅ Khush aamdeed!");}
-  catch(err){
-    const m={"auth/invalid-credential":"Email ya password ghalat hai.","auth/user-not-found":"Ye email registered nahi.","auth/wrong-password":"Password ghalat hai.","auth/too-many-requests":"Bohat koshish — thori der baad try karein.","auth/network-request-failed":"Internet check karein."};
-    $("loginErr").textContent=m[err.code]||("Error: "+err.message);$("loginErr").classList.remove("hidden");
-  }
-}
+const STORE_ADMINS=["jilanappsofficial@gmail.com","doctorasifattari0012@gmail.com"];
+const GCID="442847596741-97cebkonkpjhrt68nec8g58eqeujf13m.apps.googleusercontent.com";
+const GRET="https://jilanapps.github.io/jilan-store/jilan-chat/oauth-return.html";
+const SELF_URL="https://jilanapps.github.io/jilan-store/admin/";
+function loginErr(t){const el=$("loginErr");if(!t){el.classList.add("hidden");return;}el.textContent=t;el.classList.remove("hidden");}
+function rnd(){const c="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";let o="";const b=new Uint8Array(32);crypto.getRandomValues(b);for(let i=0;i<b.length;i++)o+=c.charAt(b[i]%c.length);return o;}
+function doGoogle(){loginErr("");const st="sadmin."+rnd();try{localStorage.setItem("sadmin-state",st);}catch(e){}
+  location.href="https://accounts.google.com/o/oauth2/v2/auth?client_id="+encodeURIComponent(GCID)+"&redirect_uri="+encodeURIComponent(GRET)+"&response_type=id_token&scope="+encodeURIComponent("openid email profile")+"&state="+encodeURIComponent(st)+"&nonce="+encodeURIComponent(rnd())+"&prompt=select_account";}
+function finishGoogle(){const h=location.hash.replace(/^#/,"");if(h.indexOf("id_token=")<0&&h.indexOf("error=")<0)return;
+  const q={};h.split("&").forEach(x=>{const i=x.indexOf("=");if(i>0){try{q[x.slice(0,i)]=decodeURIComponent(x.slice(i+1));}catch(e){}}});
+  try{history.replaceState(null,"",location.pathname);}catch(e){}
+  let st=null;try{st=localStorage.getItem("sadmin-state");localStorage.removeItem("sadmin-state");}catch(e){}
+  if(q.error){if(q.error!=="access_denied")loginErr("Login nahi hua: "+q.error);return;}
+  if(!q.id_token||!st||q.state!==st){loginErr("Login ki tasdeeq nahi hui, dobara koshish karein.");return;}
+  loginErr("⏳ Login ho raha hai…");
+  auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(q.id_token)).then(()=>loginErr("")).catch(e=>loginErr("Login nahi hua: "+(e.code||e.message)));}
+function doSendLink(){const em=($("loginEmail").value||"").trim().toLowerCase();loginErr("");
+  if(STORE_ADMINS.indexOf(em)<0){loginErr("Ye Gmail admin list me nahi hai.");return;}
+  $("linkBtn").disabled=true;
+  auth.sendSignInLinkToEmail(em,{url:SELF_URL,handleCodeInApp:true}).then(()=>{try{localStorage.setItem("sadmin-email",em);}catch(e){}
+    loginErr("📧 Link bhej diya. Apni Gmail kholein (Spam bhi dekhein) aur link isi phone par kholein.");}).catch(e=>loginErr("Link nahi gaya: "+(e.code||e.message))).then(()=>{$("linkBtn").disabled=false;});}
+function finishLink(){if(!auth.isSignInWithEmailLink(location.href))return;let em=null;try{em=localStorage.getItem("sadmin-email");}catch(e){}
+  if(!em)em=(prompt("Jis Gmail par link aya tha wo likhein:")||"").trim().toLowerCase();if(!em)return;
+  loginErr("⏳ Login ho raha hai…");
+  auth.signInWithEmailLink(em,location.href).then(()=>{try{localStorage.removeItem("sadmin-email");history.replaceState(null,"",location.pathname);}catch(e){}loginErr("");}).catch(e=>loginErr("Link se login nahi hua: "+(e.code||e.message)+" — naya link mangwayein."));}
+function isStoreAdminUser(u){return !!u&&u.emailVerified&&STORE_ADMINS.indexOf((u.email||"").toLowerCase())>=0;}
 async function doLogout(){await auth.signOut();location.reload();}
 
 /* ================= DATA ================= */
@@ -401,10 +420,10 @@ async function loadAll(){
   PRODUCTS=pj||[];
   const g=async col=>{const s={};try{const q=await db.collection(col).get();q.forEach(d=>s[d.id]=d.data());}catch(e){console.warn(col,e);}return s;};
   COSTS=await g("costs"); OVERRIDES=await g("overrides");
-  try{const q=await db.collection("customProducts").get();CUSTOM=[];q.forEach(d=>CUSTOM.push(Object.assign({fid:d.id},d.data())));}catch(e){}
-  try{const q=await db.collection("orders").orderBy("createdAt","desc").limit(500).get();ORDERS=[];q.forEach(d=>ORDERS.push(Object.assign({fid:d.id},d.data())));}catch(e){}
-  try{const q=await db.collection("coupons").get();COUPONS=[];q.forEach(d=>COUPONS.push(Object.assign({code:d.id},d.data())));}catch(e){}
-  try{const s=await db.collection("settings").doc("config").get();if(s.exists)SETTINGS=Object.assign(SETTINGS,s.data());}catch(e){}
+  try{const q=await db.collection("store_customProducts").get();CUSTOM=[];q.forEach(d=>CUSTOM.push(Object.assign({fid:d.id},d.data())));}catch(e){}
+  try{const q=await db.collection("store_orders").orderBy("createdAt","desc").limit(500).get();ORDERS=[];q.forEach(d=>ORDERS.push(Object.assign({fid:d.id},d.data())));}catch(e){}
+  try{const q=await db.collection("store_coupons").get();COUPONS=[];q.forEach(d=>COUPONS.push(Object.assign({code:d.id},d.data())));}catch(e){}
+  try{const s=await db.collection("store_settings").doc("config").get();if(s.exists)SETTINGS=Object.assign(SETTINGS,s.data());}catch(e){}
   $("setDelivery").value=SETTINGS.deliveryCharge;$("setDelPaid").value=SETTINGS.deliveryPaidBy;$("setWA").value=SETTINGS.whatsapp;
   buildCatFilter(); buildCalcList();
   toast("✅ "+PRODUCTS.length+" products loaded");
@@ -548,14 +567,14 @@ function openCostModal(id){
 async function saveCost(id){
   const v=$("cmCost").value.trim();
   if(v===""||isNaN(v)||Number(v)<0){$("cmErr").textContent="Sahi cost likhein (0 ya zyada).";$("cmErr").classList.remove("hidden");return;}
-  await db.collection("costs").doc(String(id)).set({cost:Number(v),notes:$("cmNotes").value.trim(),lastVerified:$("cmVer").value||null,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+  await db.collection("store_costs").doc(String(id)).set({cost:Number(v),notes:$("cmNotes").value.trim(),lastVerified:$("cmVer").value||null,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
   COSTS[String(id)]={cost:Number(v),notes:$("cmNotes").value.trim(),lastVerified:$("cmVer").value||null};
   closeModal();renderProducts();toast("✅ Cost save ho gaya");
 }
 async function toggleHide(id){
   const cur=isHidden(id);
   if(!confirm(cur?"Product dobara ACTIVE karein?":"Product DEACTIVATE karein? (website par chhup jayega)"))return;
-  await db.collection("overrides").doc(String(id)).set({hidden:!cur,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+  await db.collection("store_overrides").doc(String(id)).set({hidden:!cur,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
   OVERRIDES[String(id)]=Object.assign(OVERRIDES[String(id)]||{},{hidden:!cur});
   renderProducts();toast(cur?"✅ Active":"🚫 Deactivated");
 }
@@ -571,15 +590,15 @@ function openCostImport(){
 async function doCostImport(){
   const f=$("csvFile").files[0];if(!f){toast("Pehle CSV file chunein");return;}
   const txt=await f.text();const lines=txt.split(/\r?\n/);let n=0;
-  const batch=db.batch();let bi=0;
+  let batch=db.batch();let bi=0;
   for(const ln of lines){
     const parts=ln.split(",");if(parts.length<2)continue;
     const id=parts[0].trim(),cost=Number(parts[1].trim());
     if(!id||isNaN(cost)||cost<0||/id/i.test(id)&&isNaN(Number(id)))continue;
     if(!prodById(id))continue;
-    batch.set(db.collection("costs").doc(String(id)),{cost:cost,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+    batch.set(db.collection("store_costs").doc(String(id)),{cost:cost,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
     COSTS[String(id)]={cost:cost};n++;bi++;
-    if(bi>=400){await batch.commit();bi=0;}
+    if(bi>=400){await batch.commit();batch=db.batch();bi=0;}
   }
   if(bi>0)await batch.commit();
   $("ciOut").innerHTML='<div class="okmsg">✅ '+n+' products ki cost update ho gayi.</div>';
@@ -655,14 +674,14 @@ async function saveOrder(fid){
     actualCost:$("omACost").value===""?null:Number($("omACost").value),
     expenses:Number($("omExp").value)||0,discount:Number($("omDisc").value)||0,
     updatedAt:firebase.firestore.FieldValue.serverTimestamp()};
-  if(fid){await db.collection("orders").doc(fid).update(data);}
-  else{data.ref=genRef();data.createdAt=firebase.firestore.FieldValue.serverTimestamp();await db.collection("orders").add(data);}
+  if(fid){await db.collection("store_orders").doc(fid).update(data);}
+  else{data.ref=genRef();data.createdAt=firebase.firestore.FieldValue.serverTimestamp();await db.collection("store_orders").add(data);}
   closeModal();await reloadOrders();renderOrders();renderHome();toast("✅ Save ho gaya");
 }
-async function reloadOrders(){try{const q=await db.collection("orders").orderBy("createdAt","desc").limit(500).get();ORDERS=[];q.forEach(d=>ORDERS.push(Object.assign({fid:d.id},d.data())));}catch(e){}}
+async function reloadOrders(){try{const q=await db.collection("store_orders").orderBy("createdAt","desc").limit(500).get();ORDERS=[];q.forEach(d=>ORDERS.push(Object.assign({fid:d.id},d.data())));}catch(e){}}
 async function delOrder(fid){
   if(!confirm("Ye order DELETE karein? Ye wapas nahi ayega."))return;
-  await db.collection("orders").doc(fid).delete();await reloadOrders();renderOrders();toast("🗑️ Delete ho gaya");
+  await db.collection("store_orders").doc(fid).delete();await reloadOrders();renderOrders();toast("🗑️ Delete ho gaya");
 }
 function waFollowUp(fid){
   const o=ORDERS.find(x=>x.fid===fid);if(!o)return;
@@ -752,18 +771,18 @@ async function saveCoupon(){
   if(!code||isNaN(val)||val<=0){$("cpErr").textContent="Sahi code aur value likhein.";$("cpErr").classList.remove("hidden");return;}
   if($("cpType").value==="percent"&&val>90){$("cpErr").textContent="Percent 90 se zyada nahi.";$("cpErr").classList.remove("hidden");return;}
   const exp=$("cpExp").value?new Date($("cpExp").value+"T23:59:59"):null;
-  await db.collection("coupons").doc(code).set({type:$("cpType").value,value:val,minOrder:Number($("cpMin").value)||0,
+  await db.collection("store_coupons").doc(code).set({type:$("cpType").value,value:val,minOrder:Number($("cpMin").value)||0,
     expiry:exp,active:true,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
   closeModal();await reloadCoupons();renderCoupons();toast("✅ Coupon ban gaya: "+code);
 }
-async function reloadCoupons(){try{const q=await db.collection("coupons").get();COUPONS=[];q.forEach(d=>COUPONS.push(Object.assign({code:d.id},d.data())));}catch(e){}}
-async function toggleCoupon(code){const c=COUPONS.find(x=>x.code===code);await db.collection("coupons").doc(code).update({active:!c.active});await reloadCoupons();renderCoupons();}
-async function delCoupon(code){if(!confirm("Coupon "+code+" delete karein?"))return;await db.collection("coupons").doc(code).delete();await reloadCoupons();renderCoupons();toast("🗑️ Delete");}
+async function reloadCoupons(){try{const q=await db.collection("store_coupons").get();COUPONS=[];q.forEach(d=>COUPONS.push(Object.assign({code:d.id},d.data())));}catch(e){}}
+async function toggleCoupon(code){const c=COUPONS.find(x=>x.code===code);await db.collection("store_coupons").doc(code).update({active:!c.active});await reloadCoupons();renderCoupons();}
+async function delCoupon(code){if(!confirm("Coupon "+code+" delete karein?"))return;await db.collection("store_coupons").doc(code).delete();await reloadCoupons();renderCoupons();toast("🗑️ Delete");}
 
 /* ================= SETTINGS / BACKUP ================= */
 async function saveSettings(){
   SETTINGS={deliveryCharge:Number($("setDelivery").value)||200,deliveryPaidBy:$("setDelPaid").value,whatsapp:$("setWA").value.trim()||"03007379385"};
-  await db.collection("settings").doc("config").set(Object.assign({updatedAt:firebase.firestore.FieldValue.serverTimestamp()},SETTINGS));
+  await db.collection("store_settings").doc("config").set(Object.assign({updatedAt:firebase.firestore.FieldValue.serverTimestamp()},SETTINGS));
   toast("✅ Settings save");
 }
 async function backupData(){
@@ -785,7 +804,7 @@ async function restoreData(ev){
       Object.keys(r).forEach(k=>{if(r[k]&&r[k].__ts)r[k]=firebase.firestore.Timestamp.fromDate(new Date(r[k].__ts));});
       await db.collection(c).doc(id).set(r);
     }}
-    if(j.settings)await db.collection("settings").doc("config").set(j.settings);
+    if(j.settings)await db.collection("store_settings").doc("config").set(j.settings);
     toast("✅ Restore mukammal — refresh kar rahe hain");setTimeout(()=>location.reload(),1500);
   }catch(e){toast("❌ File sahi nahi: "+e.message);}
   ev.target.value="";
@@ -799,19 +818,19 @@ let RSELLERS=[], RCOMMS=[], RWDRAW=[], RPCOMM={}, RSET={minWithdrawal:500,defaul
 async function loadResellerAdmin(){
   toast("⏳ Reseller data…");
   try{
-    const q=await db.collection("resellers").orderBy("createdAt","desc").limit(300).get();
+    const q=await db.collection("store_resellers").orderBy("createdAt","desc").limit(300).get();
     RSELLERS=[];q.forEach(d=>RSELLERS.push(Object.assign({uid:d.id},d.data())));
   }catch(e){console.warn("resellers",e);}
   try{
-    const q=await db.collection("commissions").orderBy("createdAt","desc").limit(300).get();
+    const q=await db.collection("store_commissions").orderBy("createdAt","desc").limit(300).get();
     RCOMMS=[];q.forEach(d=>RCOMMS.push(Object.assign({fid:d.id},d.data())));
   }catch(e){console.warn("commissions",e);}
   try{
-    const q=await db.collection("withdrawals").orderBy("createdAt","desc").limit(200).get();
+    const q=await db.collection("store_withdrawals").orderBy("createdAt","desc").limit(200).get();
     RWDRAW=[];q.forEach(d=>RWDRAW.push(Object.assign({fid:d.id},d.data())));
   }catch(e){console.warn("withdrawals",e);}
-  try{const q=await db.collection("product_commissions").get();RPCOMM={};q.forEach(d=>RPCOMM[d.id]=d.data());}catch(e){}
-  try{const s=await db.collection("reseller_settings").doc("config").get();if(s.exists)RSET=Object.assign(RSET,s.data());}catch(e){}
+  try{const q=await db.collection("store_product_commissions").get();RPCOMM={};q.forEach(d=>RPCOMM[d.id]=d.data());}catch(e){}
+  try{const s=await db.collection("store_reseller_settings").doc("config").get();if(s.exists)RSET=Object.assign(RSET,s.data());}catch(e){}
   // product dropdown
   $("pcProd").innerHTML=PRODUCTS.slice(0,400).map(p=>'<option value="'+p.id+'">'+esc(p.name).slice(0,55)+" — "+fmt(p.price)+"</option>").join("");
   renderResellers();renderComms();renderWdraw();
@@ -859,7 +878,7 @@ async function setRStatus(uid,st){
   const r=RSELLERS.find(x=>x.uid===uid);
   const msg={approved:"Approve karein?",rejected:"Reject karein?",suspended:"Suspend karein? (earning rok jayegi)"}[st]||"Confirm?";
   if(!confirm((r?r.name+" ("+r.resellerId+") ":"")+msg))return;
-  await db.collection("resellers").doc(uid).update({status:st,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+  await db.collection("store_resellers").doc(uid).update({status:st,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
   await loadResellerAdmin();toast("✅ Status: "+st);
 }
 /* ---- commissions ---- */
@@ -889,13 +908,13 @@ async function setComm(fid,st){
   if(!confirm("Commission "+st+" karein?"))return;
   const up={status:st,updatedAt:firebase.firestore.FieldValue.serverTimestamp()};
   if(st==="approved")up.approvedAt=firebase.firestore.FieldValue.serverTimestamp();
-  await db.collection("commissions").doc(fid).update(up);
+  await db.collection("store_commissions").doc(fid).update(up);
   await loadResellerAdmin();toast("✅ "+st);
 }
 async function payComm(fid){
   const ref=prompt("Payout reference likhein (masalan: Easypaisa TID 12345):");
   if(ref===null)return;
-  await db.collection("commissions").doc(fid).update({status:"paid",payoutRef:ref||"",paidAt:firebase.firestore.FieldValue.serverTimestamp(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+  await db.collection("store_commissions").doc(fid).update({status:"paid",payoutRef:ref||"",paidAt:firebase.firestore.FieldValue.serverTimestamp(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
   await loadResellerAdmin();toast("💸 Paid mark ho gaya");
 }
 function openRecordComm(){
@@ -928,7 +947,7 @@ async function saveComm(){
   if(!p||isNaN(price)||price<0){$("rcErr").textContent="Product aur sahi price chunein.";$("rcErr").classList.remove("hidden");return;}
   const r=RSELLERS.find(x=>x.uid===uid);
   const rate=rRateFor(pid),amt=rcalcComm(price,rate)*qty;
-  await db.collection("commissions").add({
+  await db.collection("store_commissions").add({
     resellerUid:uid,resellerId:r?r.resellerId:"",resellerName:r?r.name:"",
     productId:String(pid),productName:p.name,qty:qty,price:price,
     rateType:rate.type,rateValue:Number(rate.value),amount:amt,
@@ -960,19 +979,19 @@ async function wdPay(fid){
   if(ref===null)return;
   const w=RWDRAW.find(x=>x.fid===fid);
   // mark related approved commissions as paid? Keep manual — admin marks commissions separately.
-  await db.collection("withdrawals").doc(fid).update({status:"paid",payoutRef:ref||"",paidAt:firebase.firestore.FieldValue.serverTimestamp()});
+  await db.collection("store_withdrawals").doc(fid).update({status:"paid",payoutRef:ref||"",paidAt:firebase.firestore.FieldValue.serverTimestamp()});
   await loadResellerAdmin();toast("💸 Withdraw paid!");
 }
 async function wdReject(fid){
   if(!confirm("Request reject karein?"))return;
-  await db.collection("withdrawals").doc(fid).update({status:"rejected"});
+  await db.collection("store_withdrawals").doc(fid).update({status:"rejected"});
   await loadResellerAdmin();toast("❌ Rejected");
 }
 /* ---- per-product commission ---- */
 function saveProdComm(){
   const pid=$("pcProd").value,type=$("pcType").value,val=Number($("pcVal").value);
   if(isNaN(val)||val<0||(type==="percent"&&val>50)){$("pcOut").textContent="Sahi value likhein (percent max 50).";return;}
-  db.collection("product_commissions").doc(String(pid)).set({type:type,value:val,updatedAt:firebase.firestore.FieldValue.serverTimestamp()}).then(function(){
+  db.collection("store_product_commissions").doc(String(pid)).set({type:type,value:val,updatedAt:firebase.firestore.FieldValue.serverTimestamp()}).then(function(){
     RPCOMM[String(pid)]={type:type,value:val};
     $("pcOut").innerHTML="✅ Save ho gaya: <b>"+(type==="percent"?val+"%":"Rs "+val)+"</b>";
   });
@@ -980,7 +999,7 @@ function saveProdComm(){
 function clearProdComm(){
   const pid=$("pcProd").value;
   if(!confirm("Is product ki khaas commission hatayein (default lagegi)?"))return;
-  db.collection("product_commissions").doc(String(pid)).delete().then(function(){
+  db.collection("store_product_commissions").doc(String(pid)).delete().then(function(){
     delete RPCOMM[String(pid)];$("pcOut").textContent="🗑️ Default par wapas.";toast("Default restored");
   });
 }
@@ -998,7 +1017,7 @@ async function saveCommSettings(){
   const t=$("csType").value,v=Number($("csVal").value),mn=Number($("csMin").value),rt=Number($("csRet").value);
   if(isNaN(v)||v<0||(t==="percent"&&v>50)){toast("Sahi value likhein");return;}
   RSET={defaultType:t,defaultValue:v,minWithdrawal:isNaN(mn)?500:mn,returnDays:isNaN(rt)?7:rt};
-  await db.collection("reseller_settings").doc("config").set(Object.assign({updatedAt:firebase.firestore.FieldValue.serverTimestamp()},RSET));
+  await db.collection("store_reseller_settings").doc("config").set(Object.assign({updatedAt:firebase.firestore.FieldValue.serverTimestamp()},RSET));
   closeModal();toast("✅ Settings save");
 }
 </script>

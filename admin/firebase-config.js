@@ -1,19 +1,4 @@
-/* ============================================================
-   JILAN STORE ADMIN — Firebase config
-   ------------------------------------------------------------
-   FIREBASE_SETUP.md me diye gaye steps follow karke apne
-   Firebase project ki asal values yahan paste karein.
-   Phir page refresh karein.
-
-   NOTE (Roman Urdu): Ye "apiKey" public hoti hai — ye koi
-   secret nahi. Asal security Firestore Rules + Login se hai
-   (sirf login shuda admin hi data dekh/badal sakta hai).
-   ============================================================ */
-window.FIREBASE_CONFIG = {
-  apiKey: "PASTE_API_KEY",
-  authDomain: "PASTE_PROJECT_ID.firebaseapp.com",
-  projectId: "PASTE_PROJECT_ID",
-  storageBucket: "PASTE_PROJECT_ID.appspot.com",
-  messagingSenderId: "PASTE_SENDER_ID",
-  appId: "PASTE_APP_ID"
-};
+/* JILAN STORE ADMIN — Firebase config (project jilan-chat, free Spark plan).
+   apiKey is public by design; security = Firestore Rules + Google login.
+   Store data lives in store_* collections, admin-only. */
+window.FIREBASE_CONFIG = {apiKey:'AIzaSyCRSugFDu9Uvf85Qr9aprHsxD40aSjdJn0',authDomain:'jilan-chat.firebaseapp.com',projectId:'jilan-chat',storageBucket:'jilan-chat.firebasestorage.app',messagingSenderId:'442847596741',appId:'1:442847596741:web:434c1c8fb65d56d5c3a0ac'};
