@@ -240,7 +240,7 @@ body.dark .intekhab{color:#e8c85a;background:#2a230f}
   </div>
   <div class="card">
     <div class="hdr"><h2>ℹ️ معلومات</h2></div>
-    <div class="sub" style="margin:0;line-height:2">نعتیہ کلام v2.1 — کتابی سلسلہ<br>تمام مواد صرف <b>منتخب کلام (انتخاب)</b> ہے، مکمل کتاب نہیں۔<br>📸 کتاب کے صفحات کی تصاویر بھیج کر کلام شامل کروائیں۔</div>
+    <div class="sub" style="margin:0;line-height:2">نعتیہ کلام v2.3 — کتابی سلسلہ<br>16 کتابیں — صرف پبلک ڈومین بزرگ شعراء (ہر کلام کے ساتھ ماخذ درج)<br>تمام مواد صرف <b>منتخب کلام (انتخاب)</b> ہے، مکمل کتاب نہیں۔<br>📸 کتاب کے صفحات کی تصاویر بھیج کر کلام شامل کروائیں۔</div>
   </div>
 </div>
 
@@ -316,6 +316,8 @@ function load(){
   }
  }catch(e){}
  if(!S.books||!S.books.length)S.books=seedBooks();
+ LIBMAN.forEach(function(m){if(m.id==='b1')return;var b=bookById(m.id),o={id:m.id,title:m.title,poetShort:m.poetShort,poetName:m.poetName,honor:m.honor,bio:m.bio,scheme:m.scheme,ord:m.ord,lib:true};
+  if(b){for(var k in o)b[k]=o[k];}else S.books.push(o);});
  if(!S.kalam||!S.kalam.length)S.kalam=seedKalam();
  S.bm=S.bm||[];S.font=S.font||20;S.theme=S.theme||'light';S.pin=S.pin||'1234';
  save();
@@ -326,8 +328,25 @@ function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'
 function toast(m){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},2200);}
 function showErr(m){var e=$('err');e.textContent='⚠️ '+m;e.style.display='block';setTimeout(function(){e.style.display='none';},5000);}
 function bookById(id){return S.books.find(function(b){return b.id===id;});}
-function kalamById(id){return S.kalam.find(function(k){return k.id===id;});}
-function kalamCount(bid){return S.kalam.filter(function(k){return k.bookId===bid;}).length;}
+function kalamById(id){return allK().find(function(k){return k.id===id;});}
+/* ============ LIBRARY (v2.3: public-domain books, lazy per-book JS files) ============ */
+var LIBMAN=[{"id":"b1","title":"حدائقِ بخشش","poetShort":"اعلیٰ حضرت","poetName":"امام احمد رضا خان","honor":"رحمۃ اللہ علیہ","bio":"مجددِ دین و ملت — اردو نعت کے عظیم شاعر","scheme":0,"ord":1,"count":118,"file":"data/b1.js"},{"id":"zauq","title":"ذوقِ نعت","poetShort":"استادِ زمن","poetName":"مولانا حسن رضا خان بریلوی","honor":"رحمۃ اللہ علیہ","bio":"برادرِ اعلیٰ حضرت — نعتیہ دیوان ذوقِ نعت","scheme":2,"ord":3,"count":103,"file":"data/zauq.js"},{"id":"bayaz","title":"بیاضِ پاک","poetShort":"حجۃ الاسلام","poetName":"مولانا حامد رضا خان بریلوی","honor":"رحمۃ اللہ علیہ","bio":"فرزندِ اعلیٰ حضرت — مجموعۂ کلام بیاضِ پاک","scheme":3,"ord":4,"count":11,"file":"data/bayaz.js"},{"id":"qibala","title":"قبالۂ بخشش","poetShort":"مداح الحبیب","poetName":"مولانا جمیل الرحمن قادری رضوی","honor":"رحمۃ اللہ علیہ","bio":"خلیفۂ اعلیٰ حضرت — نعتیہ دیوان قبالۂ بخشش","scheme":4,"ord":5,"count":111,"file":"data/qibala.js"},{"id":"salik","title":"دیوانِ سالک","poetShort":"حکیم الامت","poetName":"مفتی احمد یار خان نعیمی","honor":"رحمۃ اللہ علیہ","bio":"مفسرِ قرآن — نعتیہ دیوان (تخلص سالک)","scheme":0,"ord":6,"count":44,"file":"data/salik.js"},{"id":"riyaz","title":"ریاضِ نعیم","poetShort":"صدر الافاضل","poetName":"مولانا سید محمد نعیم الدین مراد آبادی","honor":"رحمۃ اللہ علیہ","bio":"صاحبِ خزائن العرفان — نعتیہ دیوان ریاضِ نعیم","scheme":1,"ord":7,"count":16,"file":"data/riyaz.js"},{"id":"kafi","title":"کلامِ کافی","poetShort":"شہیدِ جنگِ آزادی","poetName":"مولانا سید کفایت علی کافی مراد آبادی","honor":"رحمۃ اللہ علیہ","bio":"نعت گو شاعر — 1857ء کی جنگِ آزادی کے شہید","scheme":2,"ord":8,"count":36,"file":"data/kafi.js"},{"id":"mohsin","title":"کلامِ محسن","poetShort":"محسن کاکوروی","poetName":"مولانا محسن کاکوروی","honor":"رحمۃ اللہ علیہ","bio":"اردو نعت کے مشہور قصیدہ گو","scheme":3,"ord":9,"count":2,"file":"data/mohsin.js"},{"id":"amir","title":"نعتیں — امیر مینائی","poetShort":"امیر مینائی","poetName":"امیر احمد مینائی","honor":"رحمۃ اللہ علیہ","bio":"لکھنوی دبستان کے استاد شاعر","scheme":4,"ord":10,"count":4,"file":"data/amir.js"},{"id":"rumi","title":"مولانا رومؒ","poetShort":"مولانا روم","poetName":"مولانا جلال الدین رومی","honor":"رحمۃ اللہ علیہ","bio":"مثنوی معنوی و دیوانِ شمس — فارسی","scheme":0,"ord":11,"count":6,"file":"data/rumi.js"},{"id":"jami","title":"مولانا جامیؒ","poetShort":"مولانا جامی","poetName":"مولانا عبدالرحمن جامی","honor":"رحمۃ اللہ علیہ","bio":"فارسی نعت کے امام — ہفت اورنگ و دیوان","scheme":1,"ord":12,"count":10,"file":"data/jami.js"},{"id":"saadi","title":"شیخ سعدیؒ","poetShort":"شیخ سعدی","poetName":"شیخ سعدی شیرازی","honor":"رحمۃ اللہ علیہ","bio":"بوستان و گلستان — فارسی","scheme":2,"ord":13,"count":2,"file":"data/saadi.js"},{"id":"attar","title":"شیخ عطارؒ","poetShort":"شیخ عطار","poetName":"شیخ فرید الدین عطار نیشاپوری","honor":"رحمۃ اللہ علیہ","bio":"منطق الطیر و الٰہی نامہ — فارسی","scheme":3,"ord":14,"count":3,"file":"data/attar.js"},{"id":"khusrau","title":"امیر خسروؒ","poetShort":"امیر خسرو","poetName":"امیر خسرو دہلوی","honor":"رحمۃ اللہ علیہ","bio":"طوطیِ ہند — فارسی","scheme":4,"ord":15,"count":2,"file":"data/khusrau.js"},{"id":"iqbal","title":"علامہ اقبالؒ","poetShort":"علامہ اقبال","poetName":"علامہ محمد اقبال","honor":"رحمۃ اللہ علیہ","bio":"رموزِ بیخودی سے نعتیہ حصے — فارسی","scheme":0,"ord":16,"count":3,"file":"data/iqbal.js"},{"id":"burda","title":"قصیدہ بردہ شریف","poetShort":"امام بوصیری","poetName":"امام شرف الدین محمد البوصیری","honor":"رحمۃ اللہ علیہ","bio":"قصیدۂ بردہ — عربی","scheme":1,"ord":17,"count":10,"file":"data/burda.js"}];
+var LIB=[], LIBLOADED={}, LIBWAIT={}, LIBVER='23';
+function libMan(id){for(var i=0;i<LIBMAN.length;i++)if(LIBMAN[i].id===id)return LIBMAN[i];return null;}
+window.NW_LOAD=function(id,arr){if(LIBLOADED[id])return;LIBLOADED[id]=true;LIB=LIB.concat(arr||[]);
+ var w=LIBWAIT[id]||[];LIBWAIT[id]=[];w.forEach(function(f){try{f();}catch(e){}});};
+function ensureBook(id,cb){var m=libMan(id);if(!m||LIBLOADED[id]){cb&&cb();return;}
+ (LIBWAIT[id]=LIBWAIT[id]||[]).push(cb||function(){});
+ if(LIBWAIT[id].length>1)return;
+ var sc=document.createElement('script');sc.src=m.file+'?v='+LIBVER;
+ sc.onerror=function(){LIBLOADED[id]=true;var w=LIBWAIT[id]||[];LIBWAIT[id]=[];showErr('کتاب لوڈ نہیں ہو سکی — انٹرنیٹ چیک کریں');w.forEach(function(f){try{f();}catch(e){}});};
+ document.head.appendChild(sc);}
+function ensureAll(cb){var left=LIBMAN.length;if(!left){cb();return;}
+ LIBMAN.forEach(function(m){ensureBook(m.id,function(){left--;if(left===0)cb();});});}
+function nq(t){return String(t||'').replace(/[\u064B-\u065F\u0670\u0640\u06E1\u200C]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/[يى]/g,'ی').replace(/[كک]/g,'ک').replace(/ۂ/g,'ہ').toLowerCase();}
+function allK(){return LIB.length?S.kalam.concat(LIB):S.kalam;}
+function kalamCount(bid){var n=S.kalam.filter(function(k){return k.bookId===bid;}).length;var m=libMan(bid);
+ if(m)n+=LIBLOADED[bid]?LIB.filter(function(k){return k.bookId===bid;}).length:m.count;return n;}
 function vBadge(k){return k.status==='verified'?'<span class="vbadge vok">✅</span>':'<span class="vbadge vpend">⏳</span>';}
 /* ============ BOOK COVER (original SVG art, emerald/gold) ============ */
 function coverSVG(b){
@@ -387,7 +406,8 @@ function renderHome(){
  }).join('')||'<div class="empty">کوئی کتاب نہیں — ایڈمن نئی کتاب شامل کرے</div>';
 }
 /* ============ BOOK VIEW ============ */
-function openBook(bid){curBook=bid;curLetter='سب';bookPage=0;$('bSearchQ').value='';$('bSearchBox').style.display='none';go('book');}
+function openBook(bid){if(libMan(bid)&&!LIBLOADED[bid]){toast('⏳ کتاب کھل رہی ہے…');ensureBook(bid,function(){openBook(bid);});return;}
+ curBook=bid;curLetter='سب';bookPage=0;$('bSearchQ').value='';$('bSearchBox').style.display='none';go('book');}
 function toggleBSearch(){var b=$('bSearchBox');b.style.display=b.style.display==='none'?'flex':'none';if(b.style.display!=='none')$('bSearchQ').focus();}
 function firstLetter(t){
  t=String(t||'').trim();if(!t)return '';
@@ -397,9 +417,9 @@ function firstLetter(t){
 }
 function filteredKalam(){
  var q=$('bSearchQ')?$('bSearchQ').value.trim():'';
- var list=S.kalam.filter(function(k){return k.bookId===curBook;});
+ var list=allK().filter(function(k){return k.bookId===curBook;});
  if(q){var ql=q.toLowerCase();
-  list=list.filter(function(k){return k.title.toLowerCase().indexOf(ql)>=0||k.urdu.indexOf(q)>=0||(k.roman&&k.roman.toLowerCase().indexOf(ql)>=0);});
+  list=list.filter(function(k){return nq(k.title).indexOf(nq(ql))>=0||nq(k.urdu).indexOf(nq(q))>=0||(k.roman&&k.roman.toLowerCase().indexOf(ql)>=0);});
  }else if(curLetter!=='سب'){
   list=list.filter(function(k){return firstLetter(k.title)===curLetter;});
  }
@@ -414,7 +434,7 @@ function renderBook(){
  $('bookCount').textContent=total;
  /* alphabet bar: only letters that have entries (plus سب) */
  var present={};
- S.kalam.forEach(function(k){if(k.bookId===curBook)present[firstLetter(k.title)]=true;});
+ allK().forEach(function(k){if(k.bookId===curBook)present[firstLetter(k.title)]=true;});
  $('alphaBar').innerHTML=ALPHA.filter(function(l){return l==='سب'||present[l];}).map(function(l){
   return '<button class="'+(l===curLetter?'on':'')+'" onclick="curLetter=\''+l+'\';bookPage=0;renderBookList()">'+l+'</button>';
  }).join('');
@@ -437,7 +457,7 @@ function renderBookList(append){
 /* ============ READER ============ */
 function openReader(kid){curKalam=kid;romanOn=false;go('reader');}
 function renderReader(){
- var k=kalamById(curKalam);if(!k){goBack();return;}
+ var k=kalamById(curKalam);if(!k){var lb=String(curKalam).split('-')[0];if(libMan(lb)&&!LIBLOADED[lb]){ensureBook(lb,renderReader);return;}goBack();return;}
  var b=bookById(k.bookId);
  $('rdCrumb').textContent=k.title.length>28?k.title.slice(0,28)+'…':k.title;
  $('rdCrumbSub').textContent=b?b.title:'';
@@ -460,7 +480,7 @@ function renderReader(){
  var meta='<div class="srcnote">📚 <b>منبع:</b> '+esc(k.source||'—')+'<br>© <b>کاپی رائٹ:</b> '+esc(k.copyright||'—')
  +'<br>🌐 <b>زبان:</b> '+esc(k.lang||'Urdu')+' • 📂 <b>زمرہ:</b> '+esc(k.cat||'—')+'</div>';
  if(k.note)meta='<div class="warnbox">📖 <b>'+esc(k.note)+'</b></div>'+meta;
- if(k.status!=='verified')meta='<div class="warnbox">⏳ <b>تصدیق باقی:</b> صرف تصدیق شدہ ابتدائی اشعار شامل ہیں۔ مکمل مستند متن کی تصدیق باقی ہے — کوئی مصرع خود سے نہیں بنایا گیا۔</div>'+meta;
+ if(k.status!=='verified')meta='<div class="warnbox">⏳ <b>تصدیق باقی:</b> متن نیچے دیے گئے ماخذ سے لفظ بہ لفظ لیا گیا ہے، دوسرے ماخذ سے مکمل تقابل ابھی باقی ہے — کوئی مصرع خود سے نہیں بنایا یا بدلا گیا۔</div>'+meta;
  $('wrMeta').innerHTML=meta;
 }
 function applyFont(){var u=$('wrUrdu');if(u)u.style.fontSize=(S.font||20)+'px';
@@ -492,11 +512,12 @@ function debSearch(){clearTimeout(_deb);_deb=setTimeout(doGSearch,250);}
 function doGSearch(){
  var q=$('gSearchQ').value.trim().toLowerCase();
  if(!q){$('gSearchRes').innerHTML='';return;}
- var hits=[];
- for(var i=0;i<S.kalam.length&&hits.length<60;i++){
-  var k=S.kalam[i],b=bookById(k.bookId);
+ if(!window._allLoaded){$('gSearchRes').innerHTML='<div class="empty">⏳ تمام کتابیں لوڈ ہو رہی ہیں…</div>';ensureAll(function(){window._allLoaded=true;doGSearch();});return;}
+ var hits=[],AK=allK();
+ for(var i=0;i<AK.length&&hits.length<60;i++){
+  var k=AK[i],b=bookById(k.bookId);
   var first=(k.urdu||'').split('\n')[0];
-  if(k.title.toLowerCase().indexOf(q)>=0||k.urdu.indexOf(q)>=0||first.indexOf(q)>=0
+  if(nq(k.title).indexOf(nq(q))>=0||nq(k.urdu).indexOf(nq(q))>=0||first.indexOf(q)>=0
    ||(k.roman&&k.roman.toLowerCase().indexOf(q)>=0)
    ||(b&&((b.title+' '+(b.poetShort||'')+' '+(b.poetName||'')).toLowerCase().indexOf(q)>=0)))hits.push(k);
  }
@@ -509,6 +530,8 @@ function doGSearch(){
 }
 /* ============ BOOKMARKS ============ */
 function renderBm(){
+ var need=S.bm.map(function(id){return String(id).split('-')[0];}).filter(function(b,i,a){return libMan(b)&&!LIBLOADED[b]&&a.indexOf(b)===i;});
+ if(need.length){var left=need.length;need.forEach(function(b){ensureBook(b,function(){left--;if(!left)renderBm();});});return;}
  var l=S.bm.map(kalamById).filter(Boolean);
  $('bmList').innerHTML=l.length
   ?l.map(function(k,i){var b=bookById(k.bookId);
