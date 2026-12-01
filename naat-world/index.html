@@ -1,640 +1,148 @@
 <!DOCTYPE html>
-<html lang="ur" dir="rtl">
+<html lang="ur" dir="rtl" data-theme="light">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f5a45">
+<meta name="description" content="Naat World — Urdu, Arabic and Persian naatiya kalam library">
 <title>نعتیہ کلام — Jilan Naat World</title>
+<link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>
-:root{
-  --bg:#f6f4ec; --bg2:#ffffff; --card:#ffffff; --head1:#2e7d32; --head2:#43a047;
-  --gold:#c9a227; --gold2:#e8c85a; --txt:#1e3a2f; --mut:#5c6f64;
-  --bar:#0b3d2e; --danger:#c0392b; --ok:#1e8e3e; --shadow:0 2px 10px rgba(0,0,0,.12);
-  --chip:#eaf3e8;
-}
-body.dark{
-  --bg:#0b3d2e; --bg2:#0e4d3a; --card:#104f3b; --head1:#0e4d3a; --head2:#166b4e;
-  --txt:#f5f1e6; --mut:#b9c9bf; --chip:#0d4433; --shadow:0 4px 14px rgba(0,0,0,.35);
-}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Noto Nastaliq Urdu',sans-serif;
-  background:var(--bg);color:var(--txt);min-height:100vh;touch-action:manipulation;padding-bottom:86px}
-.nastaliq{font-family:'Noto Nastaliq Urdu',serif;line-height:2.1}
-h1{font-size:22px;margin:14px 16px 4px} h2{font-size:17px;margin:16px 16px 8px}
-.sub{color:var(--mut);font-size:12.5px;margin:0 16px 8px}
-.screen{display:none;max-width:640px;margin:0 auto}
-.screen.on{display:block;animation:fade .25s}
-@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1}}
-/* splash */
-#splash{position:fixed;inset:0;background:radial-gradient(circle at 50% 35%,#0e5a43,#072a20);
-  display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:2000;transition:opacity .5s}
-#splash img{width:170px;height:170px;border-radius:40px;box-shadow:0 8px 30px rgba(201,162,39,.4);border:3px solid var(--gold)}
-#splash .t{font-family:'Noto Nastaliq Urdu',serif;font-size:30px;font-weight:700;color:var(--gold2);margin-top:16px}
-#splash .s{color:#b9c9bf;font-size:13px;margin-top:6px}
-/* header (Naatiya Kalam style) */
-#hdr{background:linear-gradient(135deg,var(--head1),var(--head2));color:#fff;
-  padding:14px 12px 36px;position:relative;overflow:hidden}
-#hdr::before{content:'';position:absolute;inset:0;opacity:.14;
-  background-image:repeating-linear-gradient(45deg,transparent,transparent 18px,rgba(255,255,255,.35) 18px,rgba(255,255,255,.35) 20px)}
-#hdr .row{display:flex;align-items:center;gap:10px;position:relative;z-index:2}
-#hdr .tt{flex:1;text-align:center;font-family:'Noto Nastaliq Urdu',serif;font-size:32px;font-weight:700;
-  text-shadow:0 2px 6px rgba(0,0,0,.3)}
-#hdr .curve{position:absolute;bottom:-2px;right:0;left:0;height:36px;background:var(--bg);
-  border-radius:50% 50% 0 0/100% 100% 0 0;z-index:1}
-.icobtn{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff;
-  border-radius:12px;font-size:19px;padding:7px 11px;cursor:pointer;position:relative;z-index:2}
-/* book grid */
-.secT{display:flex;align-items:center;gap:12px;margin:4px 16px 12px}
-.secT .ln{flex:1;height:3px;background:linear-gradient(90deg,transparent,var(--gold),transparent);border-radius:2px}
-.secT b{font-family:'Noto Nastaliq Urdu',serif;font-size:26px;color:var(--gold)}
-.bgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:0 14px}
-.bcard{background:var(--card);border-radius:14px;overflow:hidden;box-shadow:var(--shadow);cursor:pointer;
-  border:1px solid rgba(201,162,39,.35);transition:transform .15s}
-.bcard:active{transform:scale(.97)}
-.bcard svg{width:100%;height:auto;display:block}
-.bcard .bt{padding:8px 6px 10px;text-align:center}
-.bcard .bt .n{font-family:'Noto Nastaliq Urdu',serif;font-size:15px;font-weight:700;line-height:1.9}
-.bcard .bt .p{font-size:10.5px;color:var(--mut)}
-.badge{display:inline-block;font-size:10px;background:var(--chip);color:var(--txt);border-radius:8px;padding:2px 8px;margin-top:4px}
-/* book view */
-#bookbar{position:sticky;top:0;z-index:100;background:var(--bar);color:#fff;padding:10px 12px;
-  display:flex;align-items:center;gap:10px;box-shadow:var(--shadow)}
-#bookbar .tt{flex:1;min-width:0}
-#bookbar .tt b{display:block;font-family:'Noto Nastaliq Urdu',serif;font-size:17px;color:var(--gold2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#bookbar .tt span{font-size:11px;color:#cfe3d4}
-#bookbar .cov{width:44px;height:58px;border-radius:6px;overflow:hidden;border:2px solid var(--gold);flex-shrink:0}
-#bookbar .cov svg{width:100%;height:100%;display:block}
-.alpha{display:flex;gap:6px;overflow-x:auto;padding:10px 12px;-webkit-overflow-scrolling:touch}
-.alpha button{flex-shrink:0;min-width:42px;height:42px;border-radius:12px;border:1px solid rgba(201,162,39,.5);
-  background:var(--card);color:var(--txt);font-family:'Noto Nastaliq Urdu',serif;font-size:18px;cursor:pointer;padding:0 8px}
-.alpha button.on{background:var(--gold);color:#3a2c00;border-color:var(--gold);font-weight:700}
-.krow{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:12px;
-  padding:10px 12px;margin:8px 14px;box-shadow:var(--shadow);cursor:pointer;border:1px solid rgba(201,162,39,.25)}
-.krow:active{transform:scale(.99)}
-.num{flex-shrink:0;width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--gold),#a8871d);
-  color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:14px}
-.krow .grow{flex:1;min-width:0}
-.krow .nm{font-family:'Noto Nastaliq Urdu',serif;font-size:16px;line-height:1.9}
-.krow .mt{font-size:11px;color:var(--mut)}
-.vbadge{font-size:10px;border-radius:8px;padding:1px 7px;margin-right:6px;white-space:nowrap}
-.vok{background:#e6f4ea;color:#1e8e3e}.vpend{background:#fff4d6;color:#8a6d00}
-.empty{text-align:center;color:var(--mut);padding:30px 20px;font-size:14px}
-/* reader */
-#rdr{background:var(--card);margin:12px 14px;border-radius:16px;box-shadow:var(--shadow);
-  border:1px solid rgba(201,162,39,.4);padding:18px 16px}
-#wrTitle{font-family:'Noto Nastaliq Urdu',serif;font-size:24px;font-weight:700;text-align:center;color:var(--gold);line-height:2}
-#wrPoet{text-align:center;color:var(--mut);font-size:13px;margin:4px 0 10px}
-#wrUrdu{font-family:'Noto Nastaliq Urdu',serif;line-height:2.4;text-align:center;white-space:pre-wrap;margin:14px 0}
-#wrRoman{display:none;white-space:pre-wrap;text-align:center;color:var(--mut);margin:10px 0;line-height:1.9;font-style:italic}
-.rtools{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0}
-.tbtn{background:var(--chip);border:1px solid rgba(201,162,39,.4);color:var(--txt);border-radius:12px;
-  padding:9px 14px;font-size:14px;cursor:pointer}
-.tbtn.on{background:var(--gold);color:#3a2c00}
-.meta{font-size:12px;color:var(--mut);background:var(--bg);border-radius:12px;padding:10px 12px;margin-top:12px;line-height:1.9}
-.warnbox{background:#fff4d6;color:#6b5300;border:1px solid #e8c85a;border-radius:12px;padding:10px 12px;
-  font-size:12.5px;margin:10px 14px;line-height:1.9}
-.darkhwast{background:linear-gradient(135deg,#e8f5e9,#c8e6c9);color:#1b5e20;border:1px solid #81c784;
-  border-radius:12px;padding:12px;font-size:13px;margin:12px 14px;line-height:2;text-align:center}
-body.dark .darkhwast{background:#0d4433;color:#d8ecd9;border-color:#2e7d32}
-/* search */
-.srch{margin:10px 14px;display:flex;gap:8px}
-.srch input{flex:1;padding:13px 14px;border-radius:14px;border:1px solid rgba(201,162,39,.4);
-  background:var(--card);color:var(--txt);font-size:15px;font-family:inherit}
-/* admin */
-.card{background:var(--card);border-radius:14px;padding:14px;margin:10px 14px;box-shadow:var(--shadow);border:1px solid rgba(201,162,39,.25)}
-.btn{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#3a2c00;border:none;border-radius:12px;
-  padding:12px 18px;font-size:15px;font-weight:700;cursor:pointer;margin:4px}
-.btn.sm{padding:8px 12px;font-size:13px}
-.btn.ghost{background:var(--chip);color:var(--txt);border:1px solid rgba(201,162,39,.4)}
-.btn.danger{background:#e57373;color:#fff}
-.rowitem{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid rgba(0,0,0,.06)}
-.rowitem .grow{flex:1;min-width:0}.rowitem .nm{font-weight:700;font-size:14px}.rowitem .mt{font-size:11px;color:var(--mut)}
-textarea.ta{width:100%;min-height:150px;border-radius:12px;border:1px solid rgba(201,162,39,.4);
-  background:var(--bg);color:var(--txt);padding:10px;font-family:inherit;font-size:13px}
-select.sel,input.inp{padding:10px 12px;border-radius:12px;border:1px solid rgba(201,162,39,.4);
-  background:var(--bg);color:var(--txt);font-size:14px;font-family:inherit;margin:4px 0;max-width:100%}
-/* bottom nav */
-#nav{position:fixed;bottom:0;right:0;left:0;z-index:100;background:var(--bar);display:flex;
-  border-top:2px solid var(--gold);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
-#nav button{flex:1;background:none;border:none;color:#cfe3d4;font-size:11px;cursor:pointer;padding:6px 2px}
-#nav button .e{font-size:21px;display:block}
-#nav button.on{color:var(--gold2);font-weight:700}
-#toast{position:fixed;bottom:100px;right:50%;transform:translateX(50%);background:#222;color:#fff;
-  padding:10px 18px;border-radius:24px;display:none;z-index:3000;font-size:14px;max-width:90%}
-#err{position:fixed;top:8px;right:12px;left:12px;background:#c0392b;color:#fff;padding:10px;
-  border-radius:12px;display:none;z-index:3000;font-size:13px}
-.hdr{display:flex;align-items:center;justify-content:space-between;margin:14px 16px 6px}
-.hdr h2{margin:0}
-.morebtn{display:block;width:calc(100% - 28px);margin:10px 14px}
-.intekhab{margin:8px 14px 0;font-size:11.5px;color:#8a6d00;background:#fff8e1;border:1px dashed #c9a227;
-  border-radius:10px;padding:8px 12px;text-align:center}
-body.dark .intekhab{color:#e8c85a;background:#2a230f}
-</style>
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="app.css?v=6">
+<script>try{var d=JSON.parse(localStorage.getItem('jnwb1')||'null');if(d&&d.theme==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
 </head>
 <body>
-<div id="err"></div>
-<div id="splash">
-  <img src="logo.png" alt="Jilan Naat World">
-  <div class="t">نعتیہ کلام</div>
-  <div class="s">Jilan Naat World — کتابی سلسلہ</div>
-</div>
+<div id="err" role="alert"></div>
 
-<!-- ============ HOME ============ -->
-<div id="scr-home" class="screen on">
-  <div id="hdr">
-    <div class="row">
-      <button class="icobtn" onclick="go('search')" title="تلاش">🔍</button>
-      <div class="tt">نعتیہ کلام</div>
-      <button class="icobtn" onclick="go('menu')" title="مینیو">☰</button>
+<!-- ================= HOME ================= -->
+<section id="scr-home" class="screen on">
+  <header class="top"><div class="wrap">
+    <div class="brand"><img src="icon-192.png" alt=""><div><div class="t">نعتیہ کلام</div><div class="s">Jilan Naat World</div></div></div>
+    <button class="ibtn" id="themeBtn" onclick="toggleTheme()" aria-label="Theme"></button>
+  </div></header>
+  <main class="wrap">
+    <div class="hero">
+      <div class="geo" id="heroGeo"></div>
+      <div class="in">
+        <div class="bis">صَلَّى اللّٰهُ عَلَيْهِ وَآلِهٖ وَسَلَّمَ</div>
+        <h1>نعت و مدحِ رسول <span class="saw">ﷺ</span> کا کتابی سلسلہ</h1>
+        <p>اردو، عربی اور فارسی کے بزرگ شعراء کا کلام — ہر کلام کے ساتھ ماخذ</p>
+        <div class="stats" id="hStats"></div>
+      </div>
     </div>
-    <div class="curve"></div>
-  </div>
-  <div class="secT"><span class="ln"></span><b>کتابیں</b><span class="ln"></span></div>
-  <div class="bgrid" id="bookGrid"></div>
-  <div class="intekhab">📖 ہر کتاب میں <b>منتخب کلام (انتخاب)</b> پیش کیا گیا ہے — یہ مکمل کتاب نہیں۔ مزید کلام بتدریج شامل ہوگا۔</div>
-  <button class="btn" style="display:block;margin:12px auto;padding:10px 22px;font-size:15px" onclick="try{JilanUpdater.checkUpdate()}catch(e){alert('Update check is available inside the app')}">🔄 Check for Update</button>
-</div>
+    <div class="sbox"><span class="ico" data-ic="search"></span>
+      <input id="hq" type="search" placeholder="مصرع، نعت یا شاعر تلاش کریں…" enterkeyhint="search" onkeydown="if(event.key==='Enter')homeSearch(this.value)" onchange="homeSearch(this.value)"></div>
+    <div class="cont" id="contCard" style="display:none"></div>
+    <div class="install" id="installCard"><div class="g">نعت ورلڈ کو اپنے فون کی ہوم اسکرین پر لگائیں — انٹرنیٹ کے بغیر بھی کھلے گی</div><button class="btn gold sm" onclick="doInstall()">انسٹال</button></div>
+    <div class="sec"><h2>کتابیں</h2><span class="ln"></span><span class="cnt" id="bookCnt"></span></div>
+    <div class="chips" id="langChips"></div>
+    <div class="grid" id="bookGrid" style="margin-top:10px"></div>
+    <div class="note" style="margin-top:18px">ہر کتاب میں منتخب کلام (انتخاب) پیش کیا گیا ہے — مزید کلام بتدریج شامل ہوگا۔</div>
+    <div style="height:14px"></div>
+  </main>
+</section>
 
-<!-- ============ BOOK ============ -->
-<div id="scr-book" class="screen">
-  <div id="bookbar">
-    <button class="icobtn" onclick="goBack()" title="واپس">‹</button>
-    <div class="cov" id="bookCov"></div>
-    <div class="tt"><b id="bookTitle"></b><span id="bookPoet"></span></div>
-    <button class="icobtn" onclick="toggleBSearch()" title="تلاش">🔍</button>
-  </div>
-  <div class="intekhab">📖 <b>انتخاب</b> — مکمل کتاب نہیں • <span id="bookCount"></span> کلام</div>
-  <div class="srch" id="bSearchBox" style="display:none">
-    <input id="bSearchQ" placeholder="اس کتاب میں تلاش کریں…" oninput="renderBookList()">
-  </div>
-  <div class="alpha" id="alphaBar"></div>
-  <div id="bookList"></div>
-  <button class="btn ghost morebtn" id="moreBtn" onclick="bookPage++;renderBookList(true)">مزید دکھائیں ⬇</button>
-</div>
+<!-- ================= BOOK ================= -->
+<section id="scr-book" class="screen">
+  <header class="top"><div class="wrap backrow">
+    <button class="ibtn" onclick="goBack()" aria-label="Back" data-ic="back"></button>
+    <div class="tt"><b id="bkTop"></b><span id="bkTopSub"></span></div>
+  </div></header>
+  <main class="wrap">
+    <div class="bhead" id="bkHead"></div>
+    <div class="sbox" id="bbox"><span class="ico" data-ic="search"></span>
+      <input id="bq" type="search" placeholder="اس کتاب میں تلاش کریں…" oninput="bookPage=0;renderBookList()"></div>
+    <div class="chips" id="alphaBar"></div>
+    <div id="bookList"></div>
+    <button class="more" id="moreBtn" onclick="bookPage++;renderBookList()">مزید دکھائیں</button>
+  </main>
+</section>
 
-<!-- ============ READER ============ -->
-<div id="scr-reader" class="screen">
-  <div id="bookbar">
-    <button class="icobtn" onclick="goBack()" title="واپس">‹</button>
-    <div class="tt"><b id="rdCrumb">مطالعہ</b><span id="rdCrumbSub"></span></div>
-    <button class="icobtn" id="rdBm" onclick="toggleBm()" title="بک مارک">📑</button>
-  </div>
-  <div id="rdr">
-    <div id="wrTitle"></div>
-    <div id="wrPoet"></div>
-    <div style="text-align:center" id="wrStatus"></div>
-    <div id="wrUrdu"></div>
-    <div id="wrRoman"></div>
-    <div class="rtools">
-      <button class="tbtn" onclick="wFont(2)">A+</button>
-      <button class="tbtn" onclick="wFont(-2)">A−</button>
-      <button class="tbtn" id="romanBtn" onclick="toggleRoman()">Roman</button>
-      <button class="tbtn" onclick="wCopy()">📋 کاپی</button>
-      <button class="tbtn" onclick="wShare()">📤 شیئر</button>
+<!-- ================= READER ================= -->
+<section id="scr-reader" class="screen">
+  <header class="top"><div class="wrap backrow">
+    <button class="ibtn" onclick="goBack()" aria-label="Back" data-ic="back"></button>
+    <div class="tt"><b id="rdTop"></b><span id="rdTopSub"></span></div>
+  </div></header>
+  <main class="wrap">
+    <article class="reader" id="rdBody"></article>
+    <div class="rtools" id="rdTools"></div>
+    <div class="meta" id="rdMeta"></div>
+    <div style="height:10px"></div>
+  </main>
+</section>
+
+<!-- ================= SEARCH ================= -->
+<section id="scr-search" class="screen">
+  <header class="top"><div class="wrap backrow"><div class="tt"><b>تلاش</b><span>تمام کتابوں میں — عنوان، مصرع، کتاب یا شاعر</span></div></div></header>
+  <main class="wrap">
+    <div class="sbox" id="gbox"><span class="ico" data-ic="search"></span>
+      <input id="gq" type="search" placeholder="مثلاً: مصطفیٰ جانِ رحمت" oninput="debSearch()" enterkeyhint="search">
+      <button class="clr" onclick="clearSearch()" aria-label="Clear" data-ic="x"></button></div>
+    <div class="chips" id="sChips"></div>
+    <div id="gRes"></div>
+  </main>
+</section>
+
+<!-- ================= FAVORITES ================= -->
+<section id="scr-fav" class="screen">
+  <header class="top"><div class="wrap backrow"><div class="tt"><b>پسندیدہ کلام</b><span id="favCnt"></span></div></div></header>
+  <main class="wrap"><div id="favList" style="margin-top:12px"></div></main>
+</section>
+
+<!-- ================= SETTINGS ================= -->
+<section id="scr-settings" class="screen">
+  <header class="top"><div class="wrap backrow"><div class="tt"><b>ترتیبات</b><span>Jilan Naat World</span></div></div></header>
+  <main class="wrap">
+    <div class="card">
+      <div class="srow"><div class="ic" data-ic="moon"></div><div class="g"><b>تھیم</b><span>دن یا رات کا پُرسکون انداز</span></div>
+        <div class="seg" id="themeSeg"><button data-v="light" onclick="setTheme('light')">لائٹ</button><button data-v="dark" onclick="setTheme('dark')">ڈارک</button></div></div>
+      <div class="srow"><div class="ic" data-ic="type"></div><div class="g"><b>فونٹ کا سائز</b><span>کلام پڑھنے کا سائز</span></div>
+        <button class="ibtn" onclick="wFont(-2)" data-ic="minus" aria-label="smaller"></button><b id="fsVal" style="min-width:28px;text-align:center"></b><button class="ibtn" onclick="wFont(2)" data-ic="plus" aria-label="bigger"></button></div>
+      <div class="srow" id="installRow" style="display:none"><div class="ic" data-ic="download"></div><div class="g"><b>ہوم اسکرین پر لگائیں</b><span>بغیر انٹرنیٹ بھی کھلے</span></div><button class="btn sm gold" onclick="doInstall()">انسٹال</button></div>
+      <div class="srow"><div class="ic" data-ic="refresh"></div><div class="g"><b>اپڈیٹ چیک کریں</b><span>Check for Update</span></div><button class="btn sm" onclick="checkUpdate()">چیک</button></div>
     </div>
-    <div class="meta" id="wrMeta"></div>
-  </div>
-</div>
-
-<!-- ============ SEARCH ============ -->
-<div id="scr-search" class="screen">
-  <div id="bookbar">
-    <button class="icobtn" onclick="goBack()" title="واپس">‹</button>
-    <div class="tt"><b>🔍 تلاش</b><span>تمام کتابوں میں</span></div>
-  </div>
-  <div class="srch"><input id="gSearchQ" placeholder="نعت، شاعر یا مصرع لکھیں…" oninput="debSearch()"></div>
-  <div id="gSearchRes"></div>
-</div>
-
-<!-- ============ BOOKMARKS ============ -->
-<div id="scr-bm" class="screen">
-  <div id="bookbar">
-    <button class="icobtn" onclick="goBack()" title="واپس">‹</button>
-    <div class="tt"><b>🔖 بک مارکس</b><span>محفوظ کلام</span></div>
-  </div>
-  <div id="bmList"></div>
-</div>
-
-<!-- ============ MENU ============ -->
-<div id="scr-menu" class="screen">
-  <div id="bookbar">
-    <button class="icobtn" onclick="goBack()" title="واپس">‹</button>
-    <div class="tt"><b>☰ مینیو</b><span>Jilan Naat World</span></div>
-  </div>
-  <div class="card">
-    <div class="hdr"><h2>⚙️ ترتیبات</h2></div>
-    <button class="btn ghost" onclick="toggleTheme()">🌙 / ☀️ تھیم بدلیں</button>
-    <div class="sub" style="margin:8px 0 0">موجودہ تھیم: <b id="themeName"></b></div>
-  </div>
-  <div class="card">
-    <div class="hdr"><h2>🔐 ایڈمن</h2></div>
-    <div id="adminGate">
-      <input class="inp" id="adminPin" type="password" inputmode="numeric" placeholder="ایڈمن PIN">
-      <button class="btn" onclick="adminLogin()">لاگ اِن</button>
-      <div class="sub" style="margin:6px 0 0">ڈیفالٹ PIN: 1234</div>
+    <div class="card">
+      <div class="srow"><div class="ic" data-ic="lock"></div><div class="g"><b>ایڈمن</b><span>کتاب یا کلام شامل کریں</span></div></div>
+      <div id="adminGate" style="padding-bottom:12px">
+        <input class="inp" id="adminPin" type="password" inputmode="numeric" placeholder="ایڈمن PIN">
+        <button class="btn" onclick="adminLogin()">لاگ اِن</button>
+        <div class="about" style="padding:4px 0 0">ڈیفالٹ PIN: 1234</div>
+      </div>
+      <div id="adminBody" style="display:none"></div>
     </div>
-    <div id="adminBody" style="display:none"></div>
+    <div class="card">
+      <div class="srow"><div class="ic" data-ic="info"></div><div class="g"><b>معلومات</b><span>نعتیہ کلام v2.6 — کتابی سلسلہ</span></div></div>
+      <div class="about">23 کتابیں — صرف پبلک ڈومین بزرگ شعراء (ہر کلام کے ساتھ ماخذ درج)<br>تمام مواد صرف <b>منتخب کلام (انتخاب)</b> ہے، مکمل کتاب نہیں۔<br>⏳ والے کلام کا دوسرے ماخذ سے تقابل ابھی باقی ہے۔</div>
+    </div>
+    <div style="height:14px"></div>
+  </main>
+</section>
+
+<!-- ================= PLAYER (hidden until a kalam has audio) ================= -->
+<div id="player" aria-label="Audio player">
+  <div class="r1">
+    <div class="art" data-ic="music"></div>
+    <div class="g"><div class="ti" id="plT"></div><div class="su" id="plS"></div></div>
+    <span class="spin"></span>
+    <button class="cb" onclick="Player.next()" aria-label="Next" data-ic="next"></button>
+    <button class="cb pp" id="plPP" onclick="Player.toggle()" aria-label="Play/Pause"></button>
+    <button class="cb" onclick="Player.prev()" aria-label="Previous" data-ic="prev"></button>
+    <button class="cb sp" id="plSp" onclick="Player.speed()">1x</button>
+    <button class="cb" onclick="Player.close()" aria-label="Close" data-ic="x"></button>
   </div>
-  <div class="card">
-    <div class="hdr"><h2>ℹ️ معلومات</h2></div>
-    <div class="sub" style="margin:0;line-height:2">نعتیہ کلام v2.3 — کتابی سلسلہ<br>23 کتابیں — صرف پبلک ڈومین بزرگ شعراء (ہر کلام کے ساتھ ماخذ درج)<br>تمام مواد صرف <b>منتخب کلام (انتخاب)</b> ہے، مکمل کتاب نہیں۔<br>📸 کتاب کے صفحات کی تصاویر بھیج کر کلام شامل کروائیں۔</div>
-  </div>
+  <div class="r2"><span id="plCur">0:00</span><input id="plSeek" type="range" min="0" max="1000" value="0" oninput="Player.seek(this.value)"><span id="plDur">0:00</span></div>
 </div>
 
-<div id="nav">
-  <button id="nv-home" class="on" onclick="go('home')"><span class="e">📚</span>کتابیں</button>
-  <button id="nv-search" onclick="go('search')"><span class="e">🔍</span>تلاش</button>
-  <button id="nv-bm" onclick="go('bm')"><span class="e">🔖</span>بک مارک</button>
-  <button id="nv-menu" onclick="go('menu')"><span class="e">☰</span>مینیو</button>
-</div>
-<div id="toast"></div>
-<script>
-'use strict';
-/* ================= STATE ================= */
-var S={books:[],kalam:[],bm:[],font:20,theme:'light',admin:false,pin:'1234'};
-var stack=['home'], curBook=null, curLetter='سب', bookPage=0, curKalam=null, romanOn=false;
-var PAGE=60;
-var ALPHA=['سب','آ','ا','ب','پ','ت','ٹ','ث','ج','چ','ح','خ','د','ڈ','ذ','ر','ڑ','ز','ژ','س','ش','ص','ض','ط','ظ','ع','غ','ف','ق','ک','گ','ل','م','ن','و','ہ','ھ','ء','ی','ے'];
-var SCHEMES=[
- {bg1:'#0e5a43',bg2:'#072a20',acc:'#c9a227',dome:'#e8c85a'},
- {bg1:'#1565c0',bg2:'#0d2c54',acc:'#e8c85a',dome:'#ffe9a8'},
- {bg1:'#6a1b3a',bg2:'#3a0e20',acc:'#e8c85a',dome:'#ffd9a8'},
- {bg1:'#00695c',bg2:'#00332e',acc:'#c9a227',dome:'#b2ffe0'},
- {bg1:'#4a148c',bg2:'#220a40',acc:'#e8c85a',dome:'#e3c8ff'}
-];
-/* ============ SEEDS (verified opening verses, 2+ web sources) ============ */
-function seedBooks(){return [
- {id:'b1',title:'حدائقِ بخشش',poetShort:'اعلیٰ حضرت',poetName:'امام احمد رضا خان',honor:'رحمۃ اللہ علیہ',
-  bio:'مجددِ دین و ملت — اردو نعت کے عظیم شاعر',scheme:0,ord:1},
- {id:'b2',title:'وسائلِ بخشش',poetShort:'امیرِ اہلِ سنت',poetName:'مولانا محمد الیاس عطار قادری',honor:'دامت برکاتہم العالیہ',
-  bio:'بانیِ دعوتِ اسلامی',scheme:1,ord:2}
-];}
-function seedKalam(){return [];}
-/* ============ PERSISTENCE ============ */
-var LSKEY='jnwb1';
-function save(){try{localStorage.setItem(LSKEY,JSON.stringify({books:S.books,kalam:S.kalam,bm:S.bm,font:S.font,theme:S.theme,pin:S.pin}));}catch(e){}}
-function load(){
- try{var d=JSON.parse(localStorage.getItem(LSKEY)||'null');
-  if(d){if(d.books&&d.books.length)S.books=d.books;if(d.kalam&&d.kalam.length)S.kalam=d.kalam;
-   if(d.bm)S.bm=d.bm;if(d.font)S.font=d.font;if(d.theme)S.theme=d.theme;if(d.pin)S.pin=d.pin;}
- }catch(e){}
- /* migrate from old v1 (wpoets/wnaats) */
- try{var o=JSON.parse(localStorage.getItem('jnw1')||'null');
-  if(o&&!S._migrated){
-   if(o.wpoets&&o.wpoets.length&&(!S.books||!S.books.length)){
-    S.books=o.wpoets.map(function(p,i){return {id:p.id,title:p.short,poetShort:p.short,poetName:p.name,honor:p.honor||'',bio:p.bio||'',scheme:i%SCHEMES.length,ord:p.ord||99};});
-   }
-   if(o.wnaats&&o.wnaats.length&&(!S.kalam||!S.kalam.length)){
-    S.kalam=o.wnaats.map(function(w,i){return {id:w.id,bookId:w.poetId,title:w.title,urdu:w.urdu,roman:w.roman||'',lang:w.lang||'Urdu',cat:w.cat||'نعتِ رسول ﷺ',source:w.source||'',status:w.status||'pending',note:'',copyright:w.copyright||''};});
-   }
-   if(o.wfavs&&o.wfavs.length)S.bm=o.wfavs;
-   S._migrated=true;
-  }
- }catch(e){}
- if(!S.books||!S.books.length)S.books=seedBooks();
- /* v2.3.1: drop old migrated/duplicate cards (Aala Hazrat 4, Ameer-e-Ahle Sunnat 0, Wasail b2) */
- (function(){var keep={};LIBMAN.forEach(function(m){keep[m.id]=1;});
-  S.books=S.books.filter(function(b){return keep[b.id]||/^b\d{10,}$/.test(b.id);});
-  if(!S.books.some(function(b){return b.id==='b1';}))S.books.unshift(seedBooks()[0]);
-  var ok={};S.books.forEach(function(b){ok[b.id]=1;});ok.b1=1;
-  if(S.kalam)S.kalam=S.kalam.filter(function(k){return ok[k.bookId];});
-  /* v2.4: old partial seed kalam k1-k4 replaced by full text in data/b1.js */
-  var KM={"k1": "b1-89", "k2": "b1-52", "k3": "b1-35", "k4": "b1-9"};if(S.bm)S.bm=S.bm.map(function(x){return KM[x]||x;});
-  if(S.kalam)S.kalam=S.kalam.filter(function(k){return !(/^k[1-4]$/.test(k.id)&&k.bookId==='b1');});})();
- LIBMAN.forEach(function(m){if(m.id==='b1')return;var b=bookById(m.id),o={id:m.id,title:m.title,poetShort:m.poetShort,poetName:m.poetName,honor:m.honor,bio:m.bio,scheme:m.scheme,ord:m.ord,lib:true};
-  if(b){for(var k in o)b[k]=o[k];}else S.books.push(o);});
- if(!S.kalam||!S.kalam.length)S.kalam=seedKalam();
- S.bm=S.bm||[];S.font=S.font||20;S.theme=S.theme||'light';S.pin=S.pin||'1234';
- save();
-}
-/* ============ HELPERS ============ */
-function $(id){return document.getElementById(id);}
-function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
-function toast(m){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},2200);}
-function showErr(m){var e=$('err');e.textContent='⚠️ '+m;e.style.display='block';setTimeout(function(){e.style.display='none';},5000);}
-function bookById(id){return S.books.find(function(b){return b.id===id;});}
-function kalamById(id){return allK().find(function(k){return k.id===id;});}
-/* ============ LIBRARY (v2.3: public-domain books, lazy per-book JS files) ============ */
-var LIBMAN=[{"id":"b1","title":"حدائقِ بخشش","poetShort":"اعلیٰ حضرت","poetName":"امام احمد رضا خان","honor":"رحمۃ اللہ علیہ","bio":"مجددِ دین و ملت — اردو نعت کے عظیم شاعر","scheme":0,"ord":1,"count":122,"file":"data/b1.js"},{"id":"zauq","title":"ذوقِ نعت","poetShort":"استادِ زمن","poetName":"مولانا حسن رضا خان بریلوی","honor":"رحمۃ اللہ علیہ","bio":"برادرِ اعلیٰ حضرت — نعتیہ دیوان ذوقِ نعت","scheme":2,"ord":3,"count":103,"file":"data/zauq.js"},{"id":"bayaz","title":"بیاضِ پاک","poetShort":"حجۃ الاسلام","poetName":"مولانا حامد رضا خان بریلوی","honor":"رحمۃ اللہ علیہ","bio":"فرزندِ اعلیٰ حضرت — مجموعۂ کلام بیاضِ پاک","scheme":3,"ord":4,"count":11,"file":"data/bayaz.js"},{"id":"qibala","title":"قبالۂ بخشش","poetShort":"مداح الحبیب","poetName":"مولانا جمیل الرحمن قادری رضوی","honor":"رحمۃ اللہ علیہ","bio":"خلیفۂ اعلیٰ حضرت — نعتیہ دیوان قبالۂ بخشش","scheme":4,"ord":5,"count":111,"file":"data/qibala.js"},{"id":"salik","title":"دیوانِ سالک","poetShort":"حکیم الامت","poetName":"مفتی احمد یار خان نعیمی","honor":"رحمۃ اللہ علیہ","bio":"مفسرِ قرآن — نعتیہ دیوان (تخلص سالک)","scheme":0,"ord":6,"count":44,"file":"data/salik.js"},{"id":"riyaz","title":"ریاضِ نعیم","poetShort":"صدر الافاضل","poetName":"مولانا سید محمد نعیم الدین مراد آبادی","honor":"رحمۃ اللہ علیہ","bio":"صاحبِ خزائن العرفان — نعتیہ دیوان ریاضِ نعیم","scheme":1,"ord":7,"count":16,"file":"data/riyaz.js"},{"id":"kafi","title":"کلامِ کافی","poetShort":"شہیدِ جنگِ آزادی","poetName":"مولانا سید کفایت علی کافی مراد آبادی","honor":"رحمۃ اللہ علیہ","bio":"نعت گو شاعر — 1857ء کی جنگِ آزادی کے شہید","scheme":2,"ord":8,"count":36,"file":"data/kafi.js"},{"id":"mohsin","title":"کلامِ محسن","poetShort":"محسن کاکوروی","poetName":"مولانا محسن کاکوروی","honor":"رحمۃ اللہ علیہ","bio":"اردو نعت کے مشہور قصیدہ گو","scheme":3,"ord":9,"count":2,"file":"data/mohsin.js"},{"id":"amir","title":"نعتیں — امیر مینائی","poetShort":"امیر مینائی","poetName":"امیر احمد مینائی","honor":"رحمۃ اللہ علیہ","bio":"لکھنوی دبستان کے استاد شاعر","scheme":4,"ord":10,"count":4,"file":"data/amir.js"},{"id":"rumi","title":"مولانا رومؒ","poetShort":"مولانا روم","poetName":"مولانا جلال الدین رومی","honor":"رحمۃ اللہ علیہ","bio":"مثنوی معنوی و دیوانِ شمس — فارسی","scheme":0,"ord":11,"count":6,"file":"data/rumi.js"},{"id":"jami","title":"مولانا جامیؒ","poetShort":"مولانا جامی","poetName":"مولانا عبدالرحمن جامی","honor":"رحمۃ اللہ علیہ","bio":"فارسی نعت کے امام — ہفت اورنگ و دیوان","scheme":1,"ord":12,"count":24,"file":"data/jami.js"},{"id":"saadi","title":"شیخ سعدیؒ","poetShort":"شیخ سعدی","poetName":"شیخ سعدی شیرازی","honor":"رحمۃ اللہ علیہ","bio":"بوستان و گلستان — فارسی","scheme":2,"ord":13,"count":4,"file":"data/saadi.js"},{"id":"attar","title":"شیخ عطارؒ","poetShort":"شیخ عطار","poetName":"شیخ فرید الدین عطار نیشاپوری","honor":"رحمۃ اللہ علیہ","bio":"منطق الطیر و الٰہی نامہ — فارسی","scheme":3,"ord":14,"count":13,"file":"data/attar.js"},{"id":"khusrau","title":"امیر خسروؒ","poetShort":"امیر خسرو","poetName":"امیر خسرو دہلوی","honor":"رحمۃ اللہ علیہ","bio":"طوطیِ ہند — فارسی","scheme":4,"ord":15,"count":6,"file":"data/khusrau.js"},{"id":"iqbal","title":"علامہ اقبالؒ","poetShort":"علامہ اقبال","poetName":"علامہ محمد اقبال","honor":"رحمۃ اللہ علیہ","bio":"رموزِ بیخودی سے نعتیہ حصے — فارسی","scheme":0,"ord":16,"count":3,"file":"data/iqbal.js"},{"id":"burda","title":"قصیدہ بردہ شریف","poetShort":"امام بوصیری","poetName":"امام شرف الدین محمد البوصیری","honor":"رحمۃ اللہ علیہ","bio":"قصیدۂ بردہ و قصیدۂ ہمزیہ — عربی","scheme":1,"ord":17,"count":20,"file":"data/burda.js"},{"id":"hassan","title":"حسان بن ثابتؓ","poetShort":"شاعرِ رسول ﷺ","poetName":"حضرت حسان بن ثابت انصاری","honor":"رضی اللہ عنہ","bio":"صحابیِ رسول ﷺ — مدحِ رسول ﷺ کے عربی اشعار","scheme":2,"ord":18,"count":7,"file":"data/hassan.js"},{"id":"kab","title":"بانت سعاد — کعب بن زہیرؓ","poetShort":"کعب بن زہیر","poetName":"حضرت کعب بن زہیر","honor":"رضی اللہ عنہ","bio":"صحابیِ رسول ﷺ — قصیدۂ بانت سعاد (بردۂ کعب) — عربی","scheme":3,"ord":19,"count":1,"file":"data/kab.js"},{"id":"abutalib","title":"لامیہ ابی طالب","poetShort":"ابو طالب","poetName":"ابو طالب بن عبد المطلب","honor":"","bio":"عمِ رسول ﷺ — قصیدۂ لامیہ — عربی","scheme":4,"ord":20,"count":1,"file":"data/abutalib.js"},{"id":"burai","title":"دیوانِ برعی","poetShort":"امام برعی","poetName":"شیخ عبد الرحیم البرعی الیمانی","honor":"رحمۃ اللہ علیہ","bio":"یمن کے مداحِ رسول ﷺ — عربی مدائح","scheme":0,"ord":21,"count":6,"file":"data/burai.js"},{"id":"nizami","title":"حکیم نظامیؒ","poetShort":"حکیم نظامی","poetName":"حکیم نظامی گنجوی","honor":"رحمۃ اللہ علیہ","bio":"خمسۂ نظامی کے نعتیہ و معراجیہ حصے — فارسی","scheme":1,"ord":22,"count":14,"file":"data/nizami.js"},{"id":"sanai","title":"حکیم سنائیؒ","poetShort":"حکیم سنائی","poetName":"حکیم سنائی غزنوی","honor":"رحمۃ اللہ علیہ","bio":"حدیقۃ الحقیقہ و دیوان کے نعتیہ حصے — فارسی","scheme":2,"ord":23,"count":9,"file":"data/sanai.js"},{"id":"qudsi","title":"حاجی جان محمد قدسیؒ","poetShort":"قدسی","poetName":"حاجی جان محمد قدسی مشہدی","honor":"رحمۃ اللہ علیہ","bio":"مرحبا سید مکی مدنی العربی — فارسی","scheme":3,"ord":24,"count":2,"file":"data/qudsi.js"}];
-var LIB=[], LIBLOADED={}, LIBWAIT={}, LIBVER='25';
-function libMan(id){for(var i=0;i<LIBMAN.length;i++)if(LIBMAN[i].id===id)return LIBMAN[i];return null;}
-window.NW_LOAD=function(id,arr){if(LIBLOADED[id])return;LIBLOADED[id]=true;LIB=LIB.concat(arr||[]);
- var w=LIBWAIT[id]||[];LIBWAIT[id]=[];w.forEach(function(f){try{f();}catch(e){}});};
-function ensureBook(id,cb){var m=libMan(id);if(!m||LIBLOADED[id]){cb&&cb();return;}
- (LIBWAIT[id]=LIBWAIT[id]||[]).push(cb||function(){});
- if(LIBWAIT[id].length>1)return;
- var sc=document.createElement('script');sc.src=m.file+'?v='+LIBVER;
- sc.onerror=function(){LIBLOADED[id]=true;var w=LIBWAIT[id]||[];LIBWAIT[id]=[];showErr('کتاب لوڈ نہیں ہو سکی — انٹرنیٹ چیک کریں');w.forEach(function(f){try{f();}catch(e){}});};
- document.head.appendChild(sc);}
-function ensureAll(cb){var left=LIBMAN.length;if(!left){cb();return;}
- LIBMAN.forEach(function(m){ensureBook(m.id,function(){left--;if(left===0)cb();});});}
-function nq(t){return String(t||'').replace(/[\u064B-\u065F\u0670\u0640\u06E1\u200C]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/[يى]/g,'ی').replace(/[كک]/g,'ک').replace(/ۂ/g,'ہ').toLowerCase();}
-function allK(){return LIB.length?S.kalam.concat(LIB):S.kalam;}
-function kalamCount(bid){var n=S.kalam.filter(function(k){return k.bookId===bid;}).length;var m=libMan(bid);
- if(m)n+=LIBLOADED[bid]?LIB.filter(function(k){return k.bookId===bid;}).length:m.count;return n;}
-function vBadge(k){return k.status==='verified'?'<span class="vbadge vok">✅</span>':'<span class="vbadge vpend">⏳</span>';}
-/* ============ BOOK COVER (original SVG art, emerald/gold) ============ */
-function coverSVG(b){
- var sc=SCHEMES[(b.scheme||0)%SCHEMES.length];
- var t=esc(b.title||''), p=esc(b.poetShort||'');
- return '<svg viewBox="0 0 200 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+t+'">'
- +'<defs><linearGradient id="g'+b.id+'" x1="0" y1="0" x2="0" y2="1">'
- +'<stop offset="0" stop-color="'+sc.bg1+'"/><stop offset="1" stop-color="'+sc.bg2+'"/></linearGradient></defs>'
- +'<rect x="0" y="0" width="200" height="260" rx="10" fill="url(#g'+b.id+')"/>'
- +'<rect x="8" y="8" width="184" height="244" rx="8" fill="none" stroke="'+sc.acc+'" stroke-width="3"/>'
- +'<rect x="16" y="16" width="168" height="228" rx="5" fill="none" stroke="'+sc.acc+'" stroke-width="1" opacity=".5"/>'
- /* minarets */
- +'<rect x="34" y="70" width="10" height="70" fill="'+sc.dome+'" opacity=".9"/>'
- +'<circle cx="39" cy="64" r="7" fill="'+sc.dome+'" opacity=".9"/><rect x="37.5" y="48" width="3" height="12" fill="'+sc.dome+'"/>'
- +'<rect x="156" y="70" width="10" height="70" fill="'+sc.dome+'" opacity=".9"/>'
- +'<circle cx="161" cy="64" r="7" fill="'+sc.dome+'" opacity=".9"/><rect x="159.5" y="48" width="3" height="12" fill="'+sc.dome+'"/>'
- /* dome */
- +'<path d="M100 40 C 70 60, 62 84, 62 100 L138 100 C138 84, 130 60, 100 40 Z" fill="'+sc.dome+'"/>'
- +'<rect x="60" y="100" width="80" height="42" fill="'+sc.dome+'" opacity=".92"/>'
- +'<rect x="97" y="28" width="6" height="16" fill="'+sc.acc+'"/><circle cx="100" cy="26" r="4" fill="'+sc.acc+'"/>'
- +'<rect x="60" y="96" width="80" height="6" fill="'+sc.acc+'" opacity=".7"/>'
- /* arch */
- +'<path d="M30 150 Q100 128 170 150" fill="none" stroke="'+sc.acc+'" stroke-width="2.5" opacity=".8"/>'
- /* title */
- +'<text x="100" y="196" text-anchor="middle" font-family="\'Noto Nastaliq Urdu\',serif" font-size="24" font-weight="700" fill="#ffffff">'+t+'</text>'
- +'<text x="100" y="232" text-anchor="middle" font-family="\'Noto Nastaliq Urdu\',serif" font-size="14" fill="'+sc.acc+'">'+p+'</text>'
- +'</svg>';
-}
-/* ============ NAV ============ */
-function go(id){var cur=stack[stack.length-1];if(cur!==id){stack.push(id);}render(id);
- var nv={home:'nv-home',search:'nv-search',bm:'nv-bm',menu:'nv-menu'};
- Object.keys(nv).forEach(function(k){$(nv[k]).classList.toggle('on',k===id);});}
-function goBack(){if(stack.length>1){stack.pop();var id=stack[stack.length-1];render(id);
- var nv={home:'nv-home',search:'nv-search',bm:'nv-bm',menu:'nv-menu'};
- Object.keys(nv).forEach(function(k){$(nv[k]).classList.toggle('on',k===id);});}}
-function render(id){
- document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('on');});
- var el=$('scr-'+id);if(el)el.classList.add('on');else{showErr('Screen "'+id+'" nahi mili');return;}
- window.scrollTo(0,0);
- if(id==='home')renderHome();
- else if(id==='book')renderBook();
- else if(id==='reader')renderReader();
- else if(id==='search'){$('gSearchQ').value='';$('gSearchRes').innerHTML='';}
- else if(id==='bm')renderBm();
- else if(id==='menu')renderMenu();
-}
-/* ============ HOME ============ */
-function renderHome(){
- var books=S.books.slice().sort(function(a,b){return (a.ord||99)-(b.ord||99);});
- $('bookGrid').innerHTML=books.map(function(b){
-  var c=kalamCount(b.id);
-  return '<div class="bcard" onclick="openBook(\''+b.id+'\')">'
-  +coverSVG(b)
-  +'<div class="bt"><div class="n">'+esc(b.title)+'</div>'
-  +'<div class="p">'+esc(b.poetShort||'')+'</div>'
-  +'<span class="badge">📖 '+c+' کلام • انتخاب</span></div></div>';
- }).join('')||'<div class="empty">کوئی کتاب نہیں — ایڈمن نئی کتاب شامل کرے</div>';
-}
-/* ============ BOOK VIEW ============ */
-function openBook(bid){if(libMan(bid)&&!LIBLOADED[bid]){toast('⏳ کتاب کھل رہی ہے…');ensureBook(bid,function(){openBook(bid);});return;}
- curBook=bid;curLetter='سب';bookPage=0;$('bSearchQ').value='';$('bSearchBox').style.display='none';go('book');}
-function toggleBSearch(){var b=$('bSearchBox');b.style.display=b.style.display==='none'?'flex':'none';if(b.style.display!=='none')$('bSearchQ').focus();}
-function firstLetter(t){
- t=String(t||'').trim();if(!t)return '';
- var ch=t.charAt(0);
- if(ch==='آ'||ch==='أ'||ch==='إ')ch='ا';
- return ch;
-}
-function filteredKalam(){
- var q=$('bSearchQ')?$('bSearchQ').value.trim():'';
- var list=allK().filter(function(k){return k.bookId===curBook;});
- if(q){var ql=q.toLowerCase();
-  list=list.filter(function(k){return nq(k.title).indexOf(nq(ql))>=0||nq(k.urdu).indexOf(nq(q))>=0||(k.roman&&k.roman.toLowerCase().indexOf(ql)>=0);});
- }else if(curLetter!=='سب'){
-  list=list.filter(function(k){return firstLetter(k.title)===curLetter;});
- }
- return list;
-}
-function renderBook(){
- var b=bookById(curBook);if(!b){goBack();return;}
- $('bookCov').innerHTML=coverSVG(b);
- $('bookTitle').textContent=b.title;
- $('bookPoet').textContent=(b.poetShort||'')+' — '+b.poetName;
- var total=kalamCount(curBook);
- $('bookCount').textContent=total;
- /* alphabet bar: only letters that have entries (plus سب) */
- var present={};
- allK().forEach(function(k){if(k.bookId===curBook)present[firstLetter(k.title)]=true;});
- $('alphaBar').innerHTML=ALPHA.filter(function(l){return l==='سب'||present[l];}).map(function(l){
-  return '<button class="'+(l===curLetter?'on':'')+'" onclick="curLetter=\''+l+'\';bookPage=0;renderBookList()">'+l+'</button>';
- }).join('');
- renderBookList();
-}
-function kRow(k,n){
- return '<div class="krow" onclick="openReader(\''+k.id+'\')">'
- +'<div class="num">'+n+'</div>'
- +'<div class="grow"><div class="nm">'+esc(k.title)+vBadge(k)+'</div>'
- +'<div class="mt">'+esc((k.urdu||'').split('\n')[0].slice(0,60))+'</div></div><span>‹</span></div>';
-}
-function renderBookList(append){
- var list=filteredKalam();
- var slice=list.slice(0,(bookPage+1)*PAGE);
- $('bookList').innerHTML=slice.length
-  ?slice.map(function(k,i){return kRow(k,i+1);}).join('')
-  :'<div class="empty">کوئی کلام نہیں ملا<br><br><span style="font-size:12px">📸 کتاب کے صفحے کی تصویر بھیجیں — ہم ٹائپ کر کے شامل کر دیں گے۔</span></div>';
- $('moreBtn').style.display=list.length>(bookPage+1)*PAGE?'block':'none';
-}
-/* ============ READER ============ */
-function openReader(kid){curKalam=kid;romanOn=false;go('reader');}
-function renderReader(){
- var k=kalamById(curKalam);if(!k){var lb=String(curKalam).split('-')[0];if(libMan(lb)&&!LIBLOADED[lb]){ensureBook(lb,renderReader);return;}goBack();return;}
- var b=bookById(k.bookId);
- $('rdCrumb').textContent=k.title.length>28?k.title.slice(0,28)+'…':k.title;
- $('rdCrumbSub').textContent=b?b.title:'';
- $('wrTitle').textContent=k.title;
- $('wrPoet').textContent=b?((b.poetShort||'')+' — '+b.poetName+' '+(b.honor||'')):'';
- $('wrStatus').innerHTML=k.status==='verified'?'<span class="vbadge vok">✅ تصدیق شدہ</span>':'<span class="vbadge vpend">⏳ تصدیق باقی</span>';
- $('wrUrdu').textContent=k.urdu;
- $('wrRoman').textContent=k.roman||'';
- $('wrRoman').style.display='none';romanOn=false;
- applyFont();syncBm();
- /* prominent action row: Copy / Favorite / Share */
- var bmOn=S.bm.indexOf(curKalam)>=0;
- document.querySelector('#rdr .rtools').innerHTML=
-  '<button class="tbtn big" onclick="wCopy()">📋 کاپی</button>'
- +'<button class="tbtn big" id="favBigBtn" onclick="toggleBm()">'+(bmOn?'⭐ محفوظ ہے':'☆ پسند کریں')+'</button>'
- +'<button class="tbtn big" onclick="wShare()">📤 شیئر</button>'
- +'<button class="tbtn" onclick="wFont(2)">A+</button>'
- +'<button class="tbtn" onclick="wFont(-2)">A−</button>'
- +'<button class="tbtn" id="romanBtn" onclick="toggleRoman()">Roman</button>';
- var meta='<div class="srcnote">📚 <b>منبع:</b> '+esc(k.source||'—')+'<br>© <b>کاپی رائٹ:</b> '+esc(k.copyright||'—')
- +'<br>🌐 <b>زبان:</b> '+esc(k.lang||'Urdu')+' • 📂 <b>زمرہ:</b> '+esc(k.cat||'—')+'</div>';
- if(k.note)meta='<div class="warnbox">📖 <b>'+esc(k.note)+'</b></div>'+meta;
- if(k.status!=='verified')meta='<div class="warnbox">⏳ <b>تصدیق باقی:</b> متن نیچے دیے گئے ماخذ سے لفظ بہ لفظ لیا گیا ہے، دوسرے ماخذ سے مکمل تقابل ابھی باقی ہے — کوئی مصرع خود سے نہیں بنایا یا بدلا گیا۔</div>'+meta;
- $('wrMeta').innerHTML=meta;
-}
-function applyFont(){var u=$('wrUrdu');if(u)u.style.fontSize=(S.font||20)+'px';
- var r=$('wrRoman');if(r)r.style.fontSize=Math.max(13,(S.font||20)-5)+'px';}
-function wFont(d){S.font=Math.min(34,Math.max(14,(S.font||20)+d));save();applyFont();}
-function syncBm(){$('rdBm').textContent=S.bm.indexOf(curKalam)>=0?'🔖':'📑';
- var f=$('favBigBtn');if(f)f.textContent=S.bm.indexOf(curKalam)>=0?'⭐ محفوظ ہے':'☆ پسند کریں';}
-function toggleBm(){var i=S.bm.indexOf(curKalam);
- if(i>=0){S.bm.splice(i,1);toast('⭐ پسند سے ہٹایا');}else{S.bm.push(curKalam);toast('⭐ پسند میں محفوظ');}
- save();syncBm();}
-function fullText(){var k=kalamById(curKalam);var b=bookById(k.bookId);
- return k.title+'\n'+(b?b.poetShort+' — '+b.poetName:'')+'\n\n'+k.urdu+'\n\n(نعتیہ کلام — Jilan Naat World)';}
-function wCopy(){var t=fullText();
- if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){toast('📋 کاپی ہو گیا');}).catch(function(){wCopyFb(t);});}
- else wCopyFb(t);}
-function wCopyFb(t){var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();
- try{document.execCommand('copy');toast('📋 کاپی ہو گیا');}catch(e){toast('کاپی نہیں ہو سکا');}document.body.removeChild(ta);}
-function wShare(){var t=fullText();
- if(navigator.share){navigator.share({title:kalamById(curKalam).title,text:t}).catch(function(){});}
- else{ /* WhatsApp fallback */
-  try{window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank');}catch(e){wCopy();}
-  toast('📤 WhatsApp شیئر کھولا گیا');
- }}
-function toggleRoman(){romanOn=!romanOn;$('wrRoman').style.display=romanOn?'block':'none';
- var b=$('romanBtn');if(b)b.classList.toggle('on',romanOn);}
-/* ============ GLOBAL SEARCH ============ */
-var _deb=null;
-function debSearch(){clearTimeout(_deb);_deb=setTimeout(doGSearch,250);}
-function doGSearch(){
- var q=$('gSearchQ').value.trim().toLowerCase();
- if(!q){$('gSearchRes').innerHTML='';return;}
- if(!window._allLoaded){$('gSearchRes').innerHTML='<div class="empty">⏳ تمام کتابیں لوڈ ہو رہی ہیں…</div>';ensureAll(function(){window._allLoaded=true;doGSearch();});return;}
- var hits=[],AK=allK();
- for(var i=0;i<AK.length&&hits.length<60;i++){
-  var k=AK[i],b=bookById(k.bookId);
-  var first=(k.urdu||'').split('\n')[0];
-  if(nq(k.title).indexOf(nq(q))>=0||nq(k.urdu).indexOf(nq(q))>=0||first.indexOf(q)>=0
-   ||(k.roman&&k.roman.toLowerCase().indexOf(q)>=0)
-   ||(b&&((b.title+' '+(b.poetShort||'')+' '+(b.poetName||'')).toLowerCase().indexOf(q)>=0)))hits.push(k);
- }
- $('gSearchRes').innerHTML=hits.length
-  ?hits.map(function(k,i){var b=bookById(k.bookId);
-    return '<div class="krow" onclick="openReader(\''+k.id+'\')"><div class="num">'+(i+1)+'</div>'
-    +'<div class="grow"><div class="nm">'+esc(k.title)+vBadge(k)+'</div>'
-    +'<div class="mt">'+esc(b?b.title:'')+'</div></div><span>‹</span></div>';}).join('')
-  :'<div class="empty">کوئی نتیجہ نہیں ملا</div>';
-}
-/* ============ BOOKMARKS ============ */
-function renderBm(){
- var need=S.bm.map(function(id){return String(id).split('-')[0];}).filter(function(b,i,a){return libMan(b)&&!LIBLOADED[b]&&a.indexOf(b)===i;});
- if(need.length){var left=need.length;need.forEach(function(b){ensureBook(b,function(){left--;if(!left)renderBm();});});return;}
- var l=S.bm.map(kalamById).filter(Boolean);
- $('bmList').innerHTML=l.length
-  ?l.map(function(k,i){var b=bookById(k.bookId);
-    return '<div class="krow" onclick="openReader(\''+k.id+'\')"><div class="num">'+(i+1)+'</div>'
-    +'<div class="grow"><div class="nm">'+esc(k.title)+vBadge(k)+'</div>'
-    +'<div class="mt">'+esc(b?b.title:'')+'</div></div><span>‹</span></div>';}).join('')
-  :'<div class="empty">⭐ کوئی پسندیدہ کلام نہیں<br>ریڈر میں ⭐ دبا کر محفوظ کریں</div>';
-}
-/* ============ MENU / THEME ============ */
-function renderMenu(){$('themeName').textContent=S.theme==='dark'?'ڈارک':'لائٹ';
- if(!S.admin){$('adminGate').style.display='block';$('adminBody').style.display='none';}}
-function toggleTheme(){S.theme=S.theme==='dark'?'light':'dark';save();applyTheme();renderMenu();}
-function applyTheme(){document.body.classList.toggle('dark',S.theme==='dark');}
-/* ============ ADMIN ============ */
-function adminLogin(){if($('adminPin').value===S.pin){S.admin=true;renderAdminBody();toast('✅ خوش آمدید');}else toast('❌ غلط PIN');}
-function adminLogout(){S.admin=false;$('adminPin').value='';renderMenu();}
-function renderAdminBody(){
- if(!S.admin)return;
- $('adminGate').style.display='none';$('adminBody').style.display='block';
- var bh=S.books.slice().sort(function(a,b){return(a.ord||99)-(b.ord||99);}).map(function(b){
-  var c=kalamCount(b.id);
-  return '<div class="rowitem"><div class="grow"><div class="nm">'+esc(b.title)+'</div>'
-  +'<div class="mt">'+esc(b.poetShort||'')+' • '+c+' کلام • ترتیب '+(b.ord||99)+'</div></div>'
-  +'<button class="btn sm ghost" onclick="bookForm(\''+b.id+'\')">✏️</button>'
-  +'<button class="btn sm danger" onclick="delBook(\''+b.id+'\')">🗑</button></div>';
- }).join('');
- var kh=S.kalam.slice(0,200).map(function(k){var b=bookById(k.bookId);
-  return '<div class="rowitem"><div class="grow"><div class="nm">'+esc(k.title)+vBadge(k)+'</div>'
-  +'<div class="mt">'+esc(b?b.title:'')+'</div></div>'
-  +'<button class="btn sm ghost" onclick="toggleStatus(\''+k.id+'\')">'+(k.status==='verified'?'✅':'⏳')+'</button>'
-  +'<button class="btn sm ghost" onclick="kalamForm(\''+k.id+'\')">✏️</button>'
-  +'<button class="btn sm danger" onclick="delKalam(\''+k.id+'\')">🗑</button></div>';
- }).join('');
- $('adminBody').innerHTML='<div class="hdr"><h2>📚 کتابیں</h2><button class="btn sm" onclick="bookForm()">＋ کتاب</button></div>'+bh
- +'<div class="hdr"><h2>📖 کلام ('+S.kalam.length+')</h2><button class="btn sm" onclick="kalamForm()">＋ کلام</button></div>'
- +(kh||'<div class="empty">کوئی کلام نہیں</div>')
- +(S.kalam.length>200?'<div class="sub">پہلے 200 دکھائے گئے — تلاش/کتاب سے مخصوص کلام کھولیں</div>':'')
- +'<div class="hdr"><h2>📥 بلک امپورٹ</h2></div>'
- +'<div class="sub">فارمیٹ: ہر کلام — پہلی سطر عنوان، باقی اردو متن۔ کلام "---" لائن سے الگ کریں۔</div>'
- +'<select class="sel" id="bulkBook">'+S.books.map(function(b){return '<option value="'+b.id+'">'+esc(b.title)+'</option>';}).join('')+'</select>'
- +'<textarea class="ta" id="bulkText" placeholder="عنوان 1\nمصرع 1\nمصرع 2\n---\nعنوان 2\nمصرع 1"></textarea>'
- +'<button class="btn" onclick="bulkImport()">📥 امپورٹ کریں</button>'
- +'<div class="warnbox">⚠️ صرف تصدیق شدہ کلام شامل کریں۔ بلک امپورٹ "⏳ تصدیق باقی" کے ساتھ محفوظ ہوتا ہے۔ کوئی مصرع خود سے نہ بنائیں۔</div>'
- +'<div class="hdr"><h2>🔑 PIN</h2></div>'
- +'<button class="btn ghost sm" onclick="changePin()">PIN بدلیں</button> '
- +'<button class="btn ghost sm" onclick="adminLogout()">لاگ آؤٹ</button>';
-}
-function changePin(){var p=prompt('نیا PIN:',S.pin);if(p&&p.trim()){S.pin=p.trim();save();toast('✅ PIN بدل گیا');}}
-function bookForm(id){
- var b=id?bookById(id):{title:'',poetShort:'',poetName:'',honor:'',bio:'',scheme:0,ord:99};
- var t=prompt('کتاب کا عنوان:',b.title||'');if(t===null)return;t=t.trim();if(!t)return;
- var ps=prompt('شاعر کا مختصر نام:',b.poetShort||'')||'';
- var pn=prompt('شاعر کا پورا نام:',b.poetName||'')||'';
- var hn=prompt('اعزازی کلمات:',b.honor||'')||'';
- var bio=prompt('مختصر تعارف:',b.bio||'')||'';
- var ord=parseInt(prompt('ترتیب نمبر:',b.ord||99)||'99',10)||99;
- if(id){b.title=t;b.poetShort=ps;b.poetName=pn;b.honor=hn;b.bio=bio;b.ord=ord;}
- else S.books.push({id:'b'+Date.now(),title:t,poetShort:ps,poetName:pn,honor:hn,bio:bio,scheme:S.books.length%SCHEMES.length,ord:ord});
- save();renderAdminBody();renderHome();toast('✅ کتاب محفوظ');
-}
-function delBook(id){
- var n=kalamCount(id);
- if(!confirm('کتاب'+(n?' اور اس کے '+n+' کلام':'')+' حذف کریں؟'))return;
- S.books=S.books.filter(function(x){return x.id!==id;});
- var delIds=S.kalam.filter(function(k){return k.bookId===id;}).map(function(k){return k.id;});
- S.kalam=S.kalam.filter(function(k){return k.bookId!==id;});
- S.bm=S.bm.filter(function(x){return delIds.indexOf(x)<0;});
- save();renderAdminBody();renderHome();
-}
-function kalamForm(id){
- var k=id?kalamById(id):{title:'',bookId:(S.books[0]||{}).id||'',urdu:'',roman:'',lang:'Urdu',cat:'نعتِ رسول ﷺ',source:'',status:'pending',note:'',copyright:''};
- var t=prompt('کلام کا عنوان:',k.title||'');if(t===null)return;t=t.trim();if(!t)return;
- var bl=S.books.map(function(b,i){return (i+1)+'. '+b.title;}).join('\n');
- var bi=parseInt(prompt('کتاب منتخب کریں:\n'+bl,'1')||'1',10)-1;
- var bookId=(S.books[bi]||{}).id||k.bookId;
- var urdu=prompt('اردو متن (صرف تصدیق شدہ):',k.urdu||'');if(urdu===null)return;
- var roman=prompt('رومن اردو (اختیاری):',k.roman||'')||'';
- var lang=prompt('زبان (Urdu/Punjabi/Arabic):',k.lang||'Urdu')||'Urdu';
- var cat=prompt('زمرہ:',k.cat||'نعتِ رسول ﷺ')||'نعتِ رسول ﷺ';
- var source=prompt('منبع/حوالہ:',k.source||'')||'';
- var note=prompt('نوٹ (مثلاً: انتخاب — مزید اشعار جلد):',k.note||'')||'';
- var ver=confirm('کیا یہ کلام مکمل تصدیق شدہ ہے؟\nOK = تصدیق شدہ، Cancel = تصدیق باقی');
- if(id){k.title=t;k.bookId=bookId;k.urdu=urdu;k.roman=roman;k.lang=lang;k.cat=cat;k.source=source;k.note=note;k.status=ver?'verified':'pending';}
- else S.kalam.push({id:'k'+Date.now(),title:t,bookId:bookId,urdu:urdu,roman:roman,lang:lang,cat:cat,source:source,status:ver?'verified':'pending',note:note,copyright:''});
- save();renderAdminBody();toast('✅ کلام محفوظ ('+(ver?'تصدیق شدہ':'تصدیق باقی')+')');
-}
-function delKalam(id){if(!confirm('کلام حذف کریں؟'))return;
- S.kalam=S.kalam.filter(function(k){return k.id!==id;});
- S.bm=S.bm.filter(function(x){return x!==id;});
- save();renderAdminBody();}
-function toggleStatus(id){var k=kalamById(id);if(!k)return;
- k.status=k.status==='verified'?'pending':'verified';save();renderAdminBody();
- toast(k.status==='verified'?'✅ تصدیق شدہ':'⏳ تصدیق باقی');}
-function bulkImport(){
- var bookId=$('bulkBook').value;
- var txt=$('bulkText').value.trim();
- if(!txt){toast('❌ متن خالی ہے');return;}
- var blocks=txt.split(/\n---+\n/);
- var n=0;
- blocks.forEach(function(bl){
-  var lines=bl.split('\n').map(function(s){return s.trim();}).filter(function(s){return s;});
-  if(lines.length<1)return;
-  var title=lines[0],urdu=lines.slice(1).join('\n');
-  S.kalam.push({id:'k'+Date.now()+n,title:title,bookId:bookId,urdu:urdu||'(متن جلد شامل ہوگا)',roman:'',lang:'Urdu',cat:'نعتِ رسول ﷺ',
-   source:'بلک امپورٹ — تصدیق باقی',status:'pending',note:'انتخاب',copyright:''});
-  n++;
- });
- save();$('bulkText').value='';renderAdminBody();
- toast('✅ '+n+' کلام امپورٹ (تصدیق باقی)');
-}
-/* ============ INIT ============ */
-window.onerror=function(m){showErr('Error: '+m);};
-document.addEventListener('DOMContentLoaded',function(){
- load();applyTheme();
- render('home');
- setTimeout(function(){var s=$('splash');s.style.opacity='0';setTimeout(function(){s.style.display='none';},500);},1400);
-});
-</script>
+<nav class="tabs"><div class="in">
+  <button data-t="home" class="on" onclick="go('home')"><span class="pip" data-ic="home"></span>کتابیں</button>
+  <button data-t="search" onclick="go('search')"><span class="pip" data-ic="search"></span>تلاش</button>
+  <button data-t="fav" onclick="go('fav')"><span class="pip" data-ic="heart"></span>پسندیدہ</button>
+  <button data-t="settings" onclick="go('settings')"><span class="pip" data-ic="gear"></span>ترتیبات</button>
+</div></nav>
+<div id="toast" role="status"></div>
+<script src="app.js?v=5"></script>
 </body>
 </html>

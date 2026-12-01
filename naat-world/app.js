@@ -1,8 +1,8 @@
 /* Naat World — redesign sample app.js
-   Same data files (../data/*.js) and same localStorage key (jnwb1) as the live app,
+   Same data files (data/*.js) and same localStorage key (jnwb1) as the live app,
    so books, user kalam and bookmarks carry over. */
 'use strict';
-var DATA='../data/';
+var DATA='data/';
 var S={books:[],kalam:[],bm:[],font:22,theme:'light',admin:false,pin:'1234'};
 var UI={last:null,lang:'all'};
 var stack=['home'],curBook=null,curLetter='سب',bookPage=0,curKalam=null,romanOn=false,PAGE=40;
@@ -365,7 +365,8 @@ window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();def
 function doInstall(){if(!deferredPrompt){toast('براؤزر مینیو سے "Add to Home screen" دبائیں');return;}
  deferredPrompt.prompt();deferredPrompt.userChoice.finally(function(){deferredPrompt=null;$('installCard').classList.remove('on');});}
 window.addEventListener('appinstalled',function(){$('installCard').classList.remove('on');toast('ایپ انسٹال ہو گئی');});
-if('serviceWorker' in navigator&&location.protocol!=='file:'){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}
+/* PWA service worker: browser only. Inside the Android app (JilanUpdater bridge) the app keeps its own bundled offline copy. */
+if('serviceWorker' in navigator&&location.protocol!=='file:'){window.addEventListener('load',function(){if(typeof window.JilanUpdater!=='undefined'){try{navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister();});});}catch(e){}return;}navigator.serviceWorker.register('sw.js').catch(function(){});});}
 
 /* ---------- init ---------- */
 window.onerror=function(m){showErr('Error: '+m);};
