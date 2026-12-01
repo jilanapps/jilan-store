@@ -154,7 +154,6 @@ body.dark .intekhab{color:#e8c85a;background:#2a230f}
   <div class="bgrid" id="bookGrid"></div>
   <div class="intekhab">📖 ہر کتاب میں <b>منتخب کلام (انتخاب)</b> پیش کیا گیا ہے — یہ مکمل کتاب نہیں۔ مزید کلام بتدریج شامل ہوگا۔</div>
   <button class="btn" style="display:block;margin:12px auto;padding:10px 22px;font-size:15px" onclick="try{JilanUpdater.checkUpdate()}catch(e){alert('Update check is available inside the app')}">🔄 Check for Update</button>
-  <div class="darkhwast">📸 <b>درخواست:</b> اگر آپ کے پاس کتاب کے صفحات کی <b>تصویر</b> ہو تو بھیج دیں — ہم اسے ٹائپ کر کے ایپ میں شامل کر دیں گے۔</div>
 </div>
 
 <!-- ============ BOOK ============ -->
@@ -196,7 +195,6 @@ body.dark .intekhab{color:#e8c85a;background:#2a230f}
     </div>
     <div class="meta" id="wrMeta"></div>
   </div>
-  <div class="darkhwast">📸 کتاب کے صفحے کی <b>تصویر بھیجیں</b> — ہم ٹائپ کر کے ایپ میں شامل کر دیں گے۔</div>
 </div>
 
 <!-- ============ SEARCH ============ -->
@@ -316,6 +314,13 @@ function load(){
   }
  }catch(e){}
  if(!S.books||!S.books.length)S.books=seedBooks();
+ /* v2.3.1: drop old migrated/duplicate cards (Aala Hazrat 4, Ameer-e-Ahle Sunnat 0, Wasail b2) */
+ (function(){var keep={};LIBMAN.forEach(function(m){keep[m.id]=1;});
+  S.books=S.books.filter(function(b){return keep[b.id]||/^b\d{10,}$/.test(b.id);});
+  if(!S.books.some(function(b){return b.id==='b1';}))S.books.unshift(seedBooks()[0]);
+  var ok={};S.books.forEach(function(b){ok[b.id]=1;});ok.b1=1;
+  if(S.kalam)S.kalam=S.kalam.filter(function(k){return ok[k.bookId];});
+  if(S.kalam&&!S.kalam.some(function(k){return k.bookId==='b1';}))S.kalam=null;})();
  LIBMAN.forEach(function(m){if(m.id==='b1')return;var b=bookById(m.id),o={id:m.id,title:m.title,poetShort:m.poetShort,poetName:m.poetName,honor:m.honor,bio:m.bio,scheme:m.scheme,ord:m.ord,lib:true};
   if(b){for(var k in o)b[k]=o[k];}else S.books.push(o);});
  if(!S.kalam||!S.kalam.length)S.kalam=seedKalam();
