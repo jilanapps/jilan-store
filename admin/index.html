@@ -416,7 +416,7 @@ async function doLogout(){await auth.signOut();location.reload();}
 /* ================= DATA ================= */
 async function loadAll(){
   toast("⏳ Data load ho raha…");
-  const [pj]=await Promise.all([fetch("../products.json").then(r=>r.json()).catch(()=>[])]);
+  const [pj]=await Promise.all([fetch("../products-lite.json").then(r=>r.json()).catch(()=>[])]);
   PRODUCTS=pj||[];
   const g=async col=>{const s={};try{const q=await db.collection(col).get();q.forEach(d=>s[d.id]=d.data());}catch(e){console.warn(col,e);}return s;};
   COSTS=await g("costs"); OVERRIDES=await g("overrides");

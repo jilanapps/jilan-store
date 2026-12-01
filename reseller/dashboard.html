@@ -212,7 +212,7 @@ async function boot(){
 
 async function loadData(){
   toast("⏳ Load ho raha…");
-  try{var pj=await fetch("../products.json").then(function(r){return r.json();});PRODUCTS=pj||[];}catch(e){PRODUCTS=[];}
+  try{var pj=await fetch("../products-lite.json").then(function(r){return r.json();});PRODUCTS=pj||[];}catch(e){PRODUCTS=[];}
   try{var s=await db.collection("reseller_settings").doc("config").get();if(s.exists)RSET=Object.assign(RSET,s.data());}catch(e){}
   try{var q=await db.collection("product_commissions").get();q.forEach(function(x){PCOMM[x.id]=x.data();});}catch(e){}
   try{var c=await db.collection("commissions").where("resellerUid","==",USER.uid).get();COMMS=[];c.forEach(function(x){COMMS.push(Object.assign({fid:x.id},x.data()));});}catch(e){}
