@@ -268,3 +268,23 @@ html[data-theme="dark"] #player{background:#163a2f}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .saw{font-family:var(--ar);font-size:.85em;color:var(--gold2)}
 .brand>div{display:flex;flex-direction:column;gap:6px}
+
+/* mazar photos */
+.bk .cv.ph{display:block}
+.bk .cv.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.bk .cv.ph::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.18) 0%,rgba(0,0,0,0) 35%,rgba(6,30,23,.78) 100%)}
+.bk .cv.ph .lang{z-index:2}
+.bk .cv.ph .pcap{position:absolute;z-index:2;right:8px;left:8px;bottom:5px;color:#f6ecd2;font-family:var(--ur);font-size:10.5px;line-height:1.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.bhead{flex-wrap:wrap}
+.bhead .bph{flex:0 0 100%;order:-1;margin:-14px -14px 4px;position:relative;height:170px;overflow:hidden;border-radius:var(--r) var(--r) 0 0}
+.bhead .bph img{width:100%;height:100%;object-fit:cover;display:block}
+.bhead .bph::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 45%,rgba(6,30,23,.85) 100%)}
+.bhead .bph figcaption{position:absolute;z-index:2;right:12px;left:12px;bottom:6px;display:flex;flex-direction:column;gap:0}
+.bhead .bph .pc{color:#f6ecd2;font-family:var(--ur);font-size:13px;line-height:1.9;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.bhead .bph .cr{color:rgba(246,236,210,.75);font-family:var(--en,Inter,sans-serif);font-size:10px;line-height:1.5;text-decoration:none;text-align:right}
+.bhead .bph{margin:-14px -14px 4px;width:calc(100% + 28px);flex-basis:calc(100% + 28px)}
+.bhead .cv .cvimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+@media(min-width:900px){.bhead .bph{height:240px}}
+
+/* fix: long kalam titles must not widen the list (grid column min-content) */
+.list{grid-template-columns:minmax(0,1fr)}
