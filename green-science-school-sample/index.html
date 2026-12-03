@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>The Green Science School — Basti Malook (Sample Website)</title>
+<meta name="description" content="Sample website design for The Green Science School, Basti Malook, Multan.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Noto+Nastaliq+Urdu:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--blue:#1f5fa8;--blue-d:#123f73;--green:#1f9d6a;--green-l:#e8f7ef;--sky:#eaf3fc;--ink:#14233a;--muted:#5b6b80;--card:#fff;--line:#dfe7f1;--sun:#f4b400}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Poppins,system-ui,sans-serif;color:var(--ink);background:#f6f9fc;line-height:1.6}
+img{max-width:100%;display:block}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1120px;margin:0 auto;padding:0 18px}
+.ribbon{background:var(--sun);color:#3a2a00;font-size:13px;font-weight:600;text-align:center;padding:6px 10px}
+header{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;justify-content:space-between;height:64px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;color:var(--blue-d);line-height:1.1}
+.logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--green),var(--blue));color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px}
+.brand small{display:block;font-weight:500;color:var(--muted);font-size:11px}
+.menu{display:flex;gap:22px;font-size:14px;font-weight:500}
+.menu a:hover{color:var(--green)}
+.burger{display:none;background:none;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:18px;cursor:pointer}
+.btn{display:inline-block;border:none;cursor:pointer;font-family:inherit;font-weight:600;border-radius:999px;padding:12px 22px;font-size:15px;transition:.2s}
+.btn-g{background:var(--green);color:#fff}.btn-g:hover{background:#178357}
+.btn-o{background:#fff;color:var(--blue-d);border:2px solid #fff}
+.btn-o.dark{border-color:var(--blue);color:var(--blue)}
+.hero{position:relative;color:#fff;min-height:560px;display:flex;align-items:center;background:url(school.jpg) center/cover no-repeat}
+.hero:before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,rgba(18,63,115,.94) 0%,rgba(18,63,115,.78) 45%,rgba(31,157,106,.45) 100%)}
+.hero .wrap{position:relative;padding:70px 18px;width:100%}
+.hero .urdu{display:block;text-align:left;direction:rtl;unicode-bidi:isolate;width:max-content}
+.tag{display:inline-block;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);padding:5px 14px;border-radius:999px;font-size:13px;margin-bottom:16px}
+.hero h1{font-size:clamp(32px,6vw,58px);line-height:1.08;font-weight:800;max-width:640px}
+.hero h1 span{color:#9ff0c9}
+.slogan{font-size:20px;font-weight:600;letter-spacing:3px;margin:14px 0 6px;color:#ffe08a}
+.urdu{font-family:'Noto Nastaliq Urdu',serif;font-size:22px;line-height:2;direction:rtl}
+.hero p.lead{max-width:540px;opacity:.95;margin:6px 0 26px}
+.hero .actions{display:flex;flex-wrap:wrap;gap:12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:-50px;position:relative;z-index:2}
+.stat{background:#fff;border-radius:18px;padding:18px;text-align:center;box-shadow:0 10px 30px rgba(18,63,115,.10)}
+.stat b{display:block;font-size:22px;color:var(--blue)}
+.stat span{font-size:13px;color:var(--muted)}
+section{padding:72px 0}
+.head{text-align:center;max-width:640px;margin:0 auto 38px}
+.head .k{color:var(--green);font-weight:700;font-size:13px;letter-spacing:2px;text-transform:uppercase}
+.head h2{font-size:clamp(26px,4vw,36px);line-height:1.2;margin:6px 0 10px;color:var(--blue-d)}
+.head p{color:var(--muted)}
+.sample{display:inline-block;background:#fff4d6;color:#8a5a00;border:1px dashed #e0b44a;font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:999px;vertical-align:middle}
+.about{display:grid;grid-template-columns:1.05fr 1fr;gap:40px;align-items:center}
+.about img{border-radius:22px;aspect-ratio:4/3;object-fit:cover;width:100%;height:auto;box-shadow:0 18px 40px rgba(18,63,115,.18)}
+.about h2{font-size:32px;color:var(--blue-d);line-height:1.2;margin:6px 0 14px}
+.about p{color:var(--muted);margin-bottom:14px}
+.motto{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.motto div{background:var(--green-l);color:#0f6b46;border-radius:14px;padding:10px 16px;font-weight:600}
+.motto .urdu{font-size:18px;line-height:1.9}
+.grid{display:grid;gap:18px}
+.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px;transition:.2s}
+.card:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(18,63,115,.10)}
+.ic{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-weight:800;font-size:18px;margin-bottom:14px;color:#fff}
+.c1{background:#f39c12}.c2{background:var(--green)}.c3{background:var(--blue)}.c4{background:#8e44ad}.c5{background:#e74c3c}.c6{background:#16a5b8}
+.card h3{font-size:18px;color:var(--blue-d);margin-bottom:6px}
+.card p{font-size:14.5px;color:var(--muted)}
+.alt{background:var(--sky)}
+.teacher{text-align:center}
+.av{width:86px;height:86px;border-radius:50%;margin:0 auto 12px;background:linear-gradient(135deg,#cfe3f8,#d9f3e6);display:grid;place-items:center;font-size:26px;font-weight:700;color:var(--blue)}
+.gallery{display:grid;grid-template-columns:2fr 1fr 1fr;grid-auto-rows:170px;gap:14px}
+.gallery div{border-radius:18px;overflow:hidden;background:linear-gradient(135deg,#d6e6f7,#d9f3e6);display:grid;place-items:center;color:var(--blue);font-weight:600;font-size:14px;text-align:center;padding:10px}
+.gallery .big{grid-row:span 2;padding:0}
+.gallery .big img{width:100%;height:100%;object-fit:cover}
+.adm{display:grid;grid-template-columns:1fr 1.1fr;gap:34px;align-items:start}
+.adm-info{background:linear-gradient(150deg,var(--blue-d),var(--blue));color:#fff;border-radius:24px;padding:32px}
+.adm-info h2{font-size:30px;line-height:1.2;margin-bottom:12px}
+.adm-info ul{list-style:none;margin-top:16px}
+.adm-info li{padding:8px 0;border-bottom:1px solid rgba(255,255,255,.15);font-size:15px}
+.adm-info li:before{content:"✓";color:#9ff0c9;font-weight:800;margin-right:10px}
+form{background:#fff;border:1px solid var(--line);border-radius:24px;padding:28px}
+label{display:block;font-size:13px;font-weight:600;color:var(--blue-d);margin:12px 0 5px}
+input,select,textarea{width:100%;font-family:inherit;font-size:15px;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:#fbfdff}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--green);border-color:transparent}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.note{font-size:12.5px;color:#8a5a00;background:#fff8e6;border:1px dashed #e0b44a;border-radius:10px;padding:8px 10px;margin-top:14px}
+form .btn{width:100%;margin-top:16px}
+.notice{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.nbox{background:#fff;border-radius:20px;border:1px solid var(--line);padding:24px}
+.nbox h3{color:var(--blue-d);margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:600;font-size:12.5px;text-transform:uppercase}
+.news li{list-style:none;padding:10px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.news li b{color:var(--green);margin-right:8px}
+.contact{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.map{border-radius:20px;min-height:260px;background:repeating-linear-gradient(45deg,#e3edf8,#e3edf8 14px,#eaf3fc 14px,#eaf3fc 28px);display:grid;place-items:center;color:var(--blue);font-weight:600;text-align:center;padding:20px}
+.cl{display:grid;gap:12px}
+.ci{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.ci small{color:var(--muted);display:block;font-size:12.5px}
+.ci b{color:var(--blue-d)}
+footer{background:var(--blue-d);color:#cfe0f3;padding:34px 0;font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;align-items:center}
+footer b{color:#fff}
+.wa{position:fixed;right:16px;bottom:16px;z-index:30;background:#25d366;color:#fff;font-weight:700;border-radius:999px;padding:12px 18px;box-shadow:0 8px 24px rgba(0,0,0,.2);font-size:14px}
+@media(max-width:900px){.g4{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(2,1fr)}.about,.adm,.notice,.contact{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:720px){.menu{display:none;position:absolute;top:64px;left:0;right:0;background:#fff;flex-direction:column;padding:14px 18px;gap:14px;border-bottom:1px solid var(--line)}.menu.open{display:flex}.burger{display:block}.nav .btn{display:none}.hero{min-height:520px}.g3{grid-template-columns:1fr}.gallery{grid-template-columns:1fr 1fr;grid-auto-rows:130px}.gallery .big{grid-column:span 2;grid-row:span 2}.row{grid-template-columns:1fr}section{padding:56px 0}}
+</style>
+</head>
+<body>
+<div class="ribbon">Sample website design — real details will be added by the school</div>
+<header>
+ <div class="wrap nav">
+  <a class="brand" href="#top"><span class="logo">GS</span><span>The Green Science School<small>Basti Malook, Multan</small></span></a>
+  <nav class="menu" id="menu">
+   <a href="#about">About</a><a href="#classes">Classes</a><a href="#teachers">Teachers</a><a href="#gallery">Gallery</a><a href="#admission">Admission</a><a href="#contact">Contact</a>
+  </nav>
+  <a class="btn btn-g" href="#admission">Apply Now</a>
+  <button class="burger" id="burger" aria-label="Menu">☰</button>
+ </div>
+</header>
+
+<section class="hero" id="top">
+ <div class="wrap">
+  <span class="tag">Admissions Open — New Session</span>
+  <h1>The <span>Green Science</span> School</h1>
+  <div class="slogan">GO · GROW · GLOW</div>
+  <div class="urdu">ایمان، اتحاد، تنظیم</div>
+  <p class="lead">A caring place in Basti Malook where children learn, grow in character and shine with confidence. Knowledge is Power.</p>
+  <div class="actions"><a class="btn btn-g" href="#admission">Admission Open</a><a class="btn btn-o" href="#about">Learn More</a></div>
+ </div>
+</section>
+
+<div class="wrap stats">
+ <div class="stat"><b>PG – 10</b><span>Classes <span class="sample">Sample</span></span></div>
+ <div class="stat"><b>Qualified</b><span>Teaching Staff</span></div>
+ <div class="stat"><b>Safe</b><span>Campus</span></div>
+ <div class="stat"><b>—</b><span>Students <span class="sample">Sample</span></span></div>
+</div>
+
+<section id="about">
+ <div class="wrap about">
+  <img src="school.jpg" alt="The Green Science School building, Basti Malook" loading="lazy" width="1280" height="1094">
+  <div>
+   <span class="k" style="color:var(--green);font-weight:700;font-size:13px;letter-spacing:2px">ABOUT US</span>
+   <h2>Learning with love, discipline and faith</h2>
+   <p>The Green Science School, Basti Malook, believes every child can go, grow and glow. Our aim is quality education with good manners, so children do well in studies and in life.</p>
+   <p>Here the school's own story, its founding and its principal's message will be written. <span class="sample">Sample text</span></p>
+   <div class="motto"><div>Knowledge is Power</div><div class="urdu">ایمان، اتحاد، تنظیم</div></div>
+  </div>
+ </div>
+</section>
+
+<section class="alt" id="classes">
+ <div class="wrap">
+  <div class="head"><span class="k">Our Classes</span><h2>From Play Group to Matric</h2><p>Class list below is a sample. <span class="sample">Sample</span></p></div>
+  <div class="grid g4">
+   <div class="card"><div class="ic c1">PG</div><h3>Play Group & Nursery</h3><p>Fun learning with colours, rhymes, ABC and numbers.</p></div>
+   <div class="card"><div class="ic c2">1–5</div><h3>Primary</h3><p>Strong basics in English, Urdu, Maths, Science and Islamiat.</p></div>
+   <div class="card"><div class="ic c3">6–8</div><h3>Middle</h3><p>Concept-based teaching, regular tests and homework support.</p></div>
+   <div class="card"><div class="ic c4">9–10</div><h3>Matric</h3><p>Science group preparation for board exams.</p></div>
+  </div>
+ </div>
+</section>
+
+<section id="why">
+ <div class="wrap">
+  <div class="head"><span class="k">Why Choose Us</span><h2>What makes our school special</h2></div>
+  <div class="grid g3">
+   <div class="card"><div class="ic c2">01</div><h3>Caring Teachers</h3><p>Teachers who give every child attention and respect.</p></div>
+   <div class="card"><div class="ic c3">02</div><h3>Islamic Values</h3><p>Good manners, Quran and character building with studies.</p></div>
+   <div class="card"><div class="ic c1">03</div><h3>Science Focus</h3><p>Learning by understanding, not only by memorising.</p></div>
+   <div class="card"><div class="ic c5">04</div><h3>Safe Campus</h3><p>A clean, secure and friendly place for children.</p></div>
+   <div class="card"><div class="ic c6">05</div><h3>Regular Progress</h3><p>Tests and report cards so parents stay informed.</p></div>
+   <div class="card"><div class="ic c4">06</div><h3>Near Your Home</h3><p>Right here in Basti Malook — easy for parents and kids.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="alt" id="teachers">
+ <div class="wrap">
+  <div class="head"><span class="k">Our Team</span><h2>Meet our teachers</h2><p>Real names and photos will be added by the school. <span class="sample">Sample</span></p></div>
+  <div class="grid g4">
+   <div class="card teacher"><div class="av">P</div><h3>Principal</h3><p>Name will be added</p></div>
+   <div class="card teacher"><div class="av">S</div><h3>Science Teacher</h3><p>Name will be added</p></div>
+   <div class="card teacher"><div class="av">E</div><h3>English Teacher</h3><p>Name will be added</p></div>
+   <div class="card teacher"><div class="av">M</div><h3>Maths Teacher</h3><p>Name will be added</p></div>
+  </div>
+ </div>
+</section>
+
+<section id="gallery">
+ <div class="wrap">
+  <div class="head"><span class="k">Gallery</span><h2>Life at school</h2><p>School photos of events, classes and functions will be shown here.</p></div>
+  <div class="gallery">
+   <div class="big"><img src="school.jpg" alt="School front gate" loading="lazy"></div>
+   <div>Classroom photo<br><span class="sample">Sample</span></div>
+   <div>Annual function<br><span class="sample">Sample</span></div>
+   <div>Science lab<br><span class="sample">Sample</span></div>
+   <div>Sports day<br><span class="sample">Sample</span></div>
+  </div>
+ </div>
+</section>
+
+<section class="alt" id="admission">
+ <div class="wrap adm">
+  <div class="adm-info">
+   <span class="tag">Admission Open</span>
+   <h2>Give your child the best start</h2>
+   <p>Fill the form and it will open WhatsApp with all details ready. The school will contact you.</p>
+   <ul>
+    <li>Play Group to Matric</li>
+    <li>Bring B-Form copy and 2 photos <span class="sample">Sample</span></li>
+    <li>Admission test for higher classes <span class="sample">Sample</span></li>
+   </ul>
+  </div>
+  <form id="admForm" novalidate>
+   <div class="row">
+    <div><label for="sn">Student name</label><input id="sn" required placeholder="Student full name"></div>
+    <div><label for="fn">Father name</label><input id="fn" required placeholder="Father / guardian name"></div>
+   </div>
+   <div class="row">
+    <div><label for="cl">Class</label>
+     <select id="cl"><option>Play Group</option><option>Nursery</option><option>Prep</option><option>Class 1</option><option>Class 2</option><option>Class 3</option><option>Class 4</option><option>Class 5</option><option>Class 6</option><option>Class 7</option><option>Class 8</option><option>Class 9</option><option>Class 10</option></select></div>
+    <div><label for="ph">Phone</label><input id="ph" type="tel" required placeholder="03xx xxxxxxx"></div>
+   </div>
+   <label for="ad">Address</label><input id="ad" placeholder="Village / mohalla">
+   <label for="ms">Message (optional)</label><textarea id="ms" rows="3" placeholder="Any question"></textarea>
+   <button class="btn btn-g" type="submit">Send on WhatsApp</button>
+   <div class="note">Sample — school ka number lagaya jayega (abhi 03000000000 placeholder hai).</div>
+  </form>
+ </div>
+</section>
+
+<section id="notice">
+ <div class="wrap">
+  <div class="head"><span class="k">Notice Board</span><h2>Results & fee notice</h2><p>The school can update results, fee and news here. <span class="sample">Sample</span></p></div>
+  <div class="notice">
+   <div class="nbox">
+    <h3>Results <span class="sample">Sample</span></h3>
+    <table><tr><th>Class</th><th>Exam</th><th>Status</th></tr>
+     <tr><td>Class 5</td><td>Annual</td><td>Coming soon</td></tr>
+     <tr><td>Class 8</td><td>Annual</td><td>Coming soon</td></tr>
+     <tr><td>Class 10</td><td>Board</td><td>Coming soon</td></tr></table>
+   </div>
+   <div class="nbox">
+    <h3>Fee & News <span class="sample">Sample</span></h3>
+    <ul class="news">
+     <li><b>Fee</b>Monthly fee details will be shared by the school office.</li>
+     <li><b>News</b>Admissions are open for the new session.</li>
+     <li><b>Event</b>Parent-teacher meeting date will be announced.</li>
+    </ul>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="alt" id="contact">
+ <div class="wrap">
+  <div class="head"><span class="k">Contact</span><h2>Visit or call us</h2></div>
+  <div class="contact">
+   <div class="map">Google Map of the school will be placed here<br><span class="sample">Sample</span></div>
+   <div class="cl">
+    <div class="ci"><small>Address</small><b>The Green Science School, Basti Malook, Multan</b></div>
+    <div class="ci"><small>Phone / WhatsApp</small><b>School number will be added</b> <span class="sample">Sample</span></div>
+    <div class="ci"><small>Timings</small><b>School timings will be added</b> <span class="sample">Sample</span></div>
+    <a class="btn btn-o dark" href="#admission">Apply for Admission</a>
+   </div>
+  </div>
+ </div>
+</section>
+
+<footer>
+ <div class="wrap">
+  <div><b>The Green Science School</b> — Go Grow and Glow</div>
+  <div>Designed &amp; Developed by <b>Jilan Apps Official</b></div>
+ </div>
+</footer>
+<a class="wa" href="#admission">Admission</a>
+<script>
+(function(){
+ var WA='923000000000';
+ var b=document.getElementById('burger'),m=document.getElementById('menu');
+ b.addEventListener('click',function(){m.classList.toggle('open')});
+ m.querySelectorAll('a').forEach(function(a){a.addEventListener('click',function(){m.classList.remove('open')})});
+ document.getElementById('admForm').addEventListener('submit',function(e){
+  e.preventDefault();
+  var v=function(id){return document.getElementById(id).value.trim()};
+  if(!v('sn')||!v('fn')||!v('ph')){alert('Please fill student name, father name and phone.');return;}
+  var t='Assalam-o-Alaikum, admission ke liye:\n\nStudent: '+v('sn')+'\nFather: '+v('fn')+'\nClass: '+v('cl')+'\nPhone: '+v('ph')+'\nAddress: '+v('ad')+(v('ms')?'\nMessage: '+v('ms'):'');
+  window.open('https://wa.me/'+WA+'?text='+encodeURIComponent(t),'_blank');
+ });
+})();
+</script>
+</body>
+</html>
