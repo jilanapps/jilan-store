@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>AMAL Education — Basti Malook (Sample Website)</title>
+<meta name="description" content="Sample website design for AMAL Education, Basti Malook, Multan.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Noto+Nastaliq+Urdu:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0d2a6b;--navy-d:#081c4a;--blue:#1846a8;--yel:#ffd21f;--red:#e11d2a;--green:#1f8f3a;--sky:#eef3ff;--ink:#0f1d3d;--muted:#56637e;--line:#dce4f3}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Poppins,system-ui,sans-serif;color:var(--ink);background:#f5f8ff;line-height:1.6}
+img{max-width:100%;display:block}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1120px;margin:0 auto;padding:0 18px}
+.ribbon{background:var(--yel);color:#3a2a00;font-size:13px;font-weight:600;text-align:center;padding:6px 10px}
+header{position:sticky;top:0;z-index:20;background:#fff;border-bottom:3px solid var(--yel)}
+.nav{display:flex;align-items:center;justify-content:space-between;height:66px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;color:var(--navy);line-height:1.1}
+.logo{width:42px;height:42px;border-radius:12px;background:var(--navy);color:var(--yel);display:grid;place-items:center;font-weight:800;font-size:16px;border:2px solid var(--yel)}
+.brand small{display:block;font-weight:500;color:var(--muted);font-size:11px}
+.menu{display:flex;gap:22px;font-size:14px;font-weight:500}
+.menu a:hover{color:var(--red)}
+.burger{display:none;background:none;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:18px;cursor:pointer}
+.btn{display:inline-block;border:none;cursor:pointer;font-family:inherit;font-weight:700;border-radius:999px;padding:12px 22px;font-size:15px;transition:.2s}
+.btn-r{background:var(--red);color:#fff}.btn-r:hover{background:#b81421}
+.btn-y{background:var(--yel);color:var(--navy-d)}.btn-y:hover{background:#f0c000}
+.btn-o{background:transparent;color:#fff;border:2px solid #fff}
+.btn-o.dark{border-color:var(--navy);color:var(--navy)}
+.hero{position:relative;color:#fff;overflow:hidden;background:radial-gradient(circle at 85% 20%,#2459c9 0,transparent 45%),linear-gradient(135deg,var(--navy-d),var(--navy) 55%,var(--blue))}
+.hero:after{content:"";position:absolute;right:-120px;bottom:-140px;width:420px;height:420px;border-radius:50%;background:rgba(255,210,31,.12)}
+.hero .wrap{position:relative;z-index:1;padding:64px 18px 90px;display:grid;grid-template-columns:1.2fr .8fr;gap:30px;align-items:center}
+.tag{display:inline-block;background:var(--red);padding:6px 16px;border-radius:999px;font-size:13px;font-weight:700;margin-bottom:16px;letter-spacing:.5px}
+.hero h1{font-size:clamp(36px,6.5vw,64px);line-height:1.05;font-weight:800}
+.hero h1 span{color:var(--yel)}
+.hero h1 small{display:block;font-size:.42em;font-weight:600;color:#cfe0ff;letter-spacing:4px;margin-top:8px}
+.urdu{font-family:'Noto Nastaliq Urdu',serif;direction:rtl;unicode-bidi:isolate;line-height:2.1}
+.hero .urdu{font-size:22px;color:#fff;margin:14px 0 4px;text-align:left}
+.hero p.lead{max-width:540px;opacity:.95;margin:6px 0 24px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px}
+.chips span{background:#fff;color:var(--navy);font-weight:800;border-radius:10px;padding:6px 14px;font-size:15px}
+.actions{display:flex;flex-wrap:wrap;gap:12px}
+.cap{justify-self:center;position:relative;width:260px;height:260px}
+.cap .board{position:absolute;left:20px;top:40px;width:220px;height:60px;background:#111;transform:skewX(-20deg) rotate(-6deg);border-radius:6px;box-shadow:0 10px 20px rgba(0,0,0,.35)}
+.cap .base{position:absolute;left:70px;top:88px;width:120px;height:46px;background:#222;border-radius:0 0 30px 30px}
+.cap .tassel{position:absolute;left:200px;top:70px;width:6px;height:90px;background:var(--yel);border-radius:3px}
+.cap .tassel:after{content:"";position:absolute;left:-8px;bottom:-24px;width:22px;height:30px;background:var(--yel);border-radius:4px 4px 10px 10px}
+.cap .book{position:absolute;left:30px;width:200px;height:34px;border-radius:6px;box-shadow:inset 0 -6px 0 rgba(0,0,0,.15)}
+.cap .b1{top:150px;background:#1f5fd1}.cap .b2{top:186px;background:var(--red);left:20px;width:215px}.cap .b3{top:222px;background:#f4f4f4;left:36px;width:190px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:-46px;position:relative;z-index:2}
+.stat{background:#fff;border-radius:18px;padding:18px;text-align:center;box-shadow:0 10px 30px rgba(13,42,107,.12);border-bottom:4px solid var(--yel)}
+.stat b{display:block;font-size:22px;color:var(--navy)}
+.stat span{font-size:13px;color:var(--muted)}
+section{padding:72px 0}
+.head{text-align:center;max-width:660px;margin:0 auto 38px}
+.head .k{color:var(--red);font-weight:700;font-size:13px;letter-spacing:2px;text-transform:uppercase}
+.head h2{font-size:clamp(26px,4vw,36px);line-height:1.2;margin:6px 0 10px;color:var(--navy)}
+.head p{color:var(--muted)}
+.sample{display:inline-block;background:#fff4d6;color:#8a5a00;border:1px dashed #e0b44a;font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:999px;vertical-align:middle;font-family:Poppins,sans-serif;direction:ltr}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:24px;transition:.2s}
+.card:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(13,42,107,.12)}
+.ic{width:50px;height:50px;border-radius:14px;display:grid;place-items:center;font-weight:800;font-size:15px;margin-bottom:14px;color:#fff;background:var(--navy)}
+.ic.r{background:var(--red)}.ic.y{background:var(--yel);color:var(--navy-d)}.ic.g{background:var(--green)}
+.card h3{font-size:18px;color:var(--navy);margin-bottom:6px}
+.card p{font-size:14.5px;color:var(--muted)}
+.prog .card{border-top:5px solid var(--red)}
+.prog .card h3{font-size:24px}
+.alt{background:var(--sky)}
+.subj{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.subj div{background:var(--navy);color:#fff;border-radius:14px;padding:16px 14px;font-weight:600;display:flex;align-items:center;gap:12px;font-size:15px}
+.subj i{font-style:normal;width:36px;height:36px;flex:none;border-radius:50%;border:2px solid #fff;display:grid;place-items:center;font-size:13px;font-weight:800}
+.fa{margin:26px auto 0;max-width:640px;background:#fff8cc;border:3px solid var(--red);border-radius:18px;padding:14px 20px;text-align:center}
+.fa .urdu{font-size:22px;color:var(--navy-d);text-align:center}
+.fa .urdu b{color:var(--red)}
+.matric{display:grid;grid-template-columns:1.1fr .9fr;gap:30px;align-items:center}
+.mbox{background:linear-gradient(150deg,var(--navy-d),var(--blue));color:#fff;border-radius:24px;padding:34px}
+.mbox .year{display:inline-block;background:var(--red);border-radius:14px;padding:4px 18px;font-size:30px;font-weight:800;margin:10px 0}
+.mbox .urdu{font-size:26px;text-align:right}
+.mbox .urdu.y{color:var(--yel);font-size:34px;font-weight:700}
+.mbox ul{list-style:none;margin-top:14px}
+.mbox li{padding:8px 0;border-bottom:1px solid rgba(255,255,255,.15);font-size:15px}
+.mbox li:before{content:"✓";color:var(--yel);font-weight:800;margin-right:10px}
+.posters{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.posters img{border-radius:18px;box-shadow:0 12px 28px rgba(13,42,107,.18);width:100%;height:auto;aspect-ratio:1/1;object-fit:cover}
+.adm{display:grid;grid-template-columns:1fr 1.1fr;gap:34px;align-items:start}
+.adm-info{background:var(--red);color:#fff;border-radius:24px;padding:32px}
+.adm-info h2{font-size:30px;line-height:1.2;margin-bottom:12px}
+.adm-info ul{list-style:none;margin-top:16px}
+.adm-info li{padding:8px 0;border-bottom:1px solid rgba(255,255,255,.2);font-size:15px}
+.adm-info li:before{content:"✓";color:var(--yel);font-weight:800;margin-right:10px}
+form{background:#fff;border:1px solid var(--line);border-radius:24px;padding:28px}
+label{display:block;font-size:13px;font-weight:600;color:var(--navy);margin:12px 0 5px}
+input,select,textarea{width:100%;font-family:inherit;font-size:15px;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:#fbfcff}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--blue);border-color:transparent}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+form .btn{width:100%;margin-top:18px;background:#25d366;color:#fff}
+.contact{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.map{border-radius:20px;min-height:260px;background:repeating-linear-gradient(45deg,#e3eaf9,#e3eaf9 14px,#eef3ff 14px,#eef3ff 28px);display:grid;place-items:center;color:var(--navy);font-weight:600;text-align:center;padding:20px}
+.cl{display:grid;gap:12px}
+.ci{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.ci small{color:var(--muted);display:block;font-size:12.5px}
+.ci b{color:var(--navy)}
+.ci b.big{font-size:22px;color:var(--red)}
+footer{background:var(--navy-d);color:#cfdaf5;padding:34px 0;font-size:14px;border-top:4px solid var(--yel)}
+footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;align-items:center}
+footer b{color:#fff}
+.wa{position:fixed;right:16px;bottom:16px;z-index:30;background:#25d366;color:#fff;font-weight:700;border-radius:999px;padding:12px 18px;box-shadow:0 8px 24px rgba(0,0,0,.2);font-size:14px}
+@media(max-width:900px){.hero .wrap{grid-template-columns:1fr}.cap{display:none}.g4,.subj{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(2,1fr)}.matric,.adm,.contact{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:720px){.menu{display:none;position:absolute;top:66px;left:0;right:0;background:#fff;flex-direction:column;padding:14px 18px;gap:14px;border-bottom:1px solid var(--line)}.menu.open{display:flex}.burger{display:block}.nav .btn{display:none}.g3,.g2{grid-template-columns:1fr}.subj div{font-size:13.5px;padding:12px 10px}.row{grid-template-columns:1fr}section{padding:56px 0}.posters{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="ribbon">Sample website design — real details will be added by AMAL Education</div>
+<header>
+ <div class="wrap nav">
+  <a class="brand" href="#top"><span class="logo">AE</span><span>AMAL Education<small>Basti Malook, Multan</small></span></a>
+  <nav class="menu" id="menu">
+   <a href="#programs">Programs</a><a href="#subjects">Subjects</a><a href="#matric">Matric 2027</a><a href="#why">Why Us</a><a href="#admission">Admission</a><a href="#contact">Contact</a>
+  </nav>
+  <a class="btn btn-r" href="#admission">Apply Now</a>
+  <button class="burger" id="burger" aria-label="Menu">☰</button>
+ </div>
+</header>
+
+<section class="hero" id="top">
+ <div class="wrap">
+  <div>
+   <span class="tag">ADMISSION OPEN</span>
+   <h1><span>AMAL</span> Education<small>BASTI MALOOK</small></h1>
+   <div class="urdu">عمل ایجوکیشن — بستی ملوک</div>
+   <div class="chips"><span>ADP</span><span>BS</span><span>BS 5th</span><span>B.Ed</span><span>Matric</span></div>
+   <p class="lead">Admissions for ADP, BS, BS 5th semester, B.Ed and Matric (9th &amp; 10th). Call or WhatsApp us for guidance and admission.</p>
+   <div class="actions"><a class="btn btn-y" href="#admission">Apply Online</a><a class="btn btn-o" href="tel:03000072763">Call 0300-0072763</a></div>
+  </div>
+  <div class="cap" aria-hidden="true"><div class="book b3"></div><div class="book b2"></div><div class="book b1"></div><div class="base"></div><div class="board"></div><div class="tassel"></div></div>
+ </div>
+</section>
+
+<div class="wrap stats">
+ <div class="stat"><b>4</b><span>Degree Programs</span></div>
+ <div class="stat"><b>8</b><span>Subjects</span></div>
+ <div class="stat"><b>2027</b><span>Matric Admissions</span></div>
+ <div class="stat"><b>WhatsApp</b><span>Quick Contact</span></div>
+</div>
+
+<section id="programs">
+ <div class="wrap">
+  <div class="head"><span class="k">Our Programs</span><h2>Admission open in these programs</h2><p>University name, duration and fee for each program will be added by AMAL Education. <span class="sample">Sample</span></p></div>
+  <div class="grid g4 prog">
+   <div class="card"><div class="ic">ADP</div><h3>ADP</h3><p>Associate Degree Program — after FA / FSc.</p></div>
+   <div class="card"><div class="ic r">BS</div><h3>BS</h3><p>Bachelor of Studies in the subjects listed below.</p></div>
+   <div class="card"><div class="ic y">5th</div><h3>BS 5th</h3><p>Direct admission in BS 5th semester.</p></div>
+   <div class="card"><div class="ic g">B.Ed</div><h3>B.Ed</h3><p>Bachelor of Education for future teachers.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="alt" id="subjects">
+ <div class="wrap">
+  <div class="head"><span class="k">Subjects</span><h2>Choose your subject</h2></div>
+  <div class="subj">
+   <div><i>IT</i>Information Technology</div>
+   <div><i>AI</i>Artificial Intelligence</div>
+   <div><i>CS</i>Cyber Security</div>
+   <div><i>Ps</i>Psychology</div>
+   <div><i>Ch</i>Chemistry</div>
+   <div><i>Bo</i>Botany</div>
+   <div><i>Zo</i>Zoology</div>
+   <div><i>En</i>English</div>
+  </div>
+  <div class="fa"><div class="urdu">جنہوں نے <b>ایف اے</b> کیا ہوا <b>سائیکالوجی</b> میں داخلہ لے سکتے ہیں</div></div>
+ </div>
+</section>
+
+<section id="matric">
+ <div class="wrap matric">
+  <div class="mbox">
+   <div class="urdu">میٹرک نہم، دہم</div>
+   <div style="text-align:right"><span class="year">سالانہ 2027</span></div>
+   <div class="urdu y">داخلے کا شیڈول جاری ہو گیا ہے</div>
+   <div class="urdu" style="font-size:20px">داخلہ بھجوانے کے لیے رابطہ کر سکتے ہیں</div>
+   <ul>
+    <li>Matric 9th &amp; 10th — Annual 2027</li>
+    <li>Last date and board fee will be added <span class="sample">Sample</span></li>
+    <li>Documents list will be added <span class="sample">Sample</span></li>
+   </ul>
+  </div>
+  <div class="posters">
+   <img src="poster-matric.jpg" alt="AMAL Education Matric 2027 admission poster" width="720" height="720">
+   <img src="poster-bs.jpg" alt="AMAL Education ADP BS B.Ed admission poster" width="720" height="720">
+  </div>
+ </div>
+</section>
+
+<section class="alt" id="why">
+ <div class="wrap">
+  <div class="head"><span class="k">Why Choose Us</span><h2>Why students choose AMAL Education</h2><p>Points below are sample text — AMAL Education can change them. <span class="sample">Sample</span></p></div>
+  <div class="grid g3">
+   <div class="card"><div class="ic">01</div><h3>Right Guidance</h3><p>Help in choosing the right program and subject.</p></div>
+   <div class="card"><div class="ic r">02</div><h3>Easy Admission</h3><p>Forms, documents and submission handled with care.</p></div>
+   <div class="card"><div class="ic y">03</div><h3>Modern Subjects</h3><p>IT, AI and Cyber Security for a strong future.</p></div>
+   <div class="card"><div class="ic g">04</div><h3>Near Your Home</h3><p>Right here in Basti Malook — no need to travel far.</p></div>
+   <div class="card"><div class="ic">05</div><h3>Matric Admissions</h3><p>9th and 10th admissions sent on time.</p></div>
+   <div class="card"><div class="ic r">06</div><h3>WhatsApp Support</h3><p>Ask any question on WhatsApp and get a quick reply.</p></div>
+  </div>
+ </div>
+</section>
+
+<section id="admission">
+ <div class="wrap adm">
+  <div class="adm-info">
+   <span class="tag" style="background:var(--yel);color:var(--navy-d)">Apply Online</span>
+   <h2>Admission form</h2>
+   <p>Fill the form and WhatsApp will open with all details ready. AMAL Education will contact you.</p>
+   <ul>
+    <li>ADP, BS, BS 5th, B.Ed</li>
+    <li>Matric 9th &amp; 10th — Annual 2027</li>
+    <li>Bring CNIC / B-Form copy and photos <span class="sample">Sample</span></li>
+   </ul>
+  </div>
+  <form id="admForm" novalidate>
+   <div class="row">
+    <div><label for="sn">Student name</label><input id="sn" required placeholder="Full name"></div>
+    <div><label for="fn">Father name</label><input id="fn" required placeholder="Father / guardian name"></div>
+   </div>
+   <div class="row">
+    <div><label for="pg">Program</label>
+     <select id="pg"><option>ADP</option><option>BS</option><option>BS 5th</option><option>B.Ed</option><option>Matric 9th</option><option>Matric 10th</option></select></div>
+    <div><label for="sb">Subject</label>
+     <select id="sb"><option>Information Technology</option><option>Artificial Intelligence</option><option>Cyber Security</option><option>Psychology</option><option>Chemistry</option><option>Botany</option><option>Zoology</option><option>English</option><option>Not needed (Matric)</option></select></div>
+   </div>
+   <div class="row">
+    <div><label for="ph">Phone</label><input id="ph" type="tel" required placeholder="03xx xxxxxxx"></div>
+    <div><label for="qu">Last qualification</label><input id="qu" placeholder="e.g. FA, FSc, Middle"></div>
+   </div>
+   <label for="ad">Address</label><input id="ad" placeholder="Village / city">
+   <label for="ms">Message (optional)</label><textarea id="ms" rows="3" placeholder="Any question"></textarea>
+   <button class="btn" type="submit">Send on WhatsApp</button>
+  </form>
+ </div>
+</section>
+
+<section class="alt" id="contact">
+ <div class="wrap">
+  <div class="head"><span class="k">Contact</span><h2>Call, WhatsApp or visit</h2></div>
+  <div class="contact">
+   <div class="map">Google Map of the office will be placed here<br><span class="sample">Sample</span></div>
+   <div class="cl">
+    <div class="ci"><small>Phone / WhatsApp</small><b class="big">0300-0072763</b></div>
+    <div class="ci"><small>Address</small><b>AMAL Education, Basti Malook, Multan</b> <span class="sample">Full address — Sample</span></div>
+    <div class="ci"><small>Office timings</small><b>Timings will be added</b> <span class="sample">Sample</span></div>
+    <a class="btn btn-o dark" href="https://wa.me/923000072763" target="_blank" rel="noopener">Chat on WhatsApp</a>
+   </div>
+  </div>
+ </div>
+</section>
+
+<footer>
+ <div class="wrap">
+  <div><b>AMAL Education</b> — Basti Malook</div>
+  <div>Designed &amp; Developed by <b>Jilan Apps Official</b></div>
+ </div>
+</footer>
+<a class="wa" href="https://wa.me/923000072763" target="_blank" rel="noopener">WhatsApp</a>
+<script>
+(function(){
+ var WA='923000072763';
+ var b=document.getElementById('burger'),m=document.getElementById('menu');
+ b.addEventListener('click',function(){m.classList.toggle('open')});
+ m.querySelectorAll('a').forEach(function(a){a.addEventListener('click',function(){m.classList.remove('open')})});
+ document.getElementById('admForm').addEventListener('submit',function(e){
+  e.preventDefault();
+  var v=function(id){return document.getElementById(id).value.trim()};
+  if(!v('sn')||!v('fn')||!v('ph')){alert('Please fill student name, father name and phone.');return;}
+  var t='Assalam-o-Alaikum, admission ke liye:\n\nStudent: '+v('sn')+'\nFather: '+v('fn')+'\nProgram: '+v('pg')+'\nSubject: '+v('sb')+'\nQualification: '+v('qu')+'\nPhone: '+v('ph')+'\nAddress: '+v('ad')+(v('ms')?'\nMessage: '+v('ms'):'');
+  window.open('https://wa.me/'+WA+'?text='+encodeURIComponent(t),'_blank');
+ });
+})();
+</script>
+</body>
+</html>
