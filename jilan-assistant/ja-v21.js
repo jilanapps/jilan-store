@@ -99,7 +99,7 @@
   function loadJsQR() {
     if (window.jsQR) return Promise.resolve();
     if (jsqrLoading) return jsqrLoading;
-    jsqrLoading = new Promise((res, rej) => { const s = document.createElement("script"); s.src = "jsqr.js?v=9"; s.onload = () => res(); s.onerror = () => { jsqrLoading = null; rej(new Error("jsqr")); }; document.head.appendChild(s); });
+    jsqrLoading = new Promise((res, rej) => { const s = document.createElement("script"); s.src = "jsqr.js?v=10"; s.onload = () => res(); s.onerror = () => { jsqrLoading = null; rej(new Error("jsqr")); }; document.head.appendChild(s); });
     return jsqrLoading;
   }
   window.loadJsQR = loadJsQR;
@@ -375,4 +375,54 @@
     new MutationObserver(() => { if (curTab === "s-ai") window.scrollTo(0, document.body.scrollHeight); }).observe($("chat"), { childList: true, subtree: true, characterData: true });
     const ta = $("aiInp"); ta.addEventListener("input", () => { ta.style.height = "auto"; ta.style.height = Math.min(140, ta.scrollHeight) + "px"; });
   } catch (e) {}
+})();
+
+/* ===== v2.1.1: offline wake word "Jilan" (Vosk, native foreground service) ===== */
+(function () {
+  const SENS = ["Low", "Medium", "High"];
+  const avail = () => hasBridge() && N.fn("voskAvailable") && N.call("voskAvailable");
+  function renderVosk() {
+    const card = $("voskCard"); if (!card) return;
+    card.classList.toggle("hidden", !avail()); if (!avail()) return;
+    const st = N.json("voskGet") || {};
+    $("voskOn").checked = !!st.on; $("voskSens").value = String(st.sens == null ? 1 : st.sens); $("voskSensL").textContent = SENS[+$("voskSens").value];
+    const s = String(st.status || "off");
+    $("voskState").textContent = !st.on ? "Off." : !st.mic ? "Needs the microphone permission." : s === "loading" ? "Preparing the offline voice model (first time takes a few seconds)…" : s === "listening" ? "On — listening for “Jilan”." : s === "paused" ? "On — paused while Jilan is listening to you." : s.startsWith("error") ? "Could not start (" + s.slice(6) + "). Turn it off and on again." : "Starting…";
+    $("voskOverlay").textContent = (st.overlay ? "✓ " : "") + "Display over other apps";
+    $("voskBattery").textContent = (st.battery ? "✓ " : "") + "Battery: no restriction";
+  }
+  window.renderVosk = renderVosk;
+  window.onVoskState = () => { try { renderVosk(); } catch (e) {} };
+  window.onVoskWake = () => { try { go("s-home"); if (!convo.on) convoStart(); } catch (e) {} };
+  $("voskOn").onchange = async e => {
+    const on = e.target.checked;
+    if (on) {
+      const st = N.json("voskGet") || {};
+      if (!st.overlay) {
+        const ok = await dialog("Allow Jilan over other apps?", "So “Jilan” can open the assistant on top of WhatsApp or any other app, turn on <b>Display over other apps</b> for Jilan Assistant on the next screen, then come back.", [{ label: "Later", cls: "ghost", v: false }, { label: "Open settings", v: true }]);
+        if (ok) N.call("openOverlaySettings");
+      }
+      try { if (typeof hfOn !== "undefined" && hfOn) N.call("handsFreeStop"); } catch (er) {}
+    }
+    N.call("voskSet", on); toast(on ? "Offline wake word ON — say “Jilan”" : "Offline wake word OFF", "ok");
+    setTimeout(renderVosk, 600); setTimeout(renderVosk, 3000);
+  };
+  $("voskSens").oninput = () => { $("voskSensL").textContent = SENS[+$("voskSens").value]; };
+  $("voskSens").onchange = () => { $("voskSensL").textContent = SENS[+$("voskSens").value]; N.call("voskSens", +$("voskSens").value); toast("Sensitivity: " + SENS[+$("voskSens").value], "ok"); };
+  $("voskOverlay").onclick = () => N.call("openOverlaySettings");
+  $("voskBattery").onclick = () => N.call("openBatterySettings");
+  $("voskAuto").onclick = () => { const r = N.call("openAutostart"); if (r === "appinfo") toast("Open Battery / Autostart in App info", "warn"); };
+  // the in-app recognizer and the wake word cannot share the mic: pause Vosk while the app listens
+  const pause = () => { if (avail()) N.call("voskPause"); };
+  let resT = null;
+  const resumeLater = () => { if (!avail()) return; clearTimeout(resT); resT = setTimeout(() => { if (!listening && !convo.on) N.call("voskResume"); }, 1500); };
+  window.voskPauseHook = pause; window.voskResumeHook = resumeLater;
+  const _sv = startVoice; startVoice = function () { pause(); return _sv.apply(this, arguments); }; window.startVoice = startVoice;
+  const _cs = convoStart; convoStart = function () { pause(); return _cs.apply(this, arguments); }; window.convoStart = convoStart;
+  const _rv = resetVoiceUI; resetVoiceUI = function () { const r = _rv.apply(this, arguments); resumeLater(); return r; }; window.resetVoiceUI = resetVoiceUI;
+  const _cst = convoStop; convoStop = function () { const r = _cst.apply(this, arguments); resumeLater(); return r; }; window.convoStop = convoStop;
+  document.addEventListener("visibilitychange", () => { if (document.hidden) resumeLater(); else renderVosk(); });
+  const _rs2 = renderSettings; renderSettings = function () { _rs2.apply(this, arguments); try { renderVosk(); } catch (e) {} }; window.renderSettings = renderSettings;
+  GUIDE.splice(1, 0, ["🎧 Offline wake word", "Settings → Offline wake word → ON, then just say <i>“Jilan”</i> — screen off, locked, no internet, or while WhatsApp or another app is open. Then say your command.", "Uses more battery. Not while another app is using the mic (calls, voice notes, video). Calling your son Jilan nearby may wake it — use Low sensitivity"]);
+  try { renderGuide(); renderVosk(); } catch (e) {}
 })();

@@ -582,6 +582,16 @@ html[dir=rtl] body{font-family:"JNaskh","Noto Naskh Arabic",system-ui,sans-serif
     <div class="note" id="voiceNote" style="margin-top:8px">Natural voice falls back to the phone voice automatically when there is no internet, no key or no quota.</div>
   </div>
   <div class="card"><h3>🔐 Permissions <span class="rt"><button class="btn ghost sm" id="permRefresh">Refresh</button></span></h3><div id="permList"></div></div>
+  <div class="card hidden" id="voskCard"><h3>🎧 Offline wake word</h3>
+    <div class="perm"><div class="n"><b>Offline wake word (works with screen off)</b><small>Say “Jilan” — even with the screen off or locked, without internet, and while another app (WhatsApp etc.) is open. The app opens and listens for your command.</small></div><label class="sw"><input type="checkbox" id="voskOn"><span></span></label></div>
+    <label class="lb" for="voskSens">Sensitivity: <b id="voskSensL">Medium</b></label>
+    <input type="range" id="voskSens" min="0" max="2" step="1" value="1" aria-label="Wake word sensitivity">
+    <div class="row" style="justify-content:space-between;font-size:11.5px;color:var(--dim);margin-top:2px"><span>Low</span><span>Medium</span><span>High</span></div>
+    <div class="note" style="margin-top:6px">Low = say “Jilan”, pause, then your command (fewest false wakes). High = wakes more easily, also from a distance.</div>
+    <div class="note" id="voskState" style="margin-top:8px"></div>
+    <div class="row wrap" style="margin-top:10px;gap:8px"><button class="btn ghost sm" id="voskOverlay">Display over other apps</button><button class="btn ghost sm" id="voskBattery">Battery: no restriction</button><button class="btn ghost sm" id="voskAuto">Autostart</button></div>
+    <div class="note" style="margin-top:8px;line-height:1.6">Honest limits: it keeps the microphone on, so it uses more battery. Infinix, Tecno and Oppo phones may stop it — set Battery to “No restriction” and turn Autostart ON for Jilan. “Display over other apps” lets Jilan open on top of WhatsApp or other apps. While another app is using the mic (a WhatsApp call, a voice note, camera video) Android gives the mic to that app, so Jilan cannot hear you at that moment. Your son is also called Jilan — calling his name nearby may wake the app; use Low sensitivity. A small notification stays visible while it listens (Android rule). Hands-free mode and the offline wake word cannot run together; turning one on turns the other off.</div>
+  </div>
   <div class="card hidden" id="findCard"><h3>📞 Find my phone</h3>
     <div class="perm"><div class="n"><b>Ring when I send my code word</b><small>Send an SMS with your secret code word from any phone. This phone then rings loud for 60 seconds — even on silent — and shows a “Found it — Stop” screen. Nothing is replied or uploaded.</small></div><label class="sw"><input type="checkbox" id="findOn"><span></span></label></div>
     <label class="lb" for="findCode">Secret code word (at least 4 characters)</label>
@@ -610,10 +620,10 @@ html[dir=rtl] body{font-family:"JNaskh","Noto Naskh Arabic",system-ui,sans-serif
   <div class="note" id="wzDesc" style="margin:10px 0 16px;line-height:1.7"></div>
   <button class="btn full" id="wzAllow" style="padding:14px;font-size:15px">Allow</button>
   <button class="btn ghost sm" id="wzSkip" style="margin-top:10px">Later</button></div></div>
-<script src="ja-core.js?v=9"></script>
-<script src="ja-app.js?v=9"></script>
-<script src="ja-i18n.js?v=9"></script>
-<script src="ja-v201.js?v=9"></script>
-<script src="ja-v21.js?v=9"></script>
-<script src="ja-ui21.js?v=9"></script>
+<script src="ja-core.js?v=10"></script>
+<script src="ja-app.js?v=10"></script>
+<script src="ja-i18n.js?v=10"></script>
+<script src="ja-v201.js?v=10"></script>
+<script src="ja-v21.js?v=10"></script>
+<script src="ja-ui21.js?v=10"></script>
 </body></html>
