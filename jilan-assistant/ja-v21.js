@@ -29,7 +29,7 @@
     ["📷 QR scan", "<i>“QR scan karo”</i> · <i>“scan QR code”</i>", "More → QR scan: live camera, a photo or a gallery image. Open link, Copy or WhatsApp"],
     ["💱 Currency", "<i>“100 dollar kitne rupay”</i> · <i>“500 riyal to PKR”</i> · <i>“convert 50 euro to rupees”</i>", "Live rates; the last rates are kept for offline use"],
     ["📄 Scan to PDF", "<i>“scan to PDF”</i> · <i>“document scan karo”</i>", "More → Scan to PDF: photos → crop corners → Enhance / B&W → PDF in Downloads/Jilan Assistant"],
-    ["📞 Find my phone", "Settings → Find my phone → set a secret code word. SMS that word from any phone and this phone rings loud for 60 seconds, even on silent.", "Jilan store app only (not in a Play Store build). Off by default"]
+    ["📞 Find my phone", "Settings → Find my phone → set a secret code word. SMS that word from any phone and this phone rings loud for 60 seconds, even on silent.", "Not available from v2.1.2 — Google Play Protect blocks apps that can read SMS, so this feature was removed to let the app install."]
   ];
   const last = GUIDE.findIndex(x => /Anything else/.test(x[0]));
   GUIDE.splice(last < 0 ? GUIDE.length : last, 0, ...g);
@@ -387,7 +387,12 @@
     const st = N.json("voskGet") || {};
     $("voskOn").checked = !!st.on; $("voskSens").value = String(st.sens == null ? 1 : st.sens); $("voskSensL").textContent = SENS[+$("voskSens").value];
     const s = String(st.status || "off");
-    $("voskState").textContent = !st.on ? "Off." : !st.mic ? "Needs the microphone permission." : s === "loading" ? "Preparing the offline voice model (first time takes a few seconds)…" : s === "listening" ? "On — listening for “Jilan”." : s === "paused" ? "On — paused while Jilan is listening to you." : s.startsWith("error") ? "Could not start (" + s.slice(6) + "). Turn it off and on again." : "Starting…";
+    const dlm = /^(dl|unzip):(\d+):(\d+)$/.exec(s), ready = N.fn("voskModelReady") ? !!N.call("voskModelReady") : true;
+    const bar = $("voskDl"); if (bar) { bar.classList.toggle("hidden", !(st.on && (dlm || s === "verify"))); if (dlm) { const pc = Math.floor(+dlm[2] * 100 / Math.max(1, +dlm[3])); $("voskDlBar").style.width = (dlm[1] === "unzip" ? 100 : pc) + "%"; $("voskDlTxt").textContent = dlm[1] === "unzip" ? "Installing voice engine…" : "Downloading voice engine " + pc + "% (" + Math.round(+dlm[2] / 1048576) + " / " + Math.round(+dlm[3] / 1048576) + " MB) — use WiFi"; } else if (s === "verify") $("voskDlTxt").textContent = "Checking the download…"; }
+    if ($("voskDel")) $("voskDel").classList.toggle("hidden", !ready || !N.fn("voskModelDelete"));
+    if ($("voskRetry")) $("voskRetry").classList.toggle("hidden", !(st.on && s === "error:download"));
+    if (st.on && (dlm || s === "verify")) { clearTimeout(window.__voskPoll); window.__voskPoll = setTimeout(renderVosk, 1000); }
+    $("voskState").textContent = !st.on ? (ready ? "Off. Voice engine is downloaded." : "Off. Turning it on downloads the voice engine once (about 40 MB — use WiFi).") : !st.mic ? "Needs the microphone permission." : dlm || s === "verify" ? "Getting the voice engine ready — keep the app open or come back later." : s === "error:download" ? "Download failed — check internet and tap Retry download (it continues where it stopped)." : s === "error:cancelled" ? "Download stopped." : s === "loading" ? "Preparing the offline voice model (first time takes a few seconds)…" : s === "listening" ? "On — listening for “Jilan”." : s === "paused" ? "On — paused while Jilan is listening to you." : s.startsWith("error") ? "Could not start (" + s.slice(6) + "). Turn it off and on again." : "Starting…";
     $("voskOverlay").textContent = (st.overlay ? "✓ " : "") + "Display over other apps";
     $("voskBattery").textContent = (st.battery ? "✓ " : "") + "Battery: no restriction";
   }
@@ -404,9 +409,16 @@
       }
       try { if (typeof hfOn !== "undefined" && hfOn) N.call("handsFreeStop"); } catch (er) {}
     }
-    N.call("voskSet", on); toast(on ? "Offline wake word ON — say “Jilan”" : "Offline wake word OFF", "ok");
+    if (on && N.fn("voskModelReady") && !N.call("voskModelReady")) {
+      const wifi = N.fn("onWifi") ? !!N.call("onWifi") : true;
+      const go2 = await dialog("Download voice engine?", "The offline “Jilan” wake word needs a one-time download of about <b>40 MB</b>." + (wifi ? "" : " <b>You are not on WiFi</b> — this will use mobile data."), [{ label: "Cancel", cls: "ghost", v: false }, { label: "Download", v: true }]);
+      if (!go2) { e.target.checked = false; return; }
+    }
+    N.call("voskSet", on); toast(on ? (N.fn("voskModelReady") && !N.call("voskModelReady") ? "Downloading voice engine…" : "Offline wake word ON — say “Jilan”") : "Offline wake word OFF", "ok");
     setTimeout(renderVosk, 600); setTimeout(renderVosk, 3000);
   };
+  if ($("voskRetry")) $("voskRetry").onclick = () => { N.call("voskSet", false); setTimeout(() => { N.call("voskSet", true); setTimeout(renderVosk, 800); }, 600); };
+  if ($("voskDel")) $("voskDel").onclick = async () => { if (!(await dialog("Delete voice engine?", "Frees about 70 MB. The offline “Jilan” wake word turns off; turning it on again downloads it again (40 MB).", [{ label: "Cancel", cls: "ghost", v: false }, { label: "Delete", cls: "danger", v: true }]))) return; N.call("voskModelDelete"); toast("Voice engine deleted", "ok"); setTimeout(renderVosk, 1500); };
   $("voskSens").oninput = () => { $("voskSensL").textContent = SENS[+$("voskSens").value]; };
   $("voskSens").onchange = () => { $("voskSensL").textContent = SENS[+$("voskSens").value]; N.call("voskSens", +$("voskSens").value); toast("Sensitivity: " + SENS[+$("voskSens").value], "ok"); };
   $("voskOverlay").onclick = () => N.call("openOverlaySettings");

@@ -121,3 +121,21 @@
   decorate();
   try { new MutationObserver(function () { if (!busy) sched(); }).observe(document.body, { childList: true, subtree: true, characterData: true }); } catch (e) {}
 })();
+
+/* v2.1.2: Play Protect-safe build — no SMS (Find my phone) and no accessibility (voice end-call) */
+(function () {
+  let ni = {}; try { ni = JSON.parse((typeof N !== "undefined" && N.call("nativeInfo")) || "{}") || {}; } catch (e) {}
+  const noA11y = !!ni.noA11y; window.JA212 = { noA11y: noA11y };
+  if (noA11y) {
+    try { const i = PERMS.findIndex(p => p.k === "a11y"); if (i >= 0) PERMS.splice(i, 1); } catch (e) {}
+    const b = document.getElementById("a11yBtn"); const c = b && b.closest(".card"); if (c) c.classList.add("hidden");
+  }
+})();
+
+/* v2.1.2: Appearance — Light (default) / Dark / Follow phone */
+(function () {
+  const s = document.getElementById("themeSel"); if (!s || !window.JATheme) return;
+  s.value = JATheme.get();
+  s.onchange = function () { JATheme.set(s.value); try { if (typeof toast === "function") toast("Appearance: " + s.options[s.selectedIndex].text, "ok"); } catch (e) {} };
+  JATheme.apply();
+})();

@@ -2,6 +2,30 @@
    Loaded after ja-app.js; it re-defines a few functions from there (function declarations are global). */
 "use strict";
 const V201 = { tts: ["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"], img: ["gemini-3.1-flash-image", "gemini-3.1-flash-lite-image"], imagen: "imagen-4.0-fast-generate-001" };
+/* v2.1.2: busy/overload resilience — retry + model fallback chain */
+const AI_THIRD = "gemini-3.6-flash";
+function aiChain() { const a = [GEMINI_MODEL, GEMINI_FALLBACK, AI_THIRD]; return a.filter((m, i) => m && a.indexOf(m) === i); }
+function aiTransient(st) { return st === 0 || st === 429 || st === 500 || st === 502 || st === 503 || st === 504; }
+const aiWait = ms => new Promise(r => setTimeout(r, ms));
+const AI_BUSY_MSG = "Google AI is busy right now, please try again in a minute.";
+/** run fn(model) over the model chain: retry the first model once after ~1.2 s on a busy/overload/network error, then move to the next models. fn returns {status, ok, j}; a thrown error counts as network (status 0). */
+async function aiRun(fn, chain) {
+  chain = chain || aiChain(); let last = null;
+  for (let i = 0; i < chain.length; i++) {
+    const tries = i === 0 ? 2 : 1;
+    for (let t = 0; t < tries; t++) {
+      let x; try { x = await fn(chain[i]); } catch (e) { x = { status: 0, ok: false, j: null, net: true }; }
+      if (x.ok) { x.model = chain[i]; return x; }
+      last = x;
+      const msg = (x.j && x.j.error && x.j.error.message) || "";
+      const gone = x.status === 404 || /not found|not supported/i.test(msg);
+      if (gone && !/tool|search|ground/i.test(msg)) break;           // model missing → next model
+      if (!aiTransient(x.status) && !/overload|high demand|unavailable|try again/i.test(msg)) return x; // real error (key etc.) → stop
+      if (t + 1 < tries) await aiWait(1200);
+    }
+  }
+  return last || { status: 0, ok: false, j: null, net: true };
+}
 const VOICES = [["Kore", "Firm"], ["Puck", "Upbeat"], ["Charon", "Informative"], ["Aoede", "Breezy"], ["Leda", "Youthful"], ["Orus", "Firm"], ["Zephyr", "Bright"], ["Fenrir", "Excitable"], ["Achird", "Friendly"], ["Sulafat", "Warm"], ["Gacrux", "Mature"], ["Despina", "Smooth"], ["Iapetus", "Clear"], ["Vindemiatrix", "Gentle"], ["Algieba", "Smooth"]];
 const STT_LOC = { en: "en-IN", ur: "ur-PK", ru: "ur-PK", hi: "hi-IN", ar: "ar-SA" };
 const LANG_NAME = { en: "English", ur: "Urdu", ru: "Roman Urdu", hi: "Hindi", ar: "Arabic" };
@@ -57,6 +81,8 @@ async function natTTS(text, vname, ms) {
         body: JSON.stringify({ contents: [{ parts: [{ text: text }] }], generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: vname || voiceName() } } } } }) });
       let j = null; try { j = await r.json(); } catch (e) {}
       if (r.status === 404) { last = { kind: "http", status: 404 }; continue; }
+      if (r.status >= 500) { last = { kind: "http", status: r.status, msg: j && j.error && j.error.message }; continue; }
+      if (r.status === 429 && /high demand|overload/i.test((j && j.error && j.error.message) || "")) { last = { kind: "http", status: 429 }; continue; }
       if (r.status === 429) throw { kind: "quota", status: 429, msg: j && j.error && j.error.message };
       if (!r.ok) throw { kind: "http", status: r.status, msg: j && j.error && j.error.message };
       const parts = (((j || {}).candidates || [])[0] || {}).content; const p = parts && parts.parts && parts.parts.find(x => x.inlineData || x.inline_data);
@@ -141,8 +167,8 @@ async function memExtract(userText, answer) {
   const prompt = "You maintain a personal memory for a phone assistant. From the USER message below, list NEW durable facts about the user worth remembering for months (their name, family members and names, work, likes/dislikes, routines, important dates, health conditions they mention, preferences, places). Ignore questions, one-off requests, small talk and anything already known. Write each fact as one short sentence in English, third person (e.g. \"User's son is named Jilan.\"). Return JSON {\"facts\":[...]} — an empty list if nothing new.\n\nKNOWN:\n" + known + "\n\nUSER: " + String(userText).slice(0, 1200) + "\nASSISTANT REPLY: " + String(answer || "").slice(0, 400);
   try {
     const key = localStorage.getItem(LS_KEY);
-    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + GEMINI_FALLBACK + ":generateContent?key=" + encodeURIComponent(key), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.1 } }) });
-    if (!r.ok) return; const j = await r.json();
+    const rr = await aiRun(async m => { const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent?key=" + encodeURIComponent(key), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.1 } }) }); let j = null; try { j = await r.json(); } catch (e) {} return { status: r.status, ok: r.ok, j: j }; }, [GEMINI_FALLBACK, GEMINI_MODEL, AI_THIRD]);
+    if (!rr.ok) return; const j = rr.j || {};
     const txt = (((j.candidates || [])[0] || {}).content || {}).parts; const s = txt ? txt.map(p => p.text || "").join("") : "";
     const o = JSON.parse(s.replace(/^```json|```$/g, "").trim()); let n = 0;
     (o.facts || []).slice(0, 5).forEach(f => { if (typeof f === "string" && memAdd(f, "auto")) n++; });
@@ -213,15 +239,17 @@ aiAsk = async function (text, img) {
   const hist = getChat().filter(m => !m.gimg).slice(-12).map(m => ({ role: m.r === "u" ? "user" : "model", parts: [{ text: m.t }] }));
   if (img) hist[hist.length - 1].parts.unshift({ inline_data: { mime_type: img.mime || "image/jpeg", data: img.data } });
   let live = !img && LIVE_RE.test(text), note = "", r;
-  const call = async lv => { let x = await geminiCall2(hist, GEMINI_MODEL, lv, text); if (x.status === 404 || (x.j && x.j.error && /not found|not supported/i.test(x.j.error.message || "") && !/tool|search|ground/i.test(x.j.error.message || ""))) x = await geminiCall2(hist, GEMINI_FALLBACK, lv, text); return x; };
+  const call = async lv => aiRun(m => geminiCall2(hist, m, lv, text));
   try {
     r = await call(live);
     if (live && !r.ok && (r.status === 429 || r.status === 400 || r.status === 403)) { const r2 = await call(false); if (r2.ok) { r = r2; note = L("(Live Google search is not available on this key right now — answer is from the AI's own knowledge.)", "(Live Google search is not available on this key right now — answer is from the AI's own knowledge.)"); live = false; } }
-  } catch (e) { return pushErr(L("🌐 Internet check karein", "🌐 Check your internet")); }
-  const det = r.j && r.j.error && r.j.error.message ? " [" + r.status + "] " + r.j.error.message : (r.ok ? "" : " [" + r.status + "]");
-  if (r.status === 400 || r.status === 403) { setTimeout(() => renderKeyCards(), 800); return pushErr("⚠️ " + L("Key ghalat lagti hai.", "The key looks invalid.") + det); }
-  if (r.status === 429) return pushErr("⏳ " + L("Limit khatam, thori der baad try karein.", "Rate limit reached, try again later.") + det);
-  if (!r.ok) return pushErr("⚠️ " + L("Kuch garbar hui.", "Something went wrong.") + det);
+  } catch (e) { return pushErr(L("🌐 Internet check karein", "🌐 Check your internet"), true); }
+  if (!r.ok && r.net) return pushErr("🌐 " + L("Internet check karein, phir Retry dabayein.", "Check your internet, then tap Retry."), true);
+  const emsg = (r.j && r.j.error && r.j.error.message) || "";
+  if (r.status === 400 && /api key|key not valid|invalid/i.test(emsg) || r.status === 403) { setTimeout(() => renderKeyCards(), 800); return pushErr("⚠️ " + L("Key ghalat lagti hai.", "The key looks invalid.")); }
+  if (r.status === 429 && /quota|limit: ?0|exhausted/i.test(emsg) && !/high demand|overload/i.test(emsg)) return pushErr("⏳ " + L("Aaj ki free limit khatam ho gayi, thori der baad try karein.", "Your free limit is used up for now, please try again later."), true);
+  if (!r.ok && (aiTransient(r.status) || /overload|high demand|unavailable/i.test(emsg))) return pushErr("⏳ " + L("Google AI abhi masroof hai, aik minute baad dobara try karein.", AI_BUSY_MSG), true);
+  if (!r.ok) return pushErr("⚠️ " + L("Kuch garbar hui, dobara try karein.", "Something went wrong, please try again."), true);
   const c0 = r.j && r.j.candidates && r.j.candidates[0];
   const ans = c0 && c0.content && c0.content.parts ? c0.content.parts.map(p => p.text || "").join("").trim() : "";
   const out = (ans || L("Jawab nahi mila.", "No answer.")) + (note ? "\n" + note : "");
@@ -230,7 +258,7 @@ aiAsk = async function (text, img) {
   const ch2 = getChat(); ch2.push({ r: "a", t: out, src: src.length ? src : undefined }); saveChat(ch2); histPush("a", out);
   setTimeout(() => memExtract(text, ans), 300);
   return { text: out, speak: (ans || out).replace(/[*#_`>]/g, "").slice(0, 900) };
-  function pushErr(m) { const c3 = getChat(); c3.push({ r: "a", t: m, err: true }); saveChat(c3); return { text: m, err: true }; }
+  function pushErr(m, retry) { const c3 = getChat(); c3.push({ r: "a", t: m, err: true, retry: retry ? text : undefined }); saveChat(c3); return { text: m, err: true, retry: retry ? text : undefined }; }
 };
 /* chat render: sources, generated images, smart suggestions */
 const genImgs = {}; // session only (images are big)
@@ -243,12 +271,14 @@ renderChat = function () {
       const g = genImgs[m.gimg];
       d.innerHTML = "🎨 " + esc(m.t) + (g ? '<img class="gimg" alt="" src="data:' + g.mime + ";base64," + g.data + '"><div class="row" style="gap:6px"><button class="btn sm" data-gs="' + m.gimg + '">💾 Save to Gallery</button><button class="btn ghost sm" data-gh="' + m.gimg + '">Share</button></div>' : '<div class="note">(Image was shown earlier — not kept after closing the app.)</div>');
     } else d.textContent = (m.img ? "🖼️ " : "") + m.t;
+    if (m.err && m.retry && i === a.length - 1) { const rb = document.createElement("div"); rb.className = "row"; rb.style.marginTop = "8px"; rb.innerHTML = '<button class="btn sm" data-retry="1">↻ Retry</button>'; d.appendChild(rb); }
     if (m.src && m.src.length) { const s = document.createElement("div"); s.className = "srcs"; s.innerHTML = "🔎 " + m.src.map((x, k) => '<a href="#" data-u="' + esc(x.u) + '">' + (k + 1) + ". " + esc(String(x.t).slice(0, 40)) + "</a>").join(" · "); d.appendChild(s); }
     if (m.r === "u" && !m.gimg && i === a.length - 2 || (m.r === "u" && i === a.length - 1)) { const sg = suggestFor(m.t); if (sg) { const b = document.createElement("div"); b.className = "sugg"; b.innerHTML = '<button class="chip" data-sug="' + i + '">⏰ Save as reminder: ' + esc(sg.label) + "</button>"; d.appendChild(b); } }
     c.appendChild(d);
   });
   c.querySelectorAll("[data-u]").forEach(x => x.onclick = e => { e.preventDefault(); const u = x.dataset.u; if (hasBridge()) N.call("openUrl", u); else window.open(u, "_blank"); });
   c.querySelectorAll("[data-gs]").forEach(x => x.onclick = () => imgSave(x.dataset.gs));
+  c.querySelectorAll("[data-retry]").forEach(x => x.onclick = () => aiRetryLast(false));
   c.querySelectorAll("[data-gh]").forEach(x => x.onclick = () => imgShare(x.dataset.gh));
   c.querySelectorAll("[data-sug]").forEach(x => x.onclick = () => { const m = getChat()[+x.dataset.sug]; const sg = m && suggestFor(m.t); if (sg) { if (sg.ev) saveEvent(sg.ev, null); else { addRem(sg.text, sg.when, ""); toast("Reminder set for " + fmtWhen(sg.when), "ok"); } x.parentElement.remove(); } });
   c.scrollTop = c.scrollHeight;
@@ -277,7 +307,7 @@ async function imgGenerate(prompt, out) {
       const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + encodeURIComponent(key), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "Create an image: " + prompt }] }], generationConfig: { responseModalities: ["TEXT", "IMAGE"] } }) });
       let j = null; try { j = await r.json(); } catch (e) {}
       if (r.ok) { const ps = (((j.candidates || [])[0] || {}).content || {}).parts || []; const p = ps.find(x => x.inlineData || x.inline_data); if (p) { const d = p.inlineData || p.inline_data; res = { data: d.data, mime: d.mimeType || d.mime_type || "image/png", model: model }; break; } lastErr = "The model returned no image (it may have refused this prompt)."; continue; }
-      const msg = (j && j.error && j.error.message) || ""; lastErr = "[" + r.status + "] " + msg;
+      const msg = (j && j.error && j.error.message) || ""; lastErr = aiTransient(r.status) || /high demand|overload/i.test(msg) ? AI_BUSY_MSG : "[" + r.status + "] " + msg;
       if (r.status === 429 || /quota|limit: ?0|billing|free tier|RESOURCE_EXHAUSTED/i.test(msg)) quota = true;
     } catch (e) { lastErr = "Check your internet"; }
   }
@@ -521,3 +551,10 @@ window.v201FirstRun = function () {
   syncNativeRems(); setTimeout(cacheEventVoice, 4000);
   ["ja_lang", "ja_vlang", "ja_ailang", "ja_tsb", "ja_exp", "ja_udhaar"].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
 })();
+
+/* v2.1.2: Retry the last question after a busy/network error (removes the failed pair, then asks again) */
+function aiRetryLast(fromVoice) {
+  const ch = getChat(); const last = ch[ch.length - 1]; if (!last || !last.err || !last.retry) return;
+  const q = last.retry; ch.pop(); if (ch.length && ch[ch.length - 1].r === "u" && ch[ch.length - 1].t === q) ch.pop(); saveChat(ch);
+  return aiSend(fromVoice, q);
+}

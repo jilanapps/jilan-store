@@ -715,7 +715,7 @@ function runIntent(it, raw, out) {
   const k = it.k;
   switch (k) {
     case "hfExit": if (convo.on) convoStop(false, true); else if (hfOn) hfExitNow(); else say(out, "😴", L("Theek hai", "OK")); return true;
-    case "endCall": { const ok = N.call("endCall"); if (ok) say(out, "📞", L("Call band kar di", "Call ended")); else { say(out, "📞", L("Pehle Settings mein Call End Service ON karein", "Turn on Call End Service in Settings first")); } return true; }
+    case "endCall": { const ok = N.call("endCall"); if (ok) say(out, "📞", L("Call band kar di", "Call ended")); else if (window.JA212 && JA212.noA11y) { say(out, "📞", L("Is version mein call bol kar band nahi hoti, laal button dabayein.", "Ending a call by voice is not available in this version — please press the red button.")); } else { say(out, "📞", L("Pehle Settings mein Call End Service ON karein", "Turn on Call End Service in Settings first")); } return true; }
     case "flashOn": N.call("setFlash", true); say(out, "🔦", L("Light jala di", "Flashlight on")); return true;
     case "flashOff": N.call("setFlash", false); say(out, "🔦", L("Light band kar di", "Flashlight off")); return true;
     case "wifi": case "bluetooth": {
@@ -801,7 +801,7 @@ function orbPhase(p) {
   if (p === "listen") { o.classList.add("lis"); h.textContent = "Listening… (tap to stop)"; }
   else if (p === "think") { o.classList.add("thk"); h.textContent = "Thinking…"; }
   else if (p === "speak") { o.classList.add("spk"); h.textContent = "Speaking… (tap to interrupt)"; }
-  else h.textContent = "Tap the orb to talk";
+  else h.textContent = "Tap the orb to speak";
 }
 function convoStart() {
   if (convo.on) return;
@@ -856,10 +856,11 @@ $("orb").onclick = () => {
 };
 async function convoAsk(text) {
   const g = convo.gen; orbPhase("think");
-  $("convoOut").innerHTML = '<div class="note">🗣️ ' + esc(text) + '</div><div class="note"><span class="spin"></span> Thinking…</div>';
+  $("convoOut").innerHTML = '<div class="cv u" dir="auto">' + esc(text) + '</div><div class="cv a thinking"><span class="spin"></span> Thinking…</div>';
   const r = await aiAsk(text, null);
   if (!convo.on || g !== convo.gen) return;
-  $("convoOut").innerHTML = '<div class="note">🗣️ ' + esc(text) + '</div><div style="margin-top:6px;line-height:1.6">' + esc(r.text) + "</div>";
+  $("convoOut").innerHTML = '<div class="cv u" dir="auto">' + esc(text) + '</div>' + (r.err ? '<div class="cv a err"><i class="ic" data-ic="info"></i><div dir="auto">' + esc(String(r.text).replace(/^[\u23F3\u26A0\uFE0F\u{1F511}\u{1F4F6}\u{1F310}\s]+/u, "")) + (r.retry ? '<div class="row" style="margin-top:10px"><button class="btn ghost sm" id="convoRetry">↻ Retry</button></div>' : "") + '</div></div>' : '<div class="cv a" dir="auto">' + esc(r.text) + "</div>");
+  if (r.retry && $("convoRetry")) $("convoRetry").onclick = () => { const ch = getChat(); if (ch.length && ch[ch.length - 1].err) { ch.pop(); if (ch.length && ch[ch.length - 1].r === "u") ch.pop(); saveChat(ch); } convoAsk(r.retry); };
   renderChat();
   nspeak(r.speak || r.text); convoAfterSpeak();
 }
@@ -1362,7 +1363,7 @@ const GUIDE = [
   ["📞 People", "<i>“call Falah”</i> · <i>“WhatsApp call Falah”</i> · <i>“WhatsApp video call Falah”</i> · <i>“SMS Falah”</i>", "Messages are only prefilled — you tap Send"],
   ["📱 Apps", "<i>“open WhatsApp”</i> · <i>“open calculator”</i>", "Any installed app by name"],
   ["🔍 Search & maps", "<i>“search YouTube for naat”</i> · <i>“google biryani”</i> · <i>“navigate home”</i>", ""],
-  ["🔊 Phone", "<i>“volume down”</i> · <i>“volume 50 percent”</i> · <i>“torch on”</i> · <i>“battery level”</i> · <i>“end call”</i>", ""],
+  ["🔊 Phone", "<i>“volume down”</i> · <i>“volume 50 percent”</i> · <i>“torch on”</i> · <i>“battery level”</i>", ""],
   ["🎛️ Device controls", "<i>“torch on / off”</i> · <i>“torch jalao / bujhao”</i> · <i>“volume up / down / full / mute”</i> · <i>“awaz barhao / kam karo / band karo”</i> · <i>“wifi on / off”</i> · <i>“bluetooth on / off”</i>", "On Android 10 and newer, apps may not switch Wi-Fi or Bluetooth themselves — Jilan opens the settings panel and you tap the switch"],
   ["🧠 Memory", "<i>“remember that my son's name is Jilan”</i> · <i>“forget my son's name”</i>", "On-phone memory used in AI replies (More → Memory). Not connected to Muse."],
   ["🎨 Images", "<i>“create an image of a sunset over Multan”</i>", "Needs a Gemini key that allows image creation"],
