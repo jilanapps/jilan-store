@@ -4,7 +4,9 @@
 const V201 = { tts: ["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"], img: ["gemini-3.1-flash-image", "gemini-3.1-flash-lite-image"], imagen: "imagen-4.0-fast-generate-001" };
 /* v2.1.2: busy/overload resilience — retry + model fallback chain */
 const AI_THIRD = "gemini-3.6-flash";
-function aiChain() { const a = [GEMINI_MODEL, GEMINI_FALLBACK, AI_THIRD]; return a.filter((m, i) => m && a.indexOf(m) === i); }
+/* v2.1.4b: fastest model first (Flash-Lite answers in ~1-3 s), then the bigger Flash models */
+const AI_FAST = "gemini-3.5-flash-lite";
+function aiChain() { const a = [AI_FAST, GEMINI_MODEL, AI_THIRD, GEMINI_FALLBACK]; return a.filter((m, i) => m && a.indexOf(m) === i); }
 function aiTransient(st) { return st === 0 || st === 429 || st === 500 || st === 502 || st === 503 || st === 504; }
 const aiWait = ms => new Promise(r => setTimeout(r, ms));
 const AI_BUSY_MSG = "Google AI is busy right now, please try again in a minute.";
@@ -206,6 +208,8 @@ let memLastExtract = 0;
 async function memExtract(userText, answer) {
   if (!memOn() || !localStorage.getItem(LS_KEY) || !navigator.onLine) return;
   if (String(userText || "").length < 8 || Date.now() - memLastExtract < 15000) return;
+  // v2.1.4b: only when the user seems to share something about themselves (saves a Google call per message)
+  if (!/\b(mera|meri|mere|mujhe|main\s+\w+\s+(hoon|hun|hu)|my|i\s+am|i'm|i\s+like|i\s+love|i\s+work|yaad\s+rakh|remember|pasand|naam)\b|میرا|میری|میرے|مجھے|میں\s|یاد\s*رکھ|پسند/i.test(userText)) return;
   memLastExtract = Date.now();
   const known = getMem().slice(-60).map(m => "- " + m.t).join("\n") || "(none)";
   const prompt = "You maintain a personal memory for a phone assistant. From the USER message below, list NEW durable facts about the user worth remembering for months (their name, family members and names, work, likes/dislikes, routines, important dates, health conditions they mention, preferences, places). Ignore questions, one-off requests, small talk and anything already known. Write each fact as one short sentence in English, third person (e.g. \"User's son is named Jilan.\"). Return JSON {\"facts\":[...]} — an empty list if nothing new.\n\nKNOWN:\n" + known + "\n\nUSER: " + String(userText).slice(0, 1200) + "\nASSISTANT REPLY: " + String(answer || "").slice(0, 400);
@@ -276,7 +280,7 @@ sysPrompt = function (q) {
     (mem.length ? "\n\nThings the user told you earlier (on-phone memory — use them when relevant, e.g. \"you told me…\"; never claim to remember anything else):\n- " + mem.join("\n- ") : "");
 };
 const LIVE_RE = /\b(research|search|search karo|google|google karo|talash|dhoondo|dhundo|look up|find out|online check)\b|ریسرچ|تلاش|سرچ|گوگل|\b(news|khabar|khabrein|headlines?|latest|today|tonight|aaj|abhi|current(ly)?|price|prices|rate|rates|qeemat|keemat|score|match|weather|mausam|forecast|dollar|gold|sona|petrol|diesel|election|won|winner|stock|bitcoin|crypto|result|results|2026|2027|this week|yesterday|kal ka|live)\b|خبر|قیمت|ریٹ|आज|खबर|اخبار|سعر/i;
-const AI_TIMEOUT = 20000;
+const AI_TIMEOUT = 20000, AI_FIRST = 10000; // AI_FIRST: max wait for the first words of a reply
 function thinkOff(model) { return localStorage.getItem("ja_nothink_" + model) === "1"; }
 /** v2.1.3: one Gemini chat call — low thinking (faster), 20 s timeout, streamed text when the page asked for it (window.aiOnChunk) */
 async function geminiCall2(contents, model, live, q, noThink) {
@@ -288,7 +292,7 @@ async function geminiCall2(contents, model, live, q, noThink) {
   const onChunk = typeof window.aiOnChunk === "function" ? window.aiOnChunk : null;
   const stream = !!(onChunk && window.ReadableStream && window.TextDecoder) && localStorage.getItem("ja_nostream") !== "1";
   const url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + (stream ? ":streamGenerateContent?alt=sse&" : ":generateContent?") + "key=" + encodeURIComponent(key);
-  const ctl = new AbortController(); let tm = setTimeout(() => ctl.abort(), AI_TIMEOUT);
+  const ctl = new AbortController(); let tm = setTimeout(() => ctl.abort(), live ? AI_TIMEOUT : stream ? AI_FIRST : 15000);
   const bump = () => { clearTimeout(tm); tm = setTimeout(() => ctl.abort(), AI_TIMEOUT); };
   try {
     const res = await fetch(url, { method: "POST", signal: ctl.signal, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
