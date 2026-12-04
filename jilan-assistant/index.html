@@ -1,941 +1,471 @@
 <!DOCTYPE html>
-<html lang="ur"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Jilan Assistant</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-:root{--bg:#0f0d1a;--card:#1a1630;--line:#2c2650;--txt:#f0ecff;--dim:#a79fd1;--acc:#8b5cf6;--gold:#f5c542;--grn:#22c55e;--red:#ef4444}
-body{background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;max-width:560px;margin:0 auto;min-height:100vh;padding-bottom:86px}
-header{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,#2a1a5e,#4c1d95);padding:14px 16px;display:flex;align-items:center;gap:12px}
-header .logo{font-size:30px}
-header h1{font-size:18px}
+:root{--bg:#0b0d17;--bg2:#111426;--card:#161a30;--card2:#1c2140;--line:#272d52;--txt:#eef0ff;--dim:#9aa1cc;--acc:#7c5cff;--acc2:#5b3df5;--cy:#22d3ee;--gold:#f5c542;--grn:#22c55e;--red:#f05252;--org:#f59e0b;--r:16px;--gap:12px}
+html,body{background:var(--bg)}
+body{color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;max-width:560px;margin:0 auto;min-height:100vh;padding-bottom:calc(76px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent;font-size:14px}
+button{font-family:inherit;cursor:pointer}
+header{position:sticky;top:0;z-index:30;background:linear-gradient(135deg,#1d1748,#33207a);padding:12px 14px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #ffffff12}
+header .logo{width:36px;height:36px;border-radius:11px;background:radial-gradient(circle at 35% 30%,#a5f3fc,#22d3ee 45%,#0e7490);box-shadow:0 0 14px #22d3ee66;flex:0 0 auto}
+header h1{font-size:17px;font-weight:800;letter-spacing:.2px}
 header .sub{font-size:11px;color:var(--dim)}
-#langBtn{margin-left:auto;background:#ffffff22;border:1px solid #ffffff44;color:#fff;border-radius:20px;padding:6px 12px;font-size:12px}
-main{padding:14px}
-.sec{display:none}.sec.on{display:block;animation:fade .25s}
-@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
-.card h3{font-size:15px;margin-bottom:8px}
-.note{font-size:12px;color:var(--dim);line-height:1.6}
-.row{display:flex;gap:8px}
-input,select{flex:1;background:#0c0a16;border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:11px 12px;font-size:14px;min-width:0}
+#langBtn{margin-left:auto;background:#ffffff18;border:1px solid #ffffff33;color:#fff;border-radius:20px;padding:6px 11px;font-size:11.5px;white-space:nowrap}
+main{padding:12px}
+.sec{display:none}.sec.on{display:block;animation:fade .22s}
+@keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:var(--gap)}
+.card h3{font-size:15px;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.card h3 .rt{margin-left:auto;font-size:12px;font-weight:500;color:var(--dim)}
+.note{font-size:12.5px;color:var(--dim);line-height:1.6}
+.row{display:flex;gap:8px;align-items:center}
+.row.wrap{flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap);margin-bottom:var(--gap)}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+input,select,textarea{flex:1;width:100%;background:#0a0c18;border:1px solid var(--line);color:var(--txt);border-radius:11px;padding:11px 12px;font-size:14px;min-width:0;font-family:inherit}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);border-color:transparent}
 input[type=time],input[type=date],input[type=datetime-local]{color-scheme:dark}
-.btn{background:linear-gradient(135deg,var(--acc),#6d28d9);border:0;color:#fff;border-radius:10px;padding:11px 16px;font-size:14px;font-weight:700}
-.btn.gold{background:linear-gradient(135deg,#d4a017,#b8860b)}
-.btn.ghost{background:#ffffff14;border:1px solid var(--line)}
-.btn.sm{padding:7px 12px;font-size:12px}
-.item{display:flex;align-items:center;gap:10px;background:#141126;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
-.item .t{flex:1;font-size:14px;word-break:break-word}
-.item.done .t{text-decoration:line-through;color:var(--dim)}
-.chk{width:22px;height:22px;accent-color:var(--grn)}
-.del{background:none;border:0;color:var(--red);font-size:17px}
-.bar{height:9px;background:#0c0a16;border-radius:6px;overflow:hidden;margin-top:8px}
+.btn{background:linear-gradient(135deg,var(--acc),var(--acc2));border:0;color:#fff;border-radius:11px;padding:11px 15px;font-size:14px;font-weight:700;white-space:nowrap}
+.btn:active{transform:scale(.97)}
+.btn.gold{background:linear-gradient(135deg,#e2b326,#b8860b);color:#1b1400}
+.btn.ghost{background:#ffffff0f;border:1px solid var(--line);color:var(--txt);font-weight:600}
+.btn.danger{background:#3a1218;border:1px solid #7f1d2d;color:#ffb4bd}
+.btn.sm{padding:7px 11px;font-size:12.5px;border-radius:10px}
+.btn.full{width:100%}
+.btn[disabled]{opacity:.5}
+.item{display:flex;align-items:center;gap:10px;background:var(--bg2);border:1px solid var(--line);border-radius:13px;padding:11px 12px;margin-bottom:8px}
+.item .t{flex:1;min-width:0;font-size:14px;word-break:break-word;line-height:1.45}
+.item .t small{display:block;color:var(--dim);font-size:11.5px;margin-top:2px}
+.item.done .t>span{text-decoration:line-through;color:var(--dim)}
+.item .ic{font-size:18px;flex:0 0 auto}
+.chk{width:22px;height:22px;accent-color:var(--grn);flex:0 0 auto}
+.iconbtn{background:#ffffff0d;border:1px solid var(--line);color:var(--dim);border-radius:9px;min-width:34px;height:32px;font-size:13px;padding:0 8px;flex:0 0 auto}
+.iconbtn.del{color:#ff9aa6}
+.tag{display:inline-block;font-size:11px;padding:2px 7px;border-radius:20px;background:#ffffff12;color:var(--dim);margin-right:4px}
+.tag.red{background:#4a1520;color:#ffb4bd}.tag.grn{background:#0f3a24;color:#86efac}.tag.gold{background:#3d3110;color:#fde68a}.tag.cy{background:#0b3440;color:#a5f3fc}
+.bar{height:9px;background:#0a0c18;border-radius:6px;overflow:hidden;margin-top:8px}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--gold));border-radius:6px}
-input[type=range]{width:100%;accent-color:var(--acc)}
-.chips{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
-.chip{background:#141126;border:1px solid var(--line);color:var(--dim);border-radius:20px;padding:7px 14px;font-size:12.5px}
+input[type=range]{width:100%;accent-color:var(--acc);padding:0;border:0;background:none}
+.chips{display:flex;gap:7px;margin-bottom:10px;flex-wrap:wrap}
+.chip{background:var(--bg2);border:1px solid var(--line);color:var(--dim);border-radius:20px;padding:7px 12px;font-size:12.5px}
 .chip.on{background:var(--acc);color:#fff;border-color:var(--acc)}
-nav{position:fixed;bottom:0;left:0;right:0;z-index:20;background:#141126f2;border-top:1px solid var(--line);display:flex;overflow-x:auto;max-width:560px;margin:0 auto;backdrop-filter:blur(8px)}
-nav button{flex:1 0 auto;min-width:64px;background:none;border:0;color:var(--dim);font-size:10px;padding:9px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:3px}
-nav button .e{font-size:20px}
+.seg{display:flex;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:3px;margin-bottom:var(--gap)}
+.seg button{flex:1;background:none;border:0;color:var(--dim);padding:9px 6px;border-radius:9px;font-size:13.5px;font-weight:700}
+.seg button.on{background:var(--card2);color:var(--txt);box-shadow:0 1px 0 #ffffff14 inset}
+/* bottom nav: 8 tabs, one row, never clipped */
+nav{position:fixed;bottom:0;left:0;right:0;z-index:30;background:#0f1224f5;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(8,1fr);max-width:560px;margin:0 auto;padding-bottom:env(safe-area-inset-bottom);backdrop-filter:blur(10px)}
+nav button{min-width:0;background:none;border:0;color:var(--dim);font-size:9.5px;line-height:1.1;padding:8px 0 9px;display:flex;flex-direction:column;align-items:center;gap:4px;overflow:hidden;position:relative}
+nav button .e{font-size:19px;line-height:1}
+nav button .l{max-width:100%;white-space:nowrap;letter-spacing:-.1px}
 nav button.on{color:var(--gold)}
+nav button.on::before{content:"";position:absolute;top:0;left:22%;right:22%;height:3px;border-radius:0 0 3px 3px;background:var(--gold)}
+nav button .dot{position:absolute;top:5px;right:calc(50% - 15px);width:7px;height:7px;border-radius:50%;background:var(--red)}
 .greet{font-size:20px;font-weight:800}
-.stat{background:#141126;border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center;flex:1}
-.stat b{font-size:22px;display:block}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:13px;min-height:104px;display:flex;flex-direction:column;gap:3px;position:relative;overflow:hidden}
+.tile .k{font-size:11.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.6px}
+.tile .v{font-size:24px;font-weight:800}
+.tile .s{font-size:12px;color:var(--dim)}
+.tile.cy{background:linear-gradient(160deg,#10304a,#161a30 70%)}
+.tile.gd{background:linear-gradient(160deg,#3a2d0e,#161a30 70%)}
+.stat{background:var(--bg2);border:1px solid var(--line);border-radius:13px;padding:11px 6px;text-align:center}
+.stat b{font-size:21px;display:block}
 .stat span{font-size:11px;color:var(--dim)}
-#chat{height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
-.msg{max-width:85%;padding:10px 13px;border-radius:14px;font-size:14px;line-height:1.55;word-break:break-word;white-space:pre-wrap}
-.msg.u{align-self:flex-end;background:linear-gradient(135deg,#6d28d9,#8b5cf6);border-bottom-right-radius:4px}
-.msg.a{align-self:flex-start;background:#221d42;border-bottom-left-radius:4px}
-.msg.err{background:#3b1010;border:1px solid #7f1d1d}
-.typing{align-self:flex-start;background:#221d42;padding:10px 16px;border-radius:14px}
+.qa{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.qa button{background:var(--bg2);border:1px solid var(--line);color:var(--txt);border-radius:13px;padding:10px 2px;font-size:11.5px;display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}
+.qa button .e{font-size:20px}
+.empty{text-align:center;padding:22px 12px;color:var(--dim);font-size:13px;line-height:1.6;border:1px dashed var(--line);border-radius:14px;margin-bottom:8px}
+.empty .e{font-size:30px;display:block;margin-bottom:6px}
+.spin{display:inline-block;width:15px;height:15px;border:2px solid #ffffff33;border-top-color:var(--cy);border-radius:50%;animation:sp .8s linear infinite;vertical-align:-3px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.sk{background:linear-gradient(90deg,#1c2140,#252b52,#1c2140);background-size:200% 100%;animation:skm 1.2s infinite;border-radius:8px;height:14px;margin:6px 0}
+@keyframes skm{to{background-position:-200% 0}}
+#chat{height:46vh;min-height:240px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.msg{max-width:86%;padding:10px 13px;border-radius:15px;font-size:14px;line-height:1.55;word-break:break-word;white-space:pre-wrap}
+.msg.u{align-self:flex-end;background:linear-gradient(135deg,#5b3df5,#7c5cff);border-bottom-right-radius:4px}
+.msg.a{align-self:flex-start;background:var(--card2);border-bottom-left-radius:4px}
+.msg.err{background:#3b1218;border:1px solid #7f1d2d}
+.typing{align-self:flex-start;background:var(--card2);padding:10px 16px;border-radius:14px}
 .typing span{animation:bl 1s infinite;display:inline-block;font-size:18px}
 .typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
 @keyframes bl{0%,100%{opacity:.2}50%{opacity:1}}
-#toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#14532d;color:#fff;padding:11px 18px;border-radius:12px;z-index:99;font-size:14px;display:none;max-width:90%;text-align:center}
-.cmd{background:#141126;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:13px}
+#toasts{position:fixed;left:0;right:0;bottom:calc(84px + env(safe-area-inset-bottom));z-index:120;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;padding:0 14px}
+.toast{background:#1f2547;border:1px solid #3a4280;color:#fff;padding:10px 14px;border-radius:12px;font-size:13.5px;max-width:520px;box-shadow:0 8px 24px #0008;display:flex;align-items:center;gap:10px;pointer-events:auto;animation:tin .2s}
+.toast.ok{border-color:#1f7a45}.toast.warn{border-color:#a16207}.toast.err{border-color:#a3263a}
+.toast button{background:none;border:0;color:var(--gold);font-weight:800;font-size:13px}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}}
+.overlay{position:fixed;inset:0;z-index:110;background:#05060ccc;display:flex;align-items:center;justify-content:center;padding:20px}
+.dialog{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;width:100%;max-width:380px;box-shadow:0 20px 60px #000a}
+.dialog h4{font-size:16px;margin-bottom:8px}
+.dialog .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.cmd{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:13px}
 .cmd b{color:var(--gold)}
 .cmd .ex{color:var(--dim);font-size:12px;margin-top:4px;line-height:1.7}
 .cmd .ex i{color:#c4b5fd;font-style:normal}
-footer{text-align:center;font-size:11.5px;color:var(--dim);padding:18px 10px 6px;line-height:1.7}
-.micbig{width:110px;height:110px;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#a78bfa,#6d28d9);font-size:44px;margin:18px auto;display:block;box-shadow:0 0 30px #8b5cf688}
+footer{text-align:center;font-size:11.5px;color:var(--dim);padding:14px 10px 6px;line-height:1.7}
+footer a{color:var(--dim)}
+.micbig{width:104px;height:104px;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#a78bfa,#5b3df5);font-size:40px;margin:14px auto;display:block;box-shadow:0 0 30px #7c5cff88}
 .micbig.lis{animation:pulse 1s infinite}
-@keyframes pulse{0%,100%{box-shadow:0 0 20px #8b5cf688}50%{box-shadow:0 0 45px #f5c542aa}}
-/* JARVIS orb */
-.orb{width:150px;height:150px;border-radius:50%;margin:8px auto;position:relative;cursor:pointer;
-background:radial-gradient(circle at 35% 28%,#d9fbff 0%,#67e8f9 22%,#22d3ee 45%,#0e7490 72%,#083344 100%);
-box-shadow:0 0 28px #22d3ee99,0 0 90px #22d3ee44,inset 0 0 45px #22d3ee77,inset -12px -18px 45px #00000066;
-animation:orbIdle 3.2s ease-in-out infinite;-webkit-tap-highlight-color:transparent}
-.orb::before,.orb::after{content:"";position:absolute;inset:-16px;border-radius:50%;border:2px solid #22d3ee66;pointer-events:none}
-.orb::before{animation:orbRing 3.2s ease-out infinite}
-.orb::after{animation:orbRing 3.2s ease-out 1.6s infinite}
-@keyframes orbIdle{0%,100%{transform:scale(1);box-shadow:0 0 28px #22d3ee99,0 0 90px #22d3ee44,inset 0 0 45px #22d3ee77,inset -12px -18px 45px #00000066}50%{transform:scale(1.06);box-shadow:0 0 46px #22d3eecc,0 0 120px #22d3ee66,inset 0 0 60px #22d3ee99,inset -12px -18px 45px #00000066}}
+@keyframes pulse{0%,100%{box-shadow:0 0 20px #7c5cff88}50%{box-shadow:0 0 45px #f5c542aa}}
+.orb{width:132px;height:132px;border-radius:50%;margin:6px auto;position:relative;cursor:pointer;background:radial-gradient(circle at 35% 28%,#d9fbff 0%,#67e8f9 22%,#22d3ee 45%,#0e7490 72%,#083344 100%);box-shadow:0 0 28px #22d3ee99,0 0 90px #22d3ee44,inset 0 0 45px #22d3ee77,inset -12px -18px 45px #00000066;animation:orbIdle 3.2s ease-in-out infinite}
+.orb::before,.orb::after{content:"";position:absolute;inset:-14px;border-radius:50%;border:2px solid #22d3ee66;pointer-events:none}
+.orb::before{animation:orbRing 3.2s ease-out infinite}.orb::after{animation:orbRing 3.2s ease-out 1.6s infinite}
+@keyframes orbIdle{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
 @keyframes orbRing{0%{transform:scale(.82);opacity:.9}100%{transform:scale(1.28);opacity:0}}
-.orb.lis{animation:orbListen .8s ease-in-out infinite}
-.orb.lis::before,.orb.lis::after{animation-duration:.8s}
+.orb.lis{animation:orbListen .8s ease-in-out infinite}.orb.lis::before,.orb.lis::after{animation-duration:.8s}
 @keyframes orbListen{0%,100%{transform:scale(1)}50%{transform:scale(1.13)}}
+.orb.thk{animation:orbThink 1.6s linear infinite;filter:hue-rotate(60deg)}
+@keyframes orbThink{0%{transform:rotate(0) scale(.96)}50%{transform:rotate(180deg) scale(1.02)}100%{transform:rotate(360deg) scale(.96)}}
+.toolgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.toolgrid button{background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:15px;padding:14px 4px;font-size:12.5px;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;font-weight:600}
+.toolgrid button .e{font-size:26px}
+.tsbring{width:210px;height:210px;border-radius:50%;margin:10px auto;padding:10px;background:conic-gradient(var(--gold) 0%,#23284d 0)}
+.tsbring button{width:100%;height:100%;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#2b3268,#141831);color:var(--txt);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.tsbring button:active{transform:scale(.97)}
+.compass{width:240px;height:240px;margin:12px auto;position:relative}
+.compass .dial{position:absolute;inset:0;border-radius:50%;border:2px solid var(--line);background:radial-gradient(circle,#1a1f3d,#0d1022);transition:transform .15s linear}
+.compass .dial span{position:absolute;font-weight:800;font-size:14px;color:var(--dim)}
+.compass .needle{position:absolute;left:50%;top:10px;bottom:50%;width:4px;margin-left:-2px;transform-origin:50% 100%;background:linear-gradient(var(--gold),transparent);border-radius:4px}
+.compass .needle::before{content:"🕋";position:absolute;top:-6px;left:50%;transform:translateX(-50%);font-size:22px}
 .orb.spk{animation:orbSpeak 1.1s ease-in-out infinite}
 @keyframes orbSpeak{0%,100%{transform:scale(1)}25%{transform:scale(1.09)}50%{transform:scale(1.02)}75%{transform:scale(1.11)}}
-#voiceOut{background:#141126;border:1px solid var(--line);border-radius:12px;padding:14px;min-height:70px;font-size:14px;line-height:1.7;margin-top:12px}
+#voiceOut{background:var(--bg2);border:1px solid var(--line);border-radius:13px;padding:13px;min-height:64px;font-size:14px;line-height:1.7;margin-top:12px;text-align:left}
 .hidden{display:none!important}
-.nrow{display:flex;align-items:center;gap:10px;margin-bottom:10px}
-.nrow label{flex:1;font-size:14px}
-.nrow input{flex:0 0 130px}
+.prow{display:flex;align-items:center;gap:10px;padding:11px 4px;border-bottom:1px solid var(--line)}
+.prow:last-child{border-bottom:0}
+.prow .n{flex:1;font-size:15px;font-weight:700}
+.prow .tm{font-size:15px;font-variant-numeric:tabular-nums;min-width:74px;text-align:right}
+.prow.next{background:linear-gradient(90deg,#3a2d0e,transparent);border-radius:11px;padding-left:10px;border-bottom-color:transparent}
+.prow.next .n,.prow.next .tm{color:var(--gold)}
+.prow.past .n,.prow.past .tm{color:var(--dim)}
+.sw{position:relative;width:44px;height:26px;flex:0 0 auto}
+.sw input{opacity:0;width:0;height:0;position:absolute}
+.sw span{position:absolute;inset:0;background:#2b3160;border-radius:20px;transition:.2s}
+.sw span::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#cfd3f5;transition:.2s}
+.sw input:checked+span{background:var(--grn)}
+.sw input:checked+span::after{transform:translateX(18px);background:#fff}
+.big{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.5px}
+.perm{display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line)}
+.perm:last-child{border-bottom:0}
+.perm .n{flex:1;min-width:0}
+.perm .n b{display:block;font-size:13.5px}
+.perm .n small{color:var(--dim);font-size:11.5px;line-height:1.4;display:block}
+.st{font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:20px;white-space:nowrap}
+.st.ok{background:#0f3a24;color:#86efac}.st.no{background:#4a1520;color:#ffb4bd}.st.na{background:#ffffff12;color:var(--dim)}
+.alert{background:linear-gradient(135deg,#3b2a08,#2a1e06);border:1px solid #7a5a12;border-radius:var(--r);padding:13px;margin-bottom:var(--gap)}
+.alert.blue{background:linear-gradient(135deg,#102f45,#0d2233);border-color:#1f5d80}
+label.lb{display:block;font-size:12px;color:var(--dim);margin:10px 0 5px}
+#offBar{background:#5a3a06;color:#ffe9c4;text-align:center;font-size:12.5px;padding:7px 10px;font-weight:700}
 </style><link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#1a1a2e">
+<meta name="theme-color" content="#1d1748">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 </head>
 <body>
-<header><div class="logo">🤖</div><div><h1 id="appName">Jilan Assistant</h1><div class="sub" id="appSub">Aap ka zaati AI assistant</div></div><button id="langBtn">EN</button></header>
-<div id="offBar" class="hidden" style="background:#7a4a00;color:#ffe9c4;text-align:center;font-size:13px;padding:7px 10px;font-weight:700">📴 Offline mode — AI chat, mausam aur currency band hain. Baqi sab chal raha hai!</div>
+<header><div class="logo" aria-hidden="true"></div><div><h1>Jilan Assistant</h1><div class="sub">Your personal AI assistant</div></div><button id="langBtn" title="Reply language">Replies: Roman Urdu</button></header>
+<div id="offBar" class="hidden">Offline — AI chat, weather and currency need internet. Everything else works.</div>
 <main>
-<!-- HOME -->
-<div class="sec on" id="s-home">
-  <div class="card"><div class="greet" id="greet">Assalam-o-Alaikum!</div><div class="note" id="dateLine"></div></div>
-  <div class="card" style="text-align:center;padding:24px 14px 18px">
-    <div class="orb" id="orb" role="button" aria-label="Voice"></div>
-    <div class="note" id="orbHint" data-t="orbTap" style="margin-top:12px">Bolne ke liye tap karein 🎙️</div>
+<!-- ================= HOME ================= -->
+<section class="sec on" id="s-home">
+  <div class="card" style="padding-bottom:8px">
+    <div class="greet" id="greet">Assalam-o-Alaikum!</div><div class="note" id="dateLine"></div>
+    <div class="orb" id="orb" role="button" aria-label="Tap to speak" style="margin-top:16px"></div>
+    <div class="note" id="orbHint" style="text-align:center;margin:12px 0 4px">Tap the orb to talk</div>
+    <div id="convoOut" class="hidden" style="background:var(--bg2);border:1px solid var(--line);border-radius:13px;padding:10px 12px;margin:8px 0 6px;font-size:14px"></div>
   </div>
-  <div class="row" style="margin-bottom:12px">
-    <div class="stat"><b id="stTasks">0</b><span data-t="stT">Baqi tasks</span></div>
-    <div class="stat"><b id="stRems">0</b><span data-t="stR">Aaj reminders</span></div>
-    <div class="stat"><b id="stGoals">0</b><span data-t="stG">Goals</span></div>
-  </div>
-  <div class="card"><h3 data-t="briefH">📋 Mera Din</h3>
-    <button class="btn gold" id="briefBtn" style="width:100%" data-t="briefB">Mera din batao 🎙️</button>
-    <div id="briefOut" class="note" style="margin-top:10px"></div>
-  </div>
-  <div class="card"><h3 data-t="quickH">⚡ Quick</h3><div class="row">
-    <button class="btn ghost sm" data-go="s-tasks" data-t="qT">+ Task</button>
-    <button class="btn ghost sm" data-go="s-voice" data-t="qV">🎙️ Voice</button>
-    <button class="btn ghost sm" data-go="s-ai" data-t="qA">🤖 AI Chat</button>
-  </div></div>
+  <div id="permAlert" class="hidden"></div>
+  <div class="card hidden" id="keyCardHome"></div>
   <div id="updateCard" class="hidden"></div>
-  <div class="card" style="text-align:center"><div class="note" style="margin-bottom:8px">Jilan Assistant v1.3</div><button class="btn ghost" style="width:100%" onclick="if(window.JilanUpdater){JilanUpdater.checkUpdate();}else{alert('Update check is available in the app.');}">🔄 Check for Update</button></div>
-</div>
-<!-- TASKS -->
-<div class="sec" id="s-tasks">
-  <div class="card"><h3 data-t="taskH">✅ Tasks</h3>
-    <div class="row"><input id="taskInp" data-ph="taskPh" placeholder="Naya task likhein..."><button class="btn" id="micTask" title="Voice">🎙️</button><button class="btn" id="taskAdd" data-t="add">Add</button></div>
+  <div class="grid2">
+    <div class="tile cy" id="wxTile" role="button"><div class="k">Weather</div><div class="v" id="wxTemp">—</div><div class="s" id="wxDesc">Loading…</div></div>
+    <div class="tile gd" id="npTile" role="button"><div class="k">Next prayer</div><div class="v" id="npName">—</div><div class="s" id="npIn">—</div></div>
   </div>
-  <div class="chips"><button class="chip on" data-f="all" data-t="fAll">Sab</button><button class="chip" data-f="pen" data-t="fPen">Baqi</button><button class="chip" data-f="done" data-t="fDone">Mukammal</button></div>
-  <div id="taskList"></div>
-</div>
-<!-- REMINDERS -->
-<div class="sec" id="s-rems">
-  <div class="card"><h3 data-t="remH">⏰ Reminders</h3>
-    <div class="row" style="margin-bottom:8px"><input id="remInp" data-ph="remPh" placeholder="Kis cheez ka reminder?"></div>
-    <div class="row"><input type="datetime-local" id="remWhen"><button class="btn" id="remAdd" data-t="add">Add</button></div>
-    <div class="note" style="margin-top:8px" data-t="remNote">📌 Note: reminder bajne ke liye app khuli honi chahiye (v1). Native notification bhi lagegi.</div>
+  <div class="grid3" style="margin-bottom:var(--gap)">
+    <div class="stat" role="button" data-go="s-tasks"><b id="stTasks">0</b><span>Pending tasks</span></div>
+    <div class="stat" role="button" data-go="s-rems"><b id="stRems">0</b><span>Today's reminders</span></div>
+    <div class="stat" role="button" data-go="s-tasks:goals"><b id="stGoals">0</b><span>Goals</span></div>
   </div>
-  <div id="remList"></div>
-  <div class="card"><h3>⏱️ Timer</h3><div id="timerOut" class="note">—</div>
-    <button class="btn ghost sm hidden" id="timerCancel" style="margin-top:8px">✕ Cancel</button></div>
-</div>
-<!-- NAMAZ -->
-<div class="sec" id="s-namaz">
-  <div class="card"><h3 data-t="nmzH">🕌 Namaz Reminders</h3>
-    <div class="note" style="margin-bottom:10px" data-t="nmzNote">Apne sheher ke auqaat khud set karein (is version me auto-calculation nahi). Waqt par notification + tone bajegi. Phone restart ho to app ek baar khol lein.</div>
-    <div id="namazRows"></div>
-    <div class="row" style="margin-top:10px"><button class="btn" id="nmzSave" style="flex:1" data-t="save">Save</button><button class="btn ghost" id="nmzClear" data-t="clear">Clear</button></div>
+  <div class="card"><h3>📋 My Day <span class="rt">"Mera din batao"</span></h3>
+    <button class="btn gold full" id="briefBtn">Tell me my day  🔊</button>
+    <div id="briefOut" style="margin-top:10px"></div>
   </div>
-</div>
-<!-- GOALS -->
-<div class="sec" id="s-goals">
-  <div class="card"><h3 data-t="goalH">🎯 Goals</h3>
-    <div class="row" style="margin-bottom:8px"><input id="goalInp" data-ph="goalPh" placeholder="Goal ka naam..."></div>
-    <div class="row"><input type="date" id="goalDate"><button class="btn" id="goalAdd" data-t="add">Add</button></div>
-  </div>
-  <div id="goalList"></div>
-</div>
-<!-- VOICE -->
-<div class="sec" id="s-voice">
-  <div class="card" style="text-align:center"><h3 data-t="vcH">🎙️ Voice Commands</h3>
-    <div class="note" data-t="vcSub">Mic dabayein aur bolein — jaise "WhatsApp kholo"</div>
-    <button class="micbig" id="micBig">🎙️</button>
-    <div class="note" id="micState" data-t="vcTap">Mic dabayein...</div>
-    <div class="row" style="justify-content:center;align-items:center;gap:8px;margin-top:10px"><span class="note">🗣️ <span data-t="vcLang">Awaz ki zuban:</span></span><button class="btn ghost sm" id="vlangUr">اردو</button><button class="btn ghost sm" id="vlangEn">English</button></div>
-    <div id="voiceOut"></div>
-  </div>
-  <div class="card"><h3>🎙️ Hands-Free Mode</h3>
-    <div class="note" style="margin-bottom:8px">Orb ko hath lagaye baghair — sirf <b>"Jilan"</b> kahein, assistant jaag jayega. Phir apni command bolein. Jawab ke baad <b>20 second</b> tak baghair "Jilan" kahe mazeed commands bhi de sakte hain. Band karne ke liye bolein: <b>"so jao"</b>.</div>
-    <button class="btn" id="hfToggle" style="width:100%">▶️ Hands-Free ON karein</button>
-    <div class="note" id="hfStatus" style="margin-top:8px">Band hai</div>
-    <div class="note" style="margin-top:8px">ℹ️ Sach ye hai: ye mode sirf tab sunta hai jab <b>ON ho aur app chal rahi ho</b> (upar notification dikhega). <b>App band kar dein to ye nahi sunega</b> — screen off / doosri app se "Hey Google" ki tarah nahi jagta. Battery kuch zyada lagegi, aur mic chalne par Android ka <b>mic indicator</b> (hara nuqta) dikhega.</div>
-  </div>
-  <div class="card"><div class="note" data-t="vcPerm">🔐 Pehli baar mic ki permission mange ga — "Allow" dabayein. Aap ki awaz phone se bahar nahi jati.</div></div>
-</div>
-<!-- GUIDE -->
-<div class="sec" id="s-guide">
-  <div class="card"><h3 data-t="gdH">📖 Commands Guide</h3>
-  <div class="note" style="margin-bottom:10px" data-t="gdNote">Ye assistant <b>neeche wale commands</b> samajhta hai — har cheez nahi. Misalon jaisa bolein:</div>
-  <div class="card" style="background:#141126"><h3>📴 Offline Mode</h3>
-    <div class="note" style="line-height:1.9">
-    • <b>Voice commands</b> (app kholo, call, alarm, light, timer, hisab...) <b>internet ke baghair bhi</b> chalte hain — basharte ke aap ne <b>offline speech pack</b> download kiya ho:<br>
-    Google app → Settings → Voice → Offline speech recognition → <b>Urdu + English</b> download karein.<br>
-    • 🤖 <b>AI Chat HAMESHA internet mangta hai</b> (Gemini API) — offline nahi chalega.<br>
-    • 🎙️ Baat karne ka tareeqa: <b>app ke andar mic button</b> dabayein — ya Voice tab me <b>Hands-Free Mode</b> ON karein, phir sirf <b>"Jilan"</b> kehne se assistant jaag jayega. Ye sirf app chalti halat me kaam karta hai; <b>lock-screen ya screen-off par nahi</b> sunta.
+  <div class="card"><h3>⚡ Quick actions</h3>
+    <div class="qa">
+      <button data-go="s-tasks"><span class="e">✅</span>Add task</button>
+      <button data-go="s-rems"><span class="e">⏰</span>Reminder</button>
+      <button id="qaTimer"><span class="e">⏱️</span>5-min timer</button>
+      <button data-go="s-more:tasbeeh"><span class="e">📿</span>Tasbeeh</button>
+      <button data-go="s-ai"><span class="e">🤖</span>AI chat</button>
+      <button data-go="s-notes"><span class="e">📝</span>Note</button>
+      <button data-go="s-more:expense"><span class="e">💸</span>Kharcha</button>
+      <button data-go="s-more"><span class="e">🧰</span>All tools</button>
     </div>
   </div>
-  <div id="guideList"></div></div>
-</div>
-<!-- AI CHAT -->
-<div class="sec" id="s-ai">
-  <div class="card hidden" id="aiSetup"><h3>🔑 Gemini API Key</h3>
-    <div class="note" style="margin-bottom:8px"><span data-t="keyNote">Apni FREE key yahan paste karein. Key sirf aap ke phone me rehti hai, sirf Google ko jati hai.</span><br><a href="https://aistudio.google.com/apikey" target="_blank" style="color:var(--gold)">aistudio.google.com/apikey</a></div>
-    <div class="row"><input id="keyInp" data-ph="keyPh" placeholder="API key paste karein..."><button class="btn" id="keySave" data-t="save">Save</button></div>
+  <div class="card" id="dailyCard"></div>
+  <div class="row" style="justify-content:center;margin-bottom:10px"><button class="btn ghost sm" id="qaHadith">📜 Hear hadith</button><button class="btn ghost sm" id="qaQuran">📖 Hear ayat</button></div>
+</section>
+
+<!-- ================= TASKS + GOALS ================= -->
+<section class="sec" id="s-tasks">
+  <div class="seg" id="segTasks"><button data-sub="tasks" class="on">✅ Tasks</button><button data-sub="goals">🎯 Goals</button></div>
+  <div id="sub-tasks">
+    <div class="card"><h3>New task</h3>
+      <div class="row"><input id="taskInp" placeholder="What do you need to do?" maxlength="200"><button class="btn" id="micTask" title="Speak a task" aria-label="Speak a task">🎙️</button></div>
+      <div class="row" style="margin-top:8px"><input type="date" id="taskDue" aria-label="Due date (optional)"><button class="btn" id="taskAdd">Add task</button></div>
+      <div class="note" style="margin-top:6px">Due date is optional.</div>
+    </div>
+    <div class="chips" id="taskChips"><button class="chip on" data-f="pen">Pending</button><button class="chip" data-f="today">Due today</button><button class="chip" data-f="done">Done</button><button class="chip" data-f="all">All</button></div>
+    <div id="taskList"></div>
+    <div class="row hidden" id="clearDoneRow" style="justify-content:center"><button class="btn ghost sm" id="clearDone">Clear completed</button></div>
   </div>
-  <div class="card"><h3>🤖 AI Chat</h3><div id="chat"></div>
-    <div class="row"><input id="aiInp" data-ph="aiPh" placeholder="Kuch poochein..."><button class="btn" id="aiMic" title="Voice">🎙️</button><button class="btn" id="aiSend">➤</button></div>
-    <div class="row" style="margin-top:8px"><button class="btn ghost sm" id="spkBtn">🔊 Voice: ON</button><button class="btn ghost sm" id="autoBtn">🔁 Auto-listen: OFF</button></div>
-    <div class="note" style="margin-top:8px">🔈 Note: jawab phone ki robotic awaz (TTS) me sunai dega — insani awaz jaisa nahi. Mic dabayein, bolein, jawab sunein!</div>
-    <div class="row" style="margin-top:8px"><button class="btn ghost sm" id="aiClear" data-t="clear">Clear chat</button><button class="btn ghost sm" id="keyChg" data-t="keyChg">Key badlein</button></div>
+  <div id="sub-goals" class="hidden">
+    <div class="card"><h3>New goal</h3>
+      <input id="goalInp" placeholder="Goal name, e.g. Learn 10 surahs" maxlength="120">
+      <div class="row" style="margin-top:8px"><input type="date" id="goalDate" aria-label="Deadline (optional)"><button class="btn" id="goalAdd">Add goal</button></div>
+    </div>
+    <div id="goalList"></div>
   </div>
-</div>
-<!-- NOTES -->
-<div class="sec" id="s-notes">
-  <div class="card"><h3 data-t="noteH">📝 Notes</h3>
-    <div class="row"><input id="noteInp" data-ph="notePh" placeholder="Note likhein..."><button class="btn" id="noteAdd" data-t="add">Add</button></div>
+</section>
+
+<!-- ================= REMINDERS + TIMER ================= -->
+<section class="sec" id="s-rems">
+  <div id="alarmStatus"></div>
+  <div class="card"><h3>⏰ New reminder</h3>
+    <input id="remInp" placeholder="Remind me to…" maxlength="160">
+    <div class="chips" style="margin:10px 0 8px" id="remQuick">
+      <button class="chip" data-q="10m">+10 min</button><button class="chip" data-q="30m">+30 min</button><button class="chip" data-q="1h">+1 hour</button><button class="chip" data-q="tonight">Tonight 9 PM</button><button class="chip" data-q="tom">Tomorrow 9 AM</button>
+    </div>
+    <div class="row"><input type="datetime-local" id="remWhen" aria-label="Date and time"><select id="remRep" style="flex:0 0 96px" aria-label="Repeat"><option value="">Once</option><option value="daily">Daily</option></select></div>
+    <button class="btn full" id="remAdd" style="margin-top:10px">Add reminder</button>
   </div>
+  <div id="remList"></div>
+  <div class="card" id="timerCard"><h3>⏱️ Timer <span class="rt" id="timerMode"></span></h3>
+    <div id="timerRun" class="hidden" style="text-align:center;margin-bottom:8px"><div class="note" id="timerLabelOut">Timer</div><div class="big" id="timerOut">00:00</div>
+      <button class="btn danger sm" id="timerCancel" style="margin-top:8px">Cancel timer</button></div>
+    <div id="timerSet">
+      <div class="chips" id="timerPresets"><button class="chip" data-m="1">1 min</button><button class="chip" data-m="5">5 min</button><button class="chip" data-m="10">10 min</button><button class="chip" data-m="15">15 min</button><button class="chip" data-m="30">30 min</button><button class="chip" data-m="60">1 hour</button></div>
+      <div class="row"><input type="number" id="timerMin" min="1" max="1440" placeholder="Minutes" inputmode="numeric" style="flex:0 0 100px"><input id="timerLbl" placeholder="Label (optional)" maxlength="40"><button class="btn" id="timerGo">Start</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= NAMAZ ================= -->
+<section class="sec" id="s-namaz">
+  <div class="card" style="text-align:center">
+    <div class="note" id="nzLoc">—</div>
+    <div class="note" style="margin-top:10px">Next prayer</div>
+    <div style="font-size:22px;font-weight:800;color:var(--gold)" id="nzNext">—</div>
+    <div class="big" id="nzCount">--:--:--</div>
+    <div class="note" id="nzDate"></div>
+  </div>
+  <div class="card"><h3>🕌 Today's prayer times <span class="rt">Notify</span></h3><div id="nzRows"></div>
+    <div class="note" id="nzNotifyNote" style="margin-top:8px"></div></div>
+  <div class="card"><h3>⚙️ Calculation</h3>
+    <label class="lb" for="nzCity">City</label>
+    <div class="row"><input id="nzCity" placeholder="e.g. Multan" maxlength="60"><button class="btn" id="nzCitySave">Set</button></div>
+    <div class="note" id="nzCityNote" style="margin-top:6px"></div>
+    <label class="lb" for="nzMethod">Method</label>
+    <select id="nzMethod"></select>
+    <label class="lb" for="nzAsr">Asr</label>
+    <select id="nzAsr"><option value="hanafi">Hanafi (later Asr)</option><option value="shafi">Shafi / Maliki / Hanbali</option></select>
+    <details style="margin-top:12px"><summary class="note" style="cursor:pointer">Adjust minutes (match your local masjid)</summary><div id="nzAdj" style="margin-top:8px"></div></details>
+    <details style="margin-top:8px"><summary class="note" style="cursor:pointer">Exact location (optional)</summary>
+      <div class="row" style="margin-top:8px"><input id="nzLat" placeholder="Latitude" inputmode="decimal"><input id="nzLng" placeholder="Longitude" inputmode="decimal"><button class="btn sm" id="nzLLSave">Use</button></div></details>
+    <div class="note" style="margin-top:10px">Times are calculated on your phone (works offline). Small differences from your masjid's timetable are normal — use the minute adjustments.</div>
+  </div>
+</section>
+
+<!-- ================= AI CHAT ================= -->
+<section class="sec" id="s-ai">
+  <div class="card hidden" id="aiSetup"></div>
+  <div class="card"><h3>🤖 AI Chat <span class="rt" id="aiState"></span></h3><div id="chat"></div>
+    <div id="aiImgBox" class="hidden" style="margin-bottom:8px"></div>
+    <div class="row"><textarea id="aiInp" rows="1" placeholder="Ask anything… or paste text"></textarea><button class="btn" id="aiMic" title="Speak" aria-label="Speak">🎙️</button><button class="btn" id="aiSend" aria-label="Send">➤</button></div>
+    <div class="row wrap" style="margin-top:8px"><button class="btn ghost sm" id="aiCamBtn">📷 Photo</button><button class="btn ghost sm" id="aiGalBtn">🖼️ Gallery</button><button class="btn ghost sm" data-tt="sum">Summarize</button><button class="btn ghost sm" data-tt="ur">→ اردو</button><button class="btn ghost sm" data-tt="ru">→ Roman</button><button class="btn ghost sm" data-tt="en">→ English</button><button class="btn ghost sm" data-tt="reply">Quick reply</button></div>
+    <input type="file" id="aiCam" accept="image/*" capture="environment" class="hidden"><input type="file" id="aiGal" accept="image/*" class="hidden">
+    <div class="chips" id="aiLangChips" style="margin:10px 0 0"><span class="note" style="align-self:center">AI replies in:</span><button class="chip" data-l="auto">Auto</button><button class="chip" data-l="ur">اردو</button><button class="chip" data-l="ru">Roman Urdu</button><button class="chip" data-l="en">English</button></div>
+    <div class="row wrap" style="margin-top:8px"><button class="btn ghost sm" id="spkBtn">🔊 Voice: ON</button><button class="btn ghost sm" id="autoBtn">🔁 Auto-listen: OFF</button><button class="btn ghost sm" id="aiClear">Clear chat</button><button class="btn ghost sm" id="keyChg">Change key</button></div>
+    <div class="note" style="margin-top:8px">The AI remembers this conversation (last messages) until you clear it. It can read photos you attach and text you share to Jilan from other apps — it cannot see your screen or other apps. Replies are read aloud with the phone's TTS voice.</div>
+  </div>
+</section>
+
+<!-- ================= NOTES ================= -->
+<section class="sec" id="s-notes">
+  <div class="card"><h3>📝 New note</h3>
+    <textarea id="noteInp" rows="3" placeholder="Write a note…" maxlength="2000"></textarea>
+    <button class="btn full" id="noteAdd" style="margin-top:8px">Save note</button>
+  </div>
+  <input id="noteSearch" placeholder="Search notes…" style="margin-bottom:10px" class="hidden">
   <div id="noteList"></div>
-</div>
-<!-- SETTINGS -->
-<div class="sec" id="s-settings">
-  <div class="card"><h3 data-t="setH">⚙️ Settings</h3>
-    <div class="note" style="margin-bottom:6px" data-t="cityL">🌤️ Weather city:</div>
-    <div class="row" style="margin-bottom:10px"><input id="cityInp" data-ph="cityPh" placeholder="Multan"></div>
-    <div class="note" style="margin-bottom:6px" data-t="homeL">🏠 Ghar ka pata (maps ke liye):</div>
-    <div class="row" style="margin-bottom:10px"><input id="homeInp" data-ph="homePh" placeholder="Basti Malook, Multan"></div>
-    <button class="btn" id="setSave" style="width:100%" data-t="save">Save</button>
+</section>
+
+<!-- ================= VOICE + GUIDE ================= -->
+<section class="sec" id="s-voice">
+  <div class="seg" id="segVoice"><button data-sub="voice" class="on">🎙️ Voice</button><button data-sub="guide">📖 Guide</button></div>
+  <div id="sub-voice">
+    <div class="card" style="text-align:center"><h3 style="justify-content:center">Voice commands</h3>
+      <div class="note">Tap the mic and speak — Urdu, Roman Urdu or English. e.g. "WhatsApp kholo", "5 minute ka timer lagao".</div>
+      <button class="micbig" id="micBig" aria-label="Tap to speak">🎙️</button>
+      <div class="note" id="micState">Tap the mic…</div>
+      <div class="row" style="justify-content:center;margin-top:10px"><span class="note">Voice language:</span><button class="btn ghost sm" id="vlangUr">اردو</button><button class="btn ghost sm" id="vlangEn">English</button></div>
+      <div class="row" style="margin-top:10px"><input id="cmdInp" placeholder="…or type a command"><button class="btn" id="cmdGo">Go</button></div>
+      <div id="voiceOut"><div class="note">Results appear here.</div></div>
+    </div>
+    <div class="card"><h3>🎧 Hands-free mode</h3>
+      <div class="note" style="margin-bottom:8px">Say <b>"Jilan"</b> to wake the assistant, then your command. For 20 seconds after a reply you can keep giving commands without "Jilan". Say <b>"so jao"</b> to stop listening.</div>
+      <button class="btn full" id="hfToggle">▶ Turn hands-free ON</button>
+      <div class="note" id="hfStatus" style="margin-top:8px">Off</div>
+      <div class="perm hidden" id="hfBgRow" style="margin-top:6px"><div class="n"><b>Keep listening when I leave the app</b><small>Works with screen off too. A notification with Talk/Stop stays visible.</small></div><label class="sw"><input type="checkbox" id="hfBg"><span></span></label></div>
+      <div class="note" style="margin-top:8px;line-height:1.7">Honest limits: Android allows background listening only while the notification is visible. Some phones (Infinix, Tecno, Oppo) may still stop it to save battery — allow “No battery restriction”. The wake word uses your phone's speech service, so it is less accurate than “Hey Google”, and continuous listening uses more battery. Quick start: add the <b>“Jilan Voice”</b> Quick Settings tile or the <b>“Talk to Jilan”</b> home-screen widget.</div>
+    </div>
   </div>
+  <div id="sub-guide" class="hidden">
+    <div class="card"><h3>📖 What you can say</h3>
+      <div class="note" style="margin-bottom:10px">The assistant understands the commands below — not everything. Unknown questions go to AI chat if you added a key.</div>
+      <div id="guideList"></div>
+    </div>
+    <div class="card"><h3>📴 Offline</h3><div class="note" style="line-height:1.8">Voice commands, tasks, reminders, timers and namaz times work without internet if your phone has the offline speech pack (Google app → Settings → Voice → Offline speech recognition → Urdu + English). AI chat, weather and currency need internet.</div></div>
+  </div>
+</section>
+
+<!-- ================= MORE / TOOLS ================= -->
+<section class="sec" id="s-more">
+  <div class="row" style="margin-bottom:10px"><button class="btn ghost sm hidden" id="toolBack">← Tools</button><h3 id="toolTitle" style="font-size:16px">🧰 Tools</h3></div>
+  <div id="toolHome"><div class="toolgrid" id="toolGrid"></div></div>
+
+  <div class="tool hidden" id="tool-tasbeeh">
+    <div class="card" style="text-align:center">
+      <div style="font-size:20px;font-weight:800" id="tsbDhikr">Subhan Allah</div>
+      <div class="tsbring" id="tsbRing"><button id="tsbTap" aria-label="Count"><span class="big" id="tsbCount" style="font-size:56px">0</span><span class="note" id="tsbTarget">/ 33</span></button></div>
+      <div class="note" id="tsbStats"></div>
+      <div class="note" style="margin-top:6px">Tap the circle to count. Vibrates on each count and longer at the target. Voice: “subhan allah 33”.</div>
+    </div>
+    <div class="card"><h3>Dhikr</h3><div class="chips" id="tsbPresets"><button class="chip" data-d="Subhan Allah">Subhan Allah</button><button class="chip" data-d="Alhamdulillah">Alhamdulillah</button><button class="chip" data-d="Allahu Akbar">Allahu Akbar</button><button class="chip" data-d="Astaghfirullah">Astaghfirullah</button><button class="chip" data-d="La ilaha illallah">La ilaha illallah</button><button class="chip" data-d="Durood">Durood</button></div>
+      <h3>Target</h3><div class="chips" id="tsbTargets"><button class="chip" data-t="33">33</button><button class="chip" data-t="34">34</button><button class="chip" data-t="99">99</button><button class="chip" data-t="100">100</button><button class="chip" data-t="1000">1000</button><button class="chip" data-t="0">No limit</button></div>
+      <button class="btn danger sm" id="tsbReset">Reset counter</button></div>
+  </div>
+
+  <div class="tool hidden" id="tool-qibla">
+    <div class="card" style="text-align:center">
+      <div class="note" id="qbLoc"></div>
+      <div class="compass"><div class="dial" id="qbDial"><span style="top:6px;left:50%;transform:translateX(-50%);color:var(--red)">N</span><span style="bottom:6px;left:50%;transform:translateX(-50%)">S</span><span style="left:8px;top:50%;transform:translateY(-50%)">W</span><span style="right:8px;top:50%;transform:translateY(-50%)">E</span><div class="needle" id="qbNeedle"></div></div></div>
+      <div style="font-size:20px;font-weight:800;color:var(--gold)" id="qbDeg">—</div>
+      <div style="margin-top:6px" id="qbHint">—</div>
+      <div class="note" id="qbAcc" style="margin-top:8px">Hold the phone flat, away from metal and magnets.</div>
+      <button class="btn ghost sm" id="qbGps" style="margin-top:10px">📍 Use GPS location</button>
+    </div>
+  </div>
+
+  <div class="tool hidden" id="tool-expense">
+    <div class="card"><h3>Add expense</h3><div class="row"><input id="expAmt" type="number" inputmode="decimal" placeholder="Rs" style="flex:0 0 100px"><input id="expNote" placeholder="What for? e.g. sabzi, petrol"><button class="btn" id="expAdd">Add</button></div><div class="note" style="margin-top:6px">Voice: “500 sabzi” · “kharcha 1200 bijli bill”.</div></div>
+    <div class="card"><div class="row"><button class="iconbtn" id="expPrev" aria-label="Previous month">‹</button><b style="flex:1;text-align:center" id="expMonth"></b><button class="iconbtn" id="expNext" aria-label="Next month">›</button></div>
+      <div class="big" style="text-align:center;margin:8px 0" id="expTotal">Rs 0</div><div class="note" style="text-align:center;margin-bottom:10px" id="expCmp"></div><div id="expCats"></div></div>
+    <div id="expList"></div>
+  </div>
+
+  <div class="tool hidden" id="tool-udhaar">
+    <div class="grid2"><div class="tile" style="min-height:80px"><div class="k">They owe you</div><div class="v" style="color:var(--grn)" id="udGiven">Rs 0</div></div><div class="tile" style="min-height:80px"><div class="k">You owe</div><div class="v" style="color:var(--red)" id="udTaken">Rs 0</div></div></div>
+    <div class="card"><h3>New entry</h3>
+      <div class="row"><input id="udPerson" placeholder="Person"><input id="udAmt" type="number" inputmode="decimal" placeholder="Rs" style="flex:0 0 100px"></div>
+      <div class="row" style="margin-top:8px"><select id="udDir"><option value="given">I gave (they owe me)</option><option value="taken">I took (I owe)</option></select></div>
+      <label class="lb" for="udDue">Due date (optional — you get a reminder)</label>
+      <div class="row"><input id="udDue" type="date"><input id="udNote" placeholder="Note (optional)"></div>
+      <button class="btn full" id="udAdd" style="margin-top:10px">Save</button>
+      <div class="note" style="margin-top:6px">Voice: “Ali ko 2000 udhaar diya” · “Ali se 500 udhaar liya”.</div></div>
+    <div id="udList"></div>
+  </div>
+
+  <div class="tool hidden" id="tool-dua">
+    <div class="card" id="duaCard"></div>
+    <div class="row" style="margin-bottom:12px"><button class="btn ghost sm" id="duaSpeak" style="flex:1">🔊 Listen (translation)</button><button class="btn ghost sm" id="duaShare" style="flex:1">Share</button></div>
+    <div class="card"><div class="perm"><div class="n"><b>Morning notification</b><small>Daily reminder to read the dua &amp; hadith</small></div><input type="time" id="duaTime" value="07:00" style="flex:0 0 110px"><label class="sw"><input type="checkbox" id="duaOn"><span></span></label></div>
+      <div class="note" style="margin-top:8px">Only referenced texts are shown: Quranic duas with surah:ayah and hadith with book and number.</div></div>
+  </div>
+
+  <div class="tool hidden" id="tool-qalarm">
+    <div class="card"><h3>New wake-up alarm</h3>
+      <div class="row"><input type="time" id="qaTime" value="05:00" style="flex:0 0 120px"><select id="qaRep"><option value="daily">Every day</option><option value="">Once</option></select></div>
+      <input id="qaLabel" placeholder="Label (optional), e.g. Tahajjud" style="margin-top:8px">
+      <button class="btn full" id="qaAdd" style="margin-top:10px">Add alarm</button>
+      <div class="note" style="margin-top:6px">Rings with your phone's alarm tone and shows today's ayat with translation when you open it. No recitation audio is included.</div></div>
+    <div id="qaList"></div>
+    <div class="card"><h3>Today's ayat</h3><div id="qaPreview"></div></div>
+  </div>
+
+  <div class="tool hidden" id="tool-bdays">
+    <div class="card"><h3>Add a date</h3>
+      <div class="row"><input id="bdName" placeholder="Name"><select id="bdType" style="flex:0 0 130px"><option value="birthday">Birthday</option><option value="anniversary">Anniversary</option></select></div>
+      <div class="row" style="margin-top:8px"><input type="date" id="bdDate"><label class="note" style="flex:0 0 auto;display:flex;align-items:center;gap:6px"><input type="checkbox" id="bdYear" style="width:18px;height:18px;flex:0 0 auto"> year known</label></div>
+      <button class="btn full" id="bdAdd" style="margin-top:10px">Save</button></div>
+    <div id="bdList"></div>
+  </div>
+
+  <div class="tool hidden" id="tool-meds">
+    <div class="card"><h3>Add medicine</h3>
+      <div class="row"><input id="medName" placeholder="Medicine name"><input id="medDose" placeholder="Dose e.g. 1 tablet" style="flex:0 0 130px"></div>
+      <label class="lb" for="medTimes">Dose times (24h, comma separated)</label><input id="medTimes" value="08:00, 20:00">
+      <div class="row" style="margin-top:8px"><input id="medStock" type="number" inputmode="numeric" placeholder="Pills in stock (optional)"><input id="medPer" type="number" inputmode="numeric" value="1" style="flex:0 0 80px" aria-label="Pills per dose"></div>
+      <button class="btn full" id="medAdd" style="margin-top:10px">Save medicine</button>
+      <div class="note" style="margin-top:6px">Warns when 5 or fewer pills are left. Not medical advice — follow your doctor's prescription.</div></div>
+    <div id="medList"></div>
+  </div>
+
+  <div class="tool hidden" id="tool-wa">
+    <div class="card"><h3>Dictate a WhatsApp message</h3>
+      <textarea id="waText" rows="4" placeholder="Tap the mic and speak, or type…"></textarea>
+      <div class="row" style="margin-top:8px"><button class="btn" id="waMic">🎙️ Speak</button><input id="waNum" placeholder="Number or contact name (optional)"><button class="btn ghost sm" id="waContact">Find</button></div>
+      <button class="btn gold full" id="waSend" style="margin-top:10px">Open WhatsApp</button>
+      <div class="note" style="margin-top:6px">WhatsApp opens with your text filled in — you check it and tap Send yourself. Nothing is sent automatically.</div></div>
+  </div>
+
+  <div class="tool hidden" id="tool-backup">
+    <div class="card"><h3>Backup</h3><div class="note" id="bkInfo"></div>
+      <div class="row" style="margin-top:10px"><button class="btn" id="bkExport" style="flex:1">💾 Save to Downloads</button><button class="btn ghost" id="bkShare" style="flex:1">Share</button></div>
+      <div class="note" id="bkStatus" style="margin-top:6px"></div></div>
+    <div class="card"><h3>Restore</h3><div class="note">Choose a backup file. You'll be asked to confirm before anything is replaced.</div>
+      <label class="btn ghost full" style="display:block;text-align:center;margin-top:10px">📂 Choose backup file<input type="file" id="bkImport" accept="application/json,.json,text/plain" class="hidden"></label></div>
+  </div>
+</section>
+
+<!-- ================= SETTINGS ================= -->
+<section class="sec" id="s-settings">
+  <button class="btn ghost sm" data-go="s-more" style="margin-bottom:10px">← More</button>
+  <div class="card"><h3>⚙️ General</h3>
+    <label class="lb" for="cityInp">City (weather + prayer times)</label>
+    <input id="cityInp" placeholder="Multan" maxlength="60">
+    <label class="lb" for="homeInp">Home address (for "ghar ka rasta")</label>
+    <input id="homeInp" placeholder="Basti Malook, Multan" maxlength="120">
+    <label class="lb" for="snoozeSel">Snooze length</label>
+    <select id="snoozeSel"><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option></select>
+    <label class="lb" for="replySel">Spoken replies</label>
+    <select id="replySel"><option value="ru">Roman Urdu</option><option value="en">English</option></select>
+    <div class="perm" style="margin-top:8px"><div class="n"><b>Start listening on open</b><small>Opening the app starts voice mode right away</small></div><label class="sw"><input type="checkbox" id="autoOpen" checked><span></span></label></div>
+    <button class="btn full" id="setSave" style="margin-top:12px">Save settings</button>
+  </div>
+  <div class="card"><h3>🔐 Permissions <span class="rt"><button class="btn ghost sm" id="permRefresh">Refresh</button></span></h3><div id="permList"></div></div>
   <div class="card"><h3>📞 Call End Service</h3>
-    <div class="note" style="margin-bottom:8px">"Call band karo" voice command ke liye zaroori hai. Ye service <b>sirf aap ke kehne par</b> call ka End button dabati hai — kuch aur nahi karti, koi data nahi leti.</div>
+    <div class="note" style="margin-bottom:8px">Needed only for the "call band karo" command. It presses the End button only when you ask — nothing else, no data collected.</div>
     <div class="note" id="a11yState" style="margin-bottom:8px"></div>
-    <button class="btn" id="a11yBtn" style="width:100%">Enable karein</button>
+    <button class="btn ghost full" id="a11yBtn">Open accessibility settings</button>
   </div>
-  <div class="card"><h3>🔐 Permissions</h3>
-    <div class="note" style="margin-bottom:8px">Koi permission reh gayi ho to setup dobara chalayein:</div>
-    <button class="btn ghost" id="wzRedo" style="width:100%">Setup wizard dobara chalayein</button>
-  </div>
-</div>
+  <div class="card"><h3>🤖 AI key</h3><div class="note" id="keyState" style="margin-bottom:8px"></div><button class="btn ghost full" id="keyManage">Manage key</button></div>
+  <div class="card"><h3>💾 Your data</h3><div class="note" id="dataState"></div>
+    <div class="row" style="margin-top:10px"><button class="btn ghost sm" id="wzRedo" style="flex:1">Run setup again</button><button class="btn danger sm" id="wipeAll" style="flex:1">Erase all data</button></div></div>
+  <div class="card" style="text-align:center"><div class="note" id="verLine" style="margin-bottom:8px">Jilan Assistant</div><button class="btn ghost full" id="updBtn">🔄 Check for update</button></div>
+</section>
 </main>
-<footer>© 2026 Jilan Apps Official. All rights reserved.<br><a href="privacy-policy.html" style="color:var(--dim)">Privacy Policy</a></footer>
-<nav id="nav"></nav>
-<div id="toast"></div>
-<div id="wizard" class="hidden" style="position:fixed;inset:0;z-index:100;background:#0f0d1af5;display:flex;align-items:center;justify-content:center;padding:20px">
-  <div class="card" style="width:100%;max-width:380px;text-align:center">
-    <div class="note" id="wzProg">1/5</div>
-    <div style="font-size:48px;margin:10px" id="wzIcon">🎙️</div>
-    <h3 id="wzTitle"></h3>
-    <div class="note" id="wzDesc" style="margin:10px 0 16px;line-height:1.8"></div>
-    <button class="btn" id="wzAllow" style="width:100%;padding:14px;font-size:16px">Allow karein ✅</button><br>
-    <button class="btn ghost sm" id="wzSkip" style="margin-top:10px">Baad me ⏭️</button>
-  </div>
-</div>
+<footer>© 2026 Jilan Apps Official. All rights reserved.<br><a href="privacy-policy.html">Privacy Policy</a></footer>
+<nav id="nav" aria-label="Main"></nav>
+<div id="toasts" aria-live="polite"></div>
+<div id="dlg" class="overlay hidden"><div class="dialog" role="dialog" aria-modal="true"><h4 id="dlgT"></h4><div class="note" id="dlgB" style="font-size:13.5px"></div><div id="dlgX"></div><div class="acts" id="dlgA"></div></div></div>
+<div id="wizard" class="overlay hidden"><div class="dialog" style="text-align:center">
+  <div class="note" id="wzProg">1/5</div><div style="font-size:46px;margin:10px" id="wzIcon">🎙️</div><h4 id="wzTitle"></h4>
+  <div class="note" id="wzDesc" style="margin:10px 0 16px;line-height:1.7"></div>
+  <button class="btn full" id="wzAllow" style="padding:14px;font-size:15px">Allow</button>
+  <button class="btn ghost sm" id="wzSkip" style="margin-top:10px">Later</button></div></div>
+<script src="ja-core.js?v=7"></script>
 <script>
-/* ===== Jilan Assistant v1.4 ===== */
-const $=id=>document.getElementById(id);
-const APPV="1.4";
-// Gemini model: Google purana model retire kar de to SIRF ye line badlein
-const GEMINI_MODEL="gemini-3.8-flash";
-const hasBridge=()=>typeof window.Assistant!=="undefined"&&window.Assistant!==null;
-function nspeak(t){orbSpeak(t);hfMarkSpoke(t);try{if(hasBridge()){Assistant.speak(t);return true;}}catch(e){}
-  try{if("speechSynthesis" in window){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(t));return true;}}catch(e){}return false;}
-/* JARVIS orb states: idle | listen | speak */
-let orbSpkT=null;
-function orbState(s){const o=$("orb");if(!o)return;o.classList.remove("lis","spk");const h=$("orbHint");
-  if(s==="listen"){o.classList.add("lis");if(h)h.textContent=t("orbLis");}
-  else if(s==="speak"){o.classList.add("spk");if(h)h.textContent=t("orbSpk");}
-  else{if(h)h.textContent=t("orbTap");}}
-function orbSpeak(t){orbState("speak");try{clearTimeout(orbSpkT);}catch(e){}
-  orbSpkT=setTimeout(()=>{if(!listening)orbState("idle");},Math.min(9000,700+String(t||"").length*75));}
-function nnotify(t,b){try{if(hasBridge()){Assistant.notify(t,b);return true;}}catch(e){}
-  try{if("Notification" in window&&Notification.permission==="granted"){new Notification(t,{body:b});return true;}}catch(e){}return false;}
-
-/* ---------- i18n ---------- */
-const T={
-ru:{appSub:"Aap ka zaati AI assistant",stT:"Baqi tasks",stR:"Aaj reminders",stG:"Goals",briefH:"📋 Mera Din",briefB:"Mera din batao 🎙️",quickH:"⚡ Quick",qT:"+ Task",qV:"🎙️ Voice",qA:"🤖 AI Chat",
-taskH:"✅ Tasks",taskPh:"Naya task likhein...",add:"Add",fAll:"Sab",fPen:"Baqi",fDone:"Mukammal",remH:"⏰ Reminders",remPh:"Kis cheez ka reminder?",remNote:"📌 Note: reminder bajne ke liye app khuli honi chahiye (v1). Native notification bhi lagegi.",
-nmzH:"🕌 Namaz Reminders",nmzNote:"Apne sheher ke auqaat khud set karein (is version me auto-calculation nahi). Waqt par notification + tone bajegi. Phone restart ho to app ek baar khol lein.",save:"Save",clear:"Clear",
-goalH:"🎯 Goals",goalPh:"Goal ka naam...",vcH:"🎙️ Voice Commands",vcSub:'Mic dabayein aur bolein — jaise "WhatsApp kholo"',vcTap:"Mic dabayein...",vcLang:"Awaz ki zuban:",vcPerm:'🔐 Pehli baar mic ki permission mange ga — "Allow" dabayein. Aap ki awaz phone se bahar nahi jati.',
-gdH:"📖 Commands Guide",gdNote:"Ye assistant <b>neeche wale commands</b> samajhta hai — har cheez nahi. Misalon jaisa bolein:",
-keyNote:"Apni FREE key yahan paste karein. Key sirf aap ke phone me rehti hai, sirf Google ko jati hai.",keyPh:"API key paste karein...",aiPh:"Kuch poochein...",keyChg:"Key badlein",
-noteH:"📝 Notes",notePh:"Note likhein...",setH:"⚙️ Settings",cityL:"🌤️ Weather city:",cityPh:"Multan",homeL:"🏠 Ghar ka pata (maps ke liye):",homePh:"Basti Malook, Multan",
-orbTap:"Bolne ke liye tap karein 🎙️",orbLis:"🎙️ Sun raha hun... bolein",orbSpk:"🔊 Bol raha hun...",
-nav:[["s-home","🏠","Home"],["s-tasks","✅","Tasks"],["s-rems","⏰","Reminders"],["s-namaz","🕌","Namaz"],["s-goals","🎯","Goals"],["s-voice","🎙️","Voice"],["s-guide","📖","Guide"],["s-ai","🤖","AI"],["s-notes","📝","Notes"],["s-settings","⚙️","Settings"]]},
-en:{appSub:"Your personal AI assistant",stT:"Pending tasks",stR:"Today's reminders",stG:"Goals",briefH:"📋 My Day",briefB:"Tell me my day 🎙️",quickH:"⚡ Quick",qT:"+ Task",qV:"🎙️ Voice",qA:"🤖 AI Chat",
-taskH:"✅ Tasks",taskPh:"Type a new task...",add:"Add",fAll:"All",fPen:"Pending",fDone:"Done",remH:"⏰ Reminders",remPh:"Remind me about?",remNote:"📌 Note: the app must be open for reminders to fire (v1). A native notification is also shown.",
-nmzH:"🕌 Prayer Reminders",nmzNote:"Set your city's times manually (no auto-calculation in this version). Notification + tone at each time. After a phone restart, open the app once.",save:"Save",clear:"Clear",
-goalH:"🎯 Goals",goalPh:"Goal name...",vcH:"🎙️ Voice Commands",vcSub:'Tap mic and speak — e.g. "open WhatsApp"',vcTap:"Tap the mic...",vcLang:"Voice language:",vcPerm:'🔐 It will ask mic permission the first time — tap "Allow". Your voice never leaves your phone.',
-gdH:"📖 Commands Guide",gdNote:"This assistant understands the <b>commands below</b> — not everything. Speak like the examples:",
-keyNote:"Paste your FREE key here. The key stays only on your phone and goes only to Google.",keyPh:"Paste API key...",aiPh:"Ask anything...",keyChg:"Change key",
-noteH:"📝 Notes",notePh:"Write a note...",setH:"⚙️ Settings",cityL:"🌤️ Weather city:",cityPh:"Multan",homeL:"🏠 Home address (for maps):",homePh:"Basti Malook, Multan",
-orbTap:"Tap to speak 🎙️",orbLis:"🎙️ Listening... speak",orbSpk:"🔊 Speaking...",
-nav:[["s-home","🏠","Home"],["s-tasks","✅","Tasks"],["s-rems","⏰","Reminders"],["s-namaz","🕌","Prayer"],["s-goals","🎯","Goals"],["s-voice","🎙️","Voice"],["s-guide","📖","Guide"],["s-ai","🤖","AI"],["s-notes","📝","Notes"],["s-settings","⚙️","Settings"]]}};
-let LANG=localStorage.getItem("ja_lang")||"ru";
-const t=k=>T[LANG][k]||k;
-function applyLang(){
-  document.querySelectorAll("[data-t]").forEach(e=>{e.innerHTML=t(e.dataset.t);});
-  document.querySelectorAll("[data-ph]").forEach(e=>{e.placeholder=t(e.dataset.ph);});
-  $("langBtn").textContent=LANG==="ru"?"EN":"اردو";
-  const nv=$("nav");nv.innerHTML="";
-  T[LANG].nav.forEach(n=>{const b=document.createElement("button");b.dataset.s=n[0];b.innerHTML='<span class="e">'+n[1]+'</span>'+n[2];b.onclick=()=>go(n[0]);nv.appendChild(b);});
-  go("s-home");
-}
-$("langBtn").onclick=()=>{LANG=LANG==="ru"?"en":"ru";localStorage.setItem("ja_lang",LANG);applyLang();renderAll();};
-function go(s){document.querySelectorAll(".sec").forEach(x=>x.classList.remove("on"));$(s).classList.add("on");
-  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.s===s));
-  if(s==="s-home")renderDash();window.scrollTo(0,0);}
-document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
-
-/* ---------- storage ---------- */
-const J=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v;}catch(e){return d;}};
-const S=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
-const uid=()=>Date.now().toString(36)+Math.floor(Math.random()*999);
-let toastT=null;
-function toast(m,long){const e=$("toast");e.textContent=m;e.style.display="block";clearTimeout(toastT);toastT=setTimeout(()=>e.style.display="none",long?4500:2000);}
-function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-function fmtDT(ms){const d=new Date(ms);return d.toLocaleDateString()+(LANG==="ru"?" ":" ")+d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});}
-function todayStr(){return new Date().toDateString();}
-
-/* ---------- dashboard ---------- */
-function greeting(){const h=new Date().getHours();
-  if(LANG==="ru"){return h<12?"🌅 Subah bakhair!":h<17?"☀️ Assalam-o-Alaikum!":h<20?"🌇 Sham bakhair!":"🌙 Shab bakhair!";}
-  return h<12?"🌅 Good morning!":h<17?"☀️ Hello!":h<20?"🌇 Good evening!":"🌙 Good night!";}
-function renderDash(){
-  $("greet").textContent=greeting();
-  $("dateLine").textContent=new Date().toLocaleDateString(LANG==="ru"?"ur-PK":"en-US",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
-  const tasks=J("ja_tasks",[]).filter(x=>!x.done).length;
-  const rems=J("ja_rems",[]).filter(x=>!x.fired&&new Date(x.when).toDateString()===todayStr()).length;
-  const goals=J("ja_goals",[]).length;
-  $("stTasks").textContent=tasks;$("stRems").textContent=rems;$("stGoals").textContent=goals;
-}
-/* briefing */
-function buildBrief(){
-  const tasks=J("ja_tasks",[]).filter(x=>!x.done);
-  const rems=J("ja_rems",[]).filter(x=>!x.fired&&new Date(x.when).toDateString()===todayStr());
-  const goals=J("ja_goals",[]);
-  let L=[];
-  if(LANG==="ru"){
-    L.push("Assalam-o-Alaikum! Aaj ka khulasa:");
-    L.push(tasks.length?("Baqi tasks: "+tasks.length+" — "+tasks.slice(0,5).map(x=>x.t).join(", ")):"Koi baqi task nahi. Zabardast!");
-    L.push(rems.length?("Aaj ke reminders: "+rems.map(x=>x.t+" ("+new Date(x.when).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})+")").join(", ")):"Aaj koi reminder nahi.");
-    L.push(goals.length?("Goals: "+goals.map(g=>g.t+" "+g.pct+"%").join(", ")):"Koi goal set nahi.");
-  }else{
-    L.push("Hello! Here is your day:");
-    L.push(tasks.length?("Pending tasks: "+tasks.length+" — "+tasks.slice(0,5).map(x=>x.t).join(", ")):"No pending tasks. Great!");
-    L.push(rems.length?("Today's reminders: "+rems.map(x=>x.t+" ("+new Date(x.when).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})+")").join(", ")):"No reminders today.");
-    L.push(goals.length?("Goals: "+goals.map(g=>g.t+" "+g.pct+"%").join(", ")):"No goals set.");
-  }
-  return L;
-}
-$("briefBtn").onclick=()=>{const L=buildBrief();$("briefOut").innerHTML=L.map(esc).join("<br>");nspeak(L.join(" "));};
-
-/* ---------- tasks ---------- */
-let taskFilter="all";
-function addTask(txt){txt=(txt||"").trim();if(!txt)return false;
-  const a=J("ja_tasks",[]);a.unshift({id:uid(),t:txt,done:false,ts:Date.now()});S("ja_tasks",a);renderTasks();renderDash();return true;}
-$("taskAdd").onclick=()=>{if(addTask($("taskInp").value))$("taskInp").value="";};
-$("taskInp").addEventListener("keydown",e=>{if(e.key==="Enter")$("taskAdd").click();});
-document.querySelectorAll("#s-tasks .chip").forEach(c=>c.onclick=()=>{document.querySelectorAll("#s-tasks .chip").forEach(x=>x.classList.remove("on"));c.classList.add("on");taskFilter=c.dataset.f;renderTasks();});
-function renderTasks(){
-  const a=J("ja_tasks",[]);
-  const list=a.filter(x=>taskFilter==="all"||(taskFilter==="pen"?!x.done:x.done));
-  const el=$("taskList");el.innerHTML="";
-  if(!list.length){el.innerHTML='<div class="note" style="text-align:center;padding:20px">—</div>';return;}
-  list.forEach(x=>{const d=document.createElement("div");d.className="item"+(x.done?" done":"");
-    d.innerHTML='<input type="checkbox" class="chk" '+(x.done?"checked":"")+'><span class="t">'+esc(x.t)+'</span><button class="del">✕</button>';
-    d.querySelector(".chk").onchange=ev=>{const a2=J("ja_tasks",[]);const it=a2.find(z=>z.id===x.id);if(it)it.done=ev.target.checked;S("ja_tasks",a2);renderTasks();renderDash();};
-    d.querySelector(".del").onclick=()=>{if(confirm("✕")){S("ja_tasks",J("ja_tasks",[]).filter(z=>z.id!==x.id));renderTasks();renderDash();}};
-    el.appendChild(d);});
-}
-$("micTask").onclick=()=>{voiceMode="task";startVoice();};
-
-/* ---------- reminders ---------- */
-function addRem(txt,whenMs){txt=(txt||"").trim();if(!txt||!whenMs)return false;
-  const a=J("ja_rems",[]);a.push({id:uid(),t:txt,when:whenMs,fired:false});a.sort((x,y)=>x.when-y.when);S("ja_rems",a);renderRems();renderDash();return true;}
-$("remAdd").onclick=()=>{
-  const w=$("remWhen").value;if(!w||!$("remInp").value.trim()){toast("⚠️");return;}
-  const ms=new Date(w).getTime();if(ms<=Date.now()){toast(LANG==="ru"?"⏰ Waqt guzar chuka":"⏰ Time has passed");return;}
-  if(addRem($("remInp").value,ms)){$("remInp").value="";$("remWhen").value="";toast("✅");}};
-function renderRems(){
-  const a=J("ja_rems",[]);const el=$("remList");el.innerHTML="";
-  if(!a.length){el.innerHTML='<div class="note" style="text-align:center;padding:20px">—</div>';return;}
-  a.forEach(x=>{const d=document.createElement("div");d.className="item"+(x.fired?" done":"");
-    d.innerHTML='<span style="font-size:18px">'+(x.fired?"✅":"⏰")+'</span><span class="t">'+esc(x.t)+'<br><small style="color:var(--dim)">'+fmtDT(x.when)+'</small></span><button class="del">✕</button>';
-    d.querySelector(".del").onclick=()=>{S("ja_rems",J("ja_rems",[]).filter(z=>z.id!==x.id));renderRems();renderDash();};
-    el.appendChild(d);});
-}
-function fireRem(r){
-  const a=J("ja_rems",[]);const it=a.find(z=>z.id===r.id);if(!it||it.fired)return;it.fired=true;S("ja_rems",a);
-  renderRems();renderDash();
-  toast("⏰ "+r.t,true);
-  nnotify("⏰ "+(LANG==="ru"?"Reminder":"Reminder"),r.t);
-  try{if(navigator.vibrate)navigator.vibrate([400,200,400]);}catch(e){}
-  nspeak((LANG==="ru"?"Reminder: ":"Reminder: ")+r.t);
-}
-setInterval(()=>{const now=Date.now();J("ja_rems",[]).forEach(r=>{if(!r.fired&&r.when<=now)fireRem(r);});},15000);
-try{if("Notification" in window&&Notification.permission==="default"){/* ask on first reminder add */}}catch(e){}
-
-/* ---------- goals ---------- */
-function renderGoals(){
-  const a=J("ja_goals",[]);const el=$("goalList");el.innerHTML="";
-  if(!a.length){el.innerHTML='<div class="note" style="text-align:center;padding:20px">—</div>';return;}
-  a.forEach(g=>{const d=document.createElement("div");d.className="card";
-    let dl="";if(g.deadline){const days=Math.ceil((new Date(g.deadline)-Date.now())/864e5);dl='<div class="note">'+(LANG==="ru"?("⏳ "+days+" din baqi"):(days+" days left"))+'</div>';}
-    d.innerHTML='<div class="row"><b style="flex:1">'+esc(g.t)+'</b><button class="del">✕</button></div>'+dl+
-      '<div class="bar"><i style="width:'+g.pct+'%"></i></div>'+
-      '<div class="row" style="margin-top:8px;align-items:center"><input type="range" min="0" max="100" value="'+g.pct+'"><b style="min-width:44px;text-align:right">'+g.pct+'%</b></div>';
-    d.querySelector("input").oninput=ev=>{const a2=J("ja_goals",[]);const it=a2.find(z=>z.id===g.id);if(it){it.pct=+ev.target.value;S("ja_goals",a2);}d.querySelector("b:last-child, b");renderGoals();renderDash();};
-    d.querySelector(".del").onclick=()=>{if(confirm("✕")){S("ja_goals",J("ja_goals",[]).filter(z=>z.id!==g.id));renderGoals();renderDash();}};
-    el.appendChild(d);});
-}
-$("goalAdd").onclick=()=>{const v=$("goalInp").value.trim();if(!v)return;
-  const a=J("ja_goals",[]);a.unshift({id:uid(),t:v,deadline:$("goalDate").value||"",pct:0});S("ja_goals",a);
-  $("goalInp").value="";$("goalDate").value="";renderGoals();renderDash();};
-
-/* ---------- namaz ---------- */
-const NMZ=[["fajr","Fajr"],["dhuhr","Dhuhr"],["asr","Asr"],["maghrib","Maghrib"],["isha","Isha"]];
-function renderNamaz(){
-  const v=J("ja_namaz",{});const el=$("namazRows");el.innerHTML="";
-  NMZ.forEach(n=>{const d=document.createElement("div");d.className="nrow";
-    d.innerHTML="<label>🕌 "+n[1]+'</label><input type="time" id="nz_'+n[0]+'" value="'+(v[n[0]]||"")+'">';el.appendChild(d);});
-}
-$("nmzSave").onclick=()=>{
-  const v={};NMZ.forEach(n=>{v[n[0]]=$("nz_"+n[0]).value||"";});S("ja_namaz",v);
-  const arr=NMZ.filter(n=>v[n[0]]).map(n=>{const p=v[n[0]].split(":");return{name:n[1],min:(+p[0])*60+(+p[1])};});
-  try{if(hasBridge()){Assistant.saveNamaz(JSON.stringify(v));Assistant.scheduleNamaz(JSON.stringify(arr));}}catch(e){}
-  toast("✅ "+(LANG==="ru"?"Namaz times save ho gaye":"Prayer times saved"));nspeak(LANG==="ru"?"Namaz ke auqaat save ho gaye":"Prayer times saved");};
-$("nmzClear").onclick=()=>{localStorage.removeItem("ja_namaz");try{if(hasBridge()){Assistant.saveNamaz("{}");Assistant.cancelNamaz();}}catch(e){}renderNamaz();toast("🗑️");};
-// re-schedule on every launch (alarms don't survive reboot)
-function rescheduleNamaz(){const v=J("ja_namaz",{});const arr=NMZ.filter(n=>v[n[0]]).map(n=>{const p=v[n[0]].split(":");return{name:n[1],min:(+p[0])*60+(+p[1])};});
-  if(arr.length){try{if(hasBridge())Assistant.scheduleNamaz(JSON.stringify(arr));}catch(e){}}}
-
-function renderAll(){renderTasks();renderRems();renderGoals();renderNamaz();renderNotes();renderDash();}
-
-/* ---------- voice ---------- */
-let voiceMode="cmd"; // "cmd" | "task"
-let recog=null, listening=false, listenTimer=null;
-/* v1.3: command matching ke liye text normalize karein —
-   Urdu digits -> Latin, Arabic harakat/diacritics khatam, mukhtalif Urdu shaklein aik jaisi */
-function normCmdStr(x){
-  x=String(x||"");
-  x=x.replace(/[٠-٩۰-۹]/g,ch=>{const c=ch.charCodeAt(0);return String(c>=0x6F0?c-0x6F0:c-0x660);});
-  x=x.replace(/[ً-ٰٟـ]/g,"");
-  x=x.replace(/[أإآ]/g,"ا").replace(/ى/g,"ی").replace(/ئ/g,"ی").replace(/ؤ/g,"و").replace(/ة/g,"ہ").replace(/ك/g,"ک").replace(/ي/g,"ی");
-  return x;
-}
-/* v1.3: voice language selector (Voice screen) — "ur-PK" | "en-US", localStorage me mehfooz */
-let vLang=localStorage.getItem("ja_vlang")||"ur-PK";
-function updVLangBtns(){const u=$("vlangUr"),e=$("vlangEn");if(!u||!e)return;
-  u.className="btn sm"+(vLang==="ur-PK"?"":" ghost");
-  e.className="btn sm"+(vLang==="en-US"?"":" ghost");}
-function setVLang(l){vLang=l;localStorage.setItem("ja_vlang",l);updVLangBtns();
-  toast(l==="ur-PK"?"🗣️ Awaz ki zuban: اردو":"🗣️ Voice language: English");
-  // v1.4: hands-free chal raha ho to nayi zuban ke saath service restart
-  try{if(hfOn&&hfSupported()){Assistant.handsFreeStop();setTimeout(()=>{try{Assistant.handsFreeStart(l);}catch(e){}},400);}}catch(e){}}
-$("vlangUr").onclick=()=>setVLang("ur-PK");
-$("vlangEn").onclick=()=>setVLang("en-US");
-updVLangBtns();
-/* native bridge: naye APK me 1-arg startVoice(lang) hai; purane par no-arg par gir jayein */
-function startNativeVoice(){
-  try{Assistant.startVoice(vLang);return;}catch(e){}
-  try{Assistant.startVoice();}catch(e){}
-}
-function resetVoiceUI(){
-  listening=false;clearTimeout(listenTimer);listenTimer=null;
-  try{$("micBig").classList.remove("lis");}catch(e){}
-  orbState("idle");
-  $("micState").textContent=t("vcTap");
-}
-function voiceFail(msg){
-  resetVoiceUI();
-  $("voiceOut").innerHTML='<div class="note">⚠️ '+esc(msg)+'<br><span style="opacity:.7">💡 Tip: type karke bhi kaam chala sakte hain.</span></div>';
-  toast("⚠️ "+msg,true);
-}
-function armListenTimeout(ms){
-  clearTimeout(listenTimer);
-  listenTimer=setTimeout(()=>{
-    try{if(recog)recog.stop();}catch(e){}
-    voiceFail(LANG==="ru"?"Kuch sunai nahi diya — dobara bolein ya type karein":"Didn't hear anything — try again or type instead");
-  },ms);
-}
-function startVoice(){
-  if(hasBridge()){ // native speech
-    try{
-      $("micState").textContent=LANG==="ru"?"🎙️ Sun raha hun... bolein":"🎙️ Listening... speak";
-      $("micBig").classList.add("lis");orbState("listen");listening=true;
-      startNativeVoice();
-      armListenTimeout(15000); // native callback na aaye to khud reset
-      return;
-    }catch(e){resetVoiceUI();}
-  }
-  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR){$("voiceOut").innerHTML='<div class="note">⚠️ '+(LANG==="ru"?"Is browser me voice support nahi. Android app me mic kaam karega.":"Voice not supported in this browser. It works in the Android app.")+'</div>';return;}
-  if(listening){try{recog.stop();}catch(e){}resetVoiceUI();return;}
-  recog=new SR();recog.lang=vLang;recog.interimResults=true;recog.maxAlternatives=1;
-  recog.onresult=e=>{
-    let interim="",final="";
-    for(let i=e.resultIndex;i<e.results.length;i++){
-      const tr=e.results[i][0].transcript;
-      if(e.results[i].isFinal)final+=tr;else interim+=tr;
-    }
-    if(interim)$("micState").textContent="🗣️ "+interim; // live proof: sun raha hai!
-    if(final){clearTimeout(listenTimer);onVoiceResult(final);}
-  };
-  recog.onerror=e=>{
-    const R=LANG==="ru";
-    if(e.error==="not-allowed"||e.error==="service-not-allowed")
-      voiceFail(R?"🔐 Mic permission dein — Settings me Allow karein":"🔐 Allow mic permission in Settings");
-    else if(e.error==="no-speech")
-      voiceFail(R?"Awaz nahi aayi — thora zor se bolein":"No speech heard — speak a little louder");
-    else if(e.error==="audio-capture")
-      voiceFail(R?"Mic nahi mila — koi aur app mic use kar rahi hai?":"No microphone found — is another app using the mic?");
-    else if(e.error==="network"||e.error==="language-not-supported")
-      voiceFail(R?"Internet chahiye voice ke liye — net check karein":"Voice needs internet — check connection");
-    else voiceFail(R?"Awaz samajh nahi aayi, dobara bolein":"Could not understand, please try again");
-  };
-  recog.onend=()=>{ if(listening){ // bina result ke band hua
-      voiceFail(LANG==="ru"?"Ruk gaya — dobara try karein":"Stopped — try again"); } };
-  listening=true;$("micBig").classList.add("lis");orbState("listen");
-  $("micState").textContent=LANG==="ru"?"🎙️ Sun raha hun... bolein":"🎙️ Listening... speak";
-  $("voiceOut").innerHTML='<div class="note">🎙️ '+(LANG==="ru"?"Bolein...":"Speak now...")+'</div>';
-  armListenTimeout(12000);
-  try{recog.start();}catch(e){voiceFail(LANG==="ru"?"Mic start nahi hua":"Mic failed to start");}
-}
-$("micBig").onclick=startVoice;
-try{if($("orb"))$("orb").onclick=startVoice;}catch(e){}
-// called by native bridge
-/* v1.3 pipeline: jo suna wo HAMESHA screen par dikhe ("🎧 Heard:") —
-   pehle sirf "kuch nahi hua" lagta tha, ab user khud dekh sakta hai masla kahan hai. */
-let altsAt=0,altsBest="",singleAt=0,singleBest="";
-function heardHTML(txt){return '<div class="note">🎧 '+(LANG==="ru"?"Suna: ":"Heard: ")+'"'+esc(txt)+'"</div>';}
-function prependHeard(txt){try{$("voiceOut").insertAdjacentHTML("afterbegin",heardHTML(txt));}catch(e){}}
-function voiceRouteMode(txt){ // aichat / task modes — hamesha pehli (best) transcript
-  if(voiceMode==="aichat"){voiceMode="cmd";$("aiInp").value=txt;go("s-ai");aiSend(true);return true;}
-  if(voiceMode==="task"){if(addTask(txt)){toast("✅ "+txt);nspeak(LANG==="ru"?"Task add ho gaya":"Task added");}voiceMode="cmd";return true;}
-  return false;
-}
-function noMatchFallback(txt){
-  const R=LANG==="ru";
-  const ex=R?'"WhatsApp kholo" • "Ammi ko call karo" • "light jalao" • "subah 6 baje alarm lagao"'
-            :'"open WhatsApp" • "call Ahmed" • "turn on flashlight" • "set alarm 6 am"';
-  const hasKey=!!localStorage.getItem(LS_KEY);
-  let h=heardHTML(txt);
-  h+='<div class="note" style="margin-top:8px">❓ '+(R?"Ye command nahi mili. Aise bolein: ":"Command not recognized. Try saying: ")+ex+'</div>';
-  if(hasKey)h+='<div class="note" style="margin-top:8px">🤖 '+(R?"Command nahi mili — AI se pooch raha hun...":"No command matched — asking the AI instead...")+'</div>';
-  $("voiceOut").innerHTML=h;
-  nspeak(R?"Command nahi mili":"Command not recognized");
-  if(hasKey)setTimeout(()=>{try{$("aiInp").value=txt;go("s-ai");aiSend(true);}catch(e){}},1200);
-}
-function runVoiceAlts(alts){
-  alts=(alts||[]).map(a=>(a||"").trim()).filter(Boolean);
-  if(!alts.length)return;
-  if(Date.now()-singleAt<2500&&singleBest===alts[0])return; // onVoiceResult pehle hi isay chala chuka
-  altsAt=Date.now();altsBest=alts[0];
-  resetVoiceUI();
-  if(voiceRouteMode(alts[0])){prependHeard(alts[0]);hfArmFinish();return;}
-  window.__jaProbe=true;
-  let used=null;
-  for(const a of alts){if(parseCommand(a)){used=a;break;}}
-  window.__jaProbe=false;
-  if(used){prependHeard(used);hfArmFinish();return;}
-  noMatchFallback(alts[0]);
-  hfArmFinish();
-}
-// called by native bridge (v1.3 APK): tamam alternatives JSON array ki surat me
-function onVoiceAlts(json){
-  let alts=[];try{alts=JSON.parse(json||"[]");}catch(e){}
-  if(Array.isArray(alts)&&alts.length)runVoiceAlts(alts);
-}
-function onVoiceResult(txt){
-  txt=(txt||"").trim();if(!txt)return;
-  if(Date.now()-altsAt<2500&&altsBest===txt)return; // isi utterance ke alternatives chal chuke hain
-  singleAt=Date.now();singleBest=txt;
-  resetVoiceUI();
-  if(voiceRouteMode(txt)){prependHeard(txt);hfArmFinish();return;}
-  window.__jaProbe=true;
-  const ok=parseCommand(txt);
-  window.__jaProbe=false;
-  if(ok){prependHeard(txt);hfArmFinish();return;}
-  noMatchFallback(txt);
-  hfArmFinish();
-}
-function onVoiceError(c){
-  resetVoiceUI();
-  if(c==="unavailable"){
-    const R=LANG==="ru";
-    $("voiceOut").innerHTML='<div class="note">🎙️ '+(R?"Is phone me voice (speech) service mojood nahi — Google Speech Services install/enable karein, phir voice commands chalenge.":"The voice (speech) service is missing on this phone — install/enable Google Speech Services, then voice commands will work.")
-      +'<br><a class="btn sm" style="display:inline-block;margin-top:8px;text-decoration:none" href="https://play.google.com/store/apps/details?id=com.google.android.tts">▶ Google Speech Services — Play Store</a></div>';
-    toast("⚠️ "+(R?"Voice service nahi mila":"Voice service missing"),true);
-    nspeak(R?"Voice service nahi mila":"Voice service missing");
-    return;
-  }
-  voiceFail(LANG==="ru"?"Awaz samajh nahi aayi, dobara bolein":"Could not understand, please try again");
-}
-
-/* ---------- v1.4: Hands-Free Mode (wake word "Jilan", orb chhuye baghair) ----------
-   Asal sunna native foreground service karti hai (HandsFreeService); ye hissa
-   sirf UI state, callbacks aur "jawab khatam -> dobara suno" ka signal sambhalta hai.
-   Sach jo UI par bhi likha hai: ye OS-level hotword NAHI — mode ON ho aur app chal
-   rahi ho tab hi sunta hai; app band ho to nahi sunega. */
-let hfOn=false,hfStateStr="off";
-let hfCmdPending=false,hfRouteAt=0,hfSpokeUntil=0,hfFinishTimer=null,hfLastTyping=0;
-function hfSupported(){return hasBridge()&&typeof Assistant.handsFreeStart==="function";}
-function hfMarkSpoke(txt){try{hfSpokeUntil=Math.max(hfSpokeUntil,Date.now()+Math.min(12000,900+String(txt||"").length*80));}catch(e){}}
-function hfTtsNudge(){if(Date.now()<hfSpokeUntil)hfSpokeUntil=Date.now();hfArmFinish();}
-// called by native bridge (sirf hands-free service chalne par, "ja1" utterance khatam par)
-function onNspeakDone(){hfTtsNudge();}
-// called by native bridge: command utterance pipeline se pehle — ye utterance hands-free se aayi hai
-function onHandsFreeBegin(){hfCmdPending=true;hfRouteAt=Date.now();hfSpokeUntil=0;hfLastTyping=0;clearTimeout(hfFinishTimer);}
-function hfArmFinish(){if(!hfCmdPending)return;clearTimeout(hfFinishTimer);hfFinishTimer=setTimeout(hfFinishCheck,350);}
-function hfFinishCheck(){
-  if(!hfCmdPending)return;
-  const now=Date.now();
-  let typing=null;try{typing=document.querySelector("#chat .typing");}catch(e){}
-  if(typing){hfLastTyping=now;hfFinishTimer=setTimeout(hfFinishCheck,450);return;}
-  if(hfLastTyping&&now-hfLastTyping<700){hfFinishTimer=setTimeout(hfFinishCheck,300);return;} // AI jawab abhi aaya — speakReply ka spoke-mark lagne dein
-  if(now<hfSpokeUntil){hfFinishTimer=setTimeout(hfFinishCheck,Math.min(500,Math.max(60,hfSpokeUntil-now+50)));return;}
-  if(now-hfRouteAt<800){hfFinishTimer=setTimeout(hfFinishCheck,250);return;}
-  hfCmdPending=false;
-  try{if(hfSupported()&&typeof Assistant.handsFreeResume==="function")Assistant.handsFreeResume();}catch(e){}
-}
-// called by native bridge: wake word sunai diya
-function onHandsFreeWake(){
-  try{$("micBig").classList.add("lis");}catch(e){}
-  orbState("listen");
-  try{$("micState").textContent=LANG==="ru"?"🎙️ Jaag gaya — boliye!":"🎙️ Awake — speak!";}catch(e){}
-  nspeak(LANG==="ru"?"Ji, boliye?":"Yes, go ahead?");
-}
-// called by native bridge: service ki halat badli (notification se stop bhi yahin aata hai)
-function onHandsFreeState(s){
-  hfStateStr=s||"off";hfOn=!!(s&&s!=="off");
-  try{localStorage.setItem("ja_handsfree",hfOn?"1":"0");}catch(e){}
-  if(!hfOn){hfCmdPending=false;clearTimeout(hfFinishTimer);try{$("micBig").classList.remove("lis");}catch(e){}orbState("idle");}
-  updHfUI();
-}
-function updHfUI(){
-  const b=$("hfToggle"),st=$("hfStatus");if(!b||!st)return;
-  const R=LANG==="ru";
-  if(!hasBridge()){b.style.display="none";st.textContent=R?"Hands-Free sirf Android app me chalta hai":"Hands-Free works in the Android app only";return;}
-  if(!hfSupported()){b.style.display="none";
-    st.innerHTML="⚠️ "+(R?"Is feature ke liye app update (v1.4) lagayein":"Update the app (v1.4) to use this feature")
-      +'<br><a class="btn sm gold" style="display:inline-block;margin-top:6px;text-decoration:none" href="https://jilanapps.github.io/jilan-store/jilan-assistant/jilan-assistant.apk">⬇ Update</a>';return;}
-  b.style.display="";b.textContent=hfOn?"⏹️ Hands-Free BAND karein":"▶️ Hands-Free ON karein";
-  b.className="btn"+(hfOn?" gold":"");
-  st.textContent=!hfOn?(R?"Band hai":"Off")
-    :hfStateStr==="command"?(R?"Jaag gaya — boliye!":"Awake — speak your command!")
-    :(R?"Sun raha hun… 'Jilan' kahein":"Listening… say 'Jilan'");
-}
-function initHandsFree(){
-  updHfUI();
-  if(!hfSupported())return;
-  try{const st=Assistant.handsFreeState();if(st&&st!=="off"){onHandsFreeState(st);return;}}catch(e){}
-  // pichli baar ON chhoda tha to dobara khud shuru kar dein (app foreground me hai)
-  try{if(localStorage.getItem("ja_handsfree")==="1")Assistant.handsFreeStart(vLang);}catch(e){}
-}
-$("hfToggle").onclick=()=>{
-  if(!hasBridge()){toast("📱 Android app me kholein");return;}
-  if(!hfSupported()){updHfUI();toast("⬇ Pehle app update (v1.4) lagayein");return;}
-  try{
-    if(hfOn)Assistant.handsFreeStop();
-    else{Assistant.handsFreeStart(vLang);$("hfStatus").textContent=LANG==="ru"?"Shuru ho raha hai…":"Starting…";}
-  }catch(e){toast("⚠️");}
-};
-/* hands-free band karne ki boli hui commands — sirf mode active ho tab.
-   Anchored patterns taake "light band karo" jaisi asli commands na kha jayein.
-   (normCmdStr ؤ ko و bana deta hai — is liye جاو wali shaklein bhi rakhi hain.) */
-function isHfExitCmd(s){
-  const x=(s||"").replace(/\s+/g," ").trim();
-  if(/stop listening/.test(x))return true;
-  if(/^(jilan\s+|جیلان\s+)?(so jao|so ja|سو جاؤ|سو جاو|سو جا)$/.test(x))return true;
-  if(/^(band karo|band kar do|بند کرو|سننا بند کرو|سننا بند کر دو)$/.test(x))return true;
-  if(/^(chup karo|chup kar|چپ کرو|چپ کر)$/.test(x))return true;
-  return false;
-}
-function hfExitNow(){
-  hfCmdPending=false;clearTimeout(hfFinishTimer);
-  nspeak(LANG==="ru"?"Theek hai, main so jata hun":"OK, going to sleep"); // pehle bolna, phir band — warna awaz kat jayegi
-  hfOn=false;hfStateStr="off";
-  try{localStorage.setItem("ja_handsfree","0");}catch(e){}
-  updHfUI();
-  setTimeout(()=>{try{if(hfSupported())Assistant.handsFreeStop();}catch(e){}},2000);
-}
-
-/* ---------- app open map ---------- */
-const APPS={whatsapp:"com.whatsapp",youtube:"com.google.android.youtube",chrome:"com.android.chrome",gmail:"com.google.android.gm",maps:"com.google.android.apps.maps",playstore:"com.android.vending",facebook:"com.facebook.katana",instagram:"com.instagram.android",tiktok:"com.zhiliaoapp.musically",snapchat:"com.snapchat.android"};
-function openAppByKey(k){
-  k=(k||"").toLowerCase().replace(/\s+/g,"");
-  if(APPS[k]){try{if(hasBridge()){Assistant.openApp(APPS[k]);nspeak((LANG==="ru"?"Ji, ":"OK, ")+k+" "+(LANG==="ru"?"khol raha hun":"opening"));return true;}}catch(e){}}
-  const sys={camera:"camera",gallery:"gallery",settings:"settings",clock:"clock",calculator:"calculator",calendar:"calendar"};
-  if(sys[k]){try{if(hasBridge()){Assistant.openSystem(sys[k]);nspeak(LANG==="ru"?"Ji, khol raha hun":"OK, opening");return true;}}catch(e){}}
-  return false;
-}
-/* v1.3: Urdu-script app names -> canonical keys */
-const APPNAME={"واٹس ایپ":"whatsapp","واٹساپ":"whatsapp","واٹس اپ":"whatsapp","یوٹیوب":"youtube","کروم":"chrome","جی میل":"gmail","جیمیل":"gmail","میپس":"maps","میپ":"maps","پلے اسٹور":"playstore","پلے سٹور":"playstore","فیس بک":"facebook","فیسبک":"facebook","انسٹاگرام":"instagram","انسٹا گرام":"instagram","ٹک ٹاک":"tiktok","ٹکٹاک":"tiktok","سنیپ چیٹ":"snapchat","کیمرہ":"camera","کیمرا":"camera","گیلری":"gallery","سیٹنگز":"settings","سیٹنگ":"settings","گھڑی":"clock"};
-const APPWORDS="whatsapp|youtube|chrome|gmail|maps|play\\s?store|facebook|instagram|tiktok|snapchat|camera|gallery|settings|clock|واٹس\\s?ایپ|واٹساپ|یوٹیوب|کروم|جی\\s?میل|جیمیل|میپس|پلے\\s?اسٹور|پلے\\s?سٹور|فیس\\s?بک|فیسبک|انسٹاگرام|ٹک\\s?ٹاک|سنیپ\\s?چیٹ|کیمرہ|کیمرا|گیلری|سیٹنگز|گھڑی";
-function appKeyOf(x){
-  x=(x||"").toLowerCase().trim();
-  if(APPNAME[x])return APPNAME[x];
-  const c=x.replace(/\s+/g,"");
-  for(const k in APPNAME){if(k.replace(/\s+/g,"")===c)return APPNAME[k];}
-  return c;
-}
-
-/* ---------- time parser (Roman Urdu + English) ---------- */
-function parseTime(s){
-  s=" "+normCmdStr(s.toLowerCase())+" ";
-  // number words -> digits (Roman Urdu / Urdu script / English), token by token
-  const NUMW={ek:1,"do":2,teen:3,char:4,chaar:4,paanch:5,panch:5,chhe:6,saat:7,aath:8,nau:9,das:10,gyarah:11,barah:12,
-    one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,
-    "ایک":1,"دو":2,"تین":3,"چار":4,"پانچ":5,"چھ":6,"سات":7,"اٹھ":8,"نو":9,"دس":10,"گیارہ":11,"بارہ":12};
-  s=" "+s.trim().split(/\s+/).map(w=>NUMW[w]!=null?String(NUMW[w]):w).join(" ")+" ";
-  let h=null,m=0;
-  let mt=s.match(/(\d{1,2})[:.](\d{2})/);
-  if(mt){h=+mt[1];m=+mt[2];}
-  else{mt=s.match(/(\d{1,2})\s*(baje|bajay|am|pm|بجے)/);if(mt)h=+mt[1];
-    else{mt=s.match(/\bat\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/);if(mt){h=+mt[1];if(mt[2])m=+mt[2];if(mt[3]==="pm"&&h<12)h+=12;if(mt[3]==="am"&&h===12)h=0;}}}
-  if(h==null)return null;
-  const pm=/pm|sham|shaam|raat|evening|night|شام|رات/.test(s);
-  const am=/am|subah|subha|morning|صبح/.test(s);
-  if(pm&&h<12)h+=12;
-  if(!pm&&!am){if(h<8)h+=12;} // "7 baje" din me -> shaam 7
-  if(h===24)h=0;
-  return{h:h,m:m};
-}
-
-/* ---------- contacts ---------- */
-function getContacts(){try{if(hasBridge()){const j=Assistant.getContacts();return JSON.parse(j||"[]");}}catch(e){}return [];}
-function findContact(name){
-  name=name.toLowerCase().trim();const cs=getContacts();if(!cs.length)return null;
-  let best=null,bs=0;
-  cs.forEach(c=>{const n=(c.name||"").toLowerCase();
-    if(n===name)return best=c;
-    if(n.indexOf(name)>=0&&name.length>bs){bs=name.length;best=c;}
-    else if(name.indexOf(n)>=0&&n.length>2&&n.length>bs){bs=n.length;best=c;}});
-  return best;
-}
-
-/* ---------- command parser (offline) ---------- */
-function parseCommand(raw){
-  const s=normCmdStr(raw.toLowerCase().trim());
-  const out=m=>{$("voiceOut").innerHTML='<div class="note">🗣️ "'+esc(raw)+'"</div><div style="margin-top:8px">'+m+'</div>';};
-  // my day / briefing
-  if(/mera din|my day|aaj ka din|din batao|میرا دن|آج کا دن/.test(s)){const L=buildBrief();out(L.map(esc).join("<br>"));nspeak(L.join(" "));return;}
-  // time
-  if(/time kya hai|kitne baje|what.*time|time batao|وقت کیا ہے|کتنے بجے|وقت بتاو|وقت بتا/.test(s)){
-    const d=new Date();const msg=LANG==="ru"?("Is waqt "+d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})+" baje hain"):("It is "+d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}));
-    out(esc(msg));nspeak(msg);return;}
-  // task query (pehle — warna maps wala "dikhao" pattern isay pakar lega):
-  // "kal ke task batao" / "mere task dikhao" / "show my tasks" / "میرے ٹاسک دکھاو"
-  if(/(?:task|tasks|ٹاسک)\s*(?:batao|dikhao|بتاو|دکھاو)|(?:mere|apne)\s+(?:task|ٹاسک)|my\s+tasks?|show\s+(?:me\s+)?(?:my\s+)?tasks?/.test(s)){
-    const arr=J("ja_tasks",[]);
-    go("s-tasks");
-    if(!arr.length){const msg=LANG==="ru"?"Koi task nahi hai":"No tasks yet";out("✅ "+esc(msg));nspeak(msg);return;}
-    const titles=arr.slice(0,5).map(x=>x.t||"").filter(Boolean);
-    const msg=(LANG==="ru"?"Aap ke "+arr.length+" task hain":"You have "+arr.length+" tasks")+": "+titles.join(", ");
-    out("✅ "+esc(msg));nspeak(msg);return;}
-  // open app — English / Roman Urdu / Urdu script, teeno shaklein
-  let m=s.match(new RegExp("("+APPWORDS+")\\s*(?:کھولو|کھول دو|کھولیں|کھول|kholo|khol do|khol|open|chalao|chala do|start)"))
-       ||s.match(new RegExp("(?:open|کھولو|کھول)\\s+("+APPWORDS+")"));
-  if(m){const key=appKeyOf(m[1]);if(openAppByKey(key)){out("✅ "+esc(m[1]));}else{const msg=LANG==="ru"?"App nahi khul saki (Android app me kaam karega)":"Could not open (works in the Android app)";out(msg);nspeak(msg);}return;}
-  // call: "X ko call karo" / "call X" / "X کو کال کرو" / number seedha dial
-  m=s.match(/(.+?)\s+ko\s+call\s*(?:karo|kar do|lagao|laga do)/)||s.match(/(.+?)\s+کو\s+کال\s*(?:کرو|لگاو|لگاؤ)/)||s.match(/(.+?)\s+ko\s+phone\s*(?:karo|kar do)/)||s.match(/^call\s+(.+)/)||s.match(/call\s*karo\s+(.+)/)||s.match(/کال\s*(?:کرو|لگاو|لگاؤ)\s+(.+)/);
-  if(m){const nm=m[1].replace(/ko$/,"").replace(/کو$/,"").trim();
-    const num=nm.replace(/[\s\-()]/g,"");
-    if(/^\+?\d{6,15}$/.test(num)){out("📞 "+esc(num));nspeak((LANG==="ru"?"Ji, call kar raha hun: ":"OK, calling: ")+num);
-      try{if(hasBridge())Assistant.makeCall(num);}catch(e){}return;}
-    const c=findContact(nm);
-    if(!c){const msg=LANG==="ru"?("Contact nahi mila: "+nm):("Contact not found: "+nm);out(esc(msg));nspeak(msg);return;}
-    const msg=(LANG==="ru"?"Ji, ":"OK, ")+c.name+(LANG==="ru"?" ko call kar raha hun":" calling");
-    out("📞 "+esc(c.name));nspeak(msg);
-    try{if(hasBridge())Assistant.makeCall(c.phone);}catch(e){}return;}
-  // whatsapp message: "X ko whatsapp karo <msg>" / "X کو واٹس ایپ کرو <msg>"
-  m=s.match(/(.+?)\s+ko\s+whatsapp\s+(?:(?:karo|kar do|bhejo|bhej do)\s+)?(.+)/)||s.match(/(.+?)\s+کو\s+واٹس\s?ایپ\s+(?:کرو\s+)?(.+)/)||s.match(/whatsapp\s+(.+?)\s+(?:par\s+)?(.+)/);
-  if(m){const nm=m[1].trim(),msg=m[2].trim();const c=findContact(nm);
-    if(!c){const em=LANG==="ru"?("Contact nahi mila: "+nm):("Contact not found: "+nm);out(esc(em));nspeak(em);return;}
-    out("💬 "+esc(c.name)+": "+esc(msg));
-    nspeak((LANG==="ru"?"Ji, WhatsApp khol raha hun. Send aap khud dabayein.":"OK, opening WhatsApp. You tap send yourself."));
-    try{if(hasBridge())Assistant.whatsappChat(c.phone,msg);}catch(e){}return;}
-  // 1. youtube search: "YouTube par X search karo"
-  m=s.match(/youtube\s+(?:par\s+)?(.+?)\s+search\s*(?:karo|kar do)/)||s.match(/یوٹیوب\s+(?:پر\s+)?(.+?)\s+سرچ\s*کرو/)||s.match(/search\s+(.+?)\s+(?:par|on)\s+youtube/)||s.match(/search\s+(.+?)\s+on\s+youtube/);
-  if(m){const q=m[1].trim();const url="https://www.youtube.com/results?search_query="+encodeURIComponent(q);
-    const msg=(LANG==="ru"?"YouTube par search kar raha hun: ":"Searching YouTube for: ")+q;
-    out("▶️ "+esc(msg));nspeak(msg);
-    try{if(hasBridge())Assistant.openUrl(url);}catch(e){}return;}
-  // 2. sms: "X ko SMS karo <text>"
-  m=s.match(/(.+?)\s+ko\s+sms\s+(?:(?:karo|kar do|bhejo|bhej do)\s+)?(.+)/)||s.match(/(.+?)\s+کو\s+(?:sms|ایس ایم ایس)\s+(?:کرو\s+)?(.+)/)||s.match(/^sms\s+(.+?)\s+(.+)/);
-  if(m){const nm=m[1].trim(),msg=m[2].trim();const c=findContact(nm);
-    if(!c){const em=LANG==="ru"?("Contact nahi mila: "+nm):("Contact not found: "+nm);out(esc(em));nspeak(em);return;}
-    out("✉️ "+esc(c.name)+": "+esc(msg));
-    nspeak((LANG==="ru"?"Ji, SMS khol raha hun. Send aap khud dabayein.":"OK, opening SMS. You tap send yourself."));
-    try{if(hasBridge())Assistant.sendSms(c.phone,msg);}catch(e){}return;}
-  // 3. email: "email karo"
-  if(/email\s*(karo|bhejo|bhej)|mail\s*karo|ای\s?میل\s*(کرو|بھیجو)/.test(s)){
-    const msg=LANG==="ru"?"Ji, email khol raha hun":"OK, opening email";
-    out("📧 "+esc(msg));nspeak(msg);
-    try{if(hasBridge())Assistant.openUrl("mailto:");}catch(e){}return;}
-  // 4. maps search: "X kahan hai" / "map par X dikhao"
-  m=s.match(/(.+?)\s+kahan\s+hai/)||s.match(/(?:map\s*(?:par|pe)\s+)?(.+?)\s+(?:dikhao|dikhayen|show\s*(?:me|on\s*map)?)/);
-  if(m){let q=m[1].trim().replace(/^(map|par|pe)\s+/,"").trim();if(!q)q=m[1].trim();
-    const msg=(LANG==="ru"?"Map par dikha raha hun: ":"Showing on map: ")+q;
-    out("🗺️ "+esc(msg));nspeak(msg);
-    try{if(hasBridge())Assistant.openUrl("geo:0,0?q="+encodeURIComponent(q));}catch(e){}return;}
-  // 5. play store search: "Play Store par X search karo"
-  m=s.match(/play\s*store\s+(?:par\s+|pe\s+)?(.+?)\s+search\s*(?:karo|kar do)/)||s.match(/search\s+(.+?)\s+(?:par|pe|on)\s+play\s*store/);
-  if(m){const q=m[1].trim();const url="market://search?q="+encodeURIComponent(q);
-    const msg=(LANG==="ru"?"Play Store par search kar raha hun: ":"Searching Play Store for: ")+q;
-    out("🏪 "+esc(msg));nspeak(msg);
-    try{if(hasBridge())Assistant.openUrl(url);}catch(e){}return;}
-  // 6. google search: "X Google karo"
-  m=s.match(/(.+?)\s+(?:google|گوگل)\s*(?:karo|کرو)/)||s.match(/^google\s+(.+)/);
-  if(m){const q=m[1].trim();const url="https://www.google.com/search?q="+encodeURIComponent(q);
-    const msg=(LANG==="ru"?"Google par search kar raha hun: ":"Searching Google for: ")+q;
-    out("🔍 "+esc(msg));nspeak(msg);
-    try{if(hasBridge())Assistant.openUrl(url);}catch(e){}return;}
-  // alarm — "alarm lagao" / "set an alarm for 7 am" / "wake me at 6" / "الارم لگاو" / "مجھے جگاو"
-  if(/alarm\s*(lagao|laga do|lagana|set)|set\s+(?:an\s+)?alarm|الارم\s*(?:لگاو|لگا دو)|wake\s+me|مجھے\s+جگاو/.test(s)){const tm=parseTime(s);
-    if(tm&&/wake|جگاو/.test(s)&&!/pm|sham|shaam|raat|شام|رات|evening|night/.test(s)&&tm.h>=12)tm.h-=12; // "wake me at 6" = subah ke 6
-    if(!tm){const msg=LANG==="ru"?'Waqt samajh nahi aaya. Jaise bolein: "Subah 6 baje alarm lagao"':'Did not get the time. Say e.g. "Set alarm 6 am"';out(esc(msg));nspeak(msg);return;}
-    try{if(hasBridge())Assistant.setAlarm(tm.h,tm.m,"Jilan Assistant");}catch(e){}
-    const msg=(LANG==="ru"?"Alarm lag gaya: ":"Alarm set: ")+tm.h+":"+String(tm.m).padStart(2,"0");
-    out("⏰ "+esc(msg));nspeak(msg);return;}
-  // reminder add: "reminder lagao <text> <time>" / "yaad dilao"
-  m=s.match(/(?:reminder\s*lagao|reminder\s*laga do|yaad\s*dilao|یاد\s*دلاو|یاد\s*دلاؤ)\s+(.+)/);
-  if(m){const rest=m[1];const tm=parseTime(rest);
-    let txt=rest,when=null;
-    if(tm){const d=new Date();d.setHours(tm.h,tm.m,0,0);if(d.getTime()<Date.now())d.setDate(d.getDate()+1);when=d.getTime();
-      txt=rest.replace(/(\d{1,2})[:.]?(\d{2})?\s*(baje|bajay|am|pm)?/,"").replace(/subah|subha|sham|shaam|raat|ko|par|mein|me/g,"").trim();}
-    if(!when){const d=new Date(Date.now()+360e4);when=d.getTime();} // default 1 ghanta baad
-    if(!txt)txt=LANG==="ru"?"Reminder":"Reminder";
-    addRem(txt,when);const msg=(LANG==="ru"?"Reminder lag gaya: ":"Reminder set: ")+txt;out("⏰ "+esc(msg));nspeak(msg);return;}
-  // task add — "task add karo/lagao X" / "add a task for tomorrow X" / "kal ka task X" / "ٹاسک بناو X" / "کل کا ٹاسک X"
-  m=s.match(/(?:task\s*add\s*karo|task\s*banao|task\s*lagao|task\s*laga do)\s+(.+)/)
-    ||s.match(/add\s+(?:a\s+)?task\s+(?:for\s+tomorrow\s+)?(.+)/)
-    ||s.match(/kal\s+ka\s+task\s+(.+)/)
-    ||s.match(/(?:ٹاسک\s*(?:بناو|ایڈ کرو|لگاو)|کل\s+کا\s+ٹاسک)\s+(.+)/);
-  if(m){addTask(m[1]);const msg=(LANG==="ru"?"Task add ho gaya: ":"Task added: ")+m[1];out("✅ "+esc(msg));nspeak(msg);return;}
-  // namaz guide
-  if(/namaz|نماز/.test(s)){go("s-namaz");const msg=LANG==="ru"?"Namaz ke auqaat Namaz tab me set karein":"Set prayer times in the Prayer tab";out(esc(msg));nspeak(msg);return;}
-  // fallback — probe mode (alternatives try ho rahe hain) me khamosh false dein;
-  // wrapper isay "no match" samajhta hai. Aakhri fallback onVoiceResult/noMatchFallback sambhalta hai.
-  if(window.__jaProbe)return false;
-  const fb=LANG==="ru"?"Samajh nahi aaya. Guide tab me tamam commands dekhein.":"Did not understand. See all commands in the Guide tab.";
-  out("❓ "+esc(fb));nspeak(fb);
-  return false;
-}
-
-/* ---------- commands guide ---------- */
-const GUIDE=[
-["📱 App kholo","<i>\"WhatsApp kholo\"</i> / <i>\"YouTube kholo\"</i> / <i>\"open Chrome\"</i>","WhatsApp, YouTube, Chrome, Gmail, Maps, Play Store, Facebook, Instagram, TikTok, Camera, Gallery, Settings, Clock"],
-["📞 Call karo","<i>\"Ammi ko call karo\"</i> / <i>\"call Ahmed\"</i>","Naam aap ke contacts se milaya jata hai. CALL ki permission lagegi."],
-["📴 Call band karo","<i>\"call band karo\"</i> / <i>\"disconnect\"</i>","Pehle Settings me <b>Call End Service ON</b> karein (Accessibility)."],
-["💬 WhatsApp message","<i>\"Ammi ko WhatsApp karo ghar aa raha hun\"</i>","Chat khul jayegi, text likha hoga — <b>Send aap khud dabayein</b>, auto-send kabhi nahi."],
-["⏰ Alarm","<i>\"Subah 6 baje alarm lagao\"</i> / <i>\"set alarm 7:30 pm\"</i>","Waqt: \"5 baje\", \"6:30\", \"subah 7\", \"sham 8 baje\""],
-["🔔 Reminder","<i>\"Reminder lagao dawai leni hai 9 baje\"</i> / <i>\"yaad dilao meeting 3 baje\"</i>","Waqt na bolein to 1 ghante baad. App khuli ho to bajega."],
-["✅ Task","<i>\"Task add karo doodh lena hai\"</i>","Seedha tasks list me add ho jayega."],
-["🕐 Time","<i>\"Time kya hai\"</i> / <i>\"what time is it\"</i>","Bol kar waqt batayega."],
-["📋 Mera din","<i>\"Mera din batao\"</i> / <i>\"my day\"</i>","Tasks + reminders + goals ka khulasa sunayega."],
-["🕌 Namaz","Namaz tab me 5 waqt set karein","Is version me auqaat manual hain (auto-calculation nahi)."],
-["🔦 Light","<i>\"light jalao\"</i> / <i>\"light band karo\"</i> / <i>\"flashlight on\"</i>","Torch on/off. Camera permission lagegi."],
-["🧮 Calculator","<i>\"12x8 kitna hota hai\"</i> / <i>\"calculate 100+50\"</i>","Jama, tafreeq, zarb, taqseem, % — offline hisab."],
-["📜 Hadith","<i>\"aaj ki hadith sunao\"</i> / <i>\"hadith\"</i>","Roz ek mustanad hadith (Bukhari/Muslim) hawale ke saath — parh kar sunayega."],
-["🕌 Aaj ki Ayat","<i>\"aaj ki ayat sunao\"</i> / <i>\"quran verse\"</i>","Roz ek nayi ayat — Arabic + Urdu tarjuma, hawale ke saath. Offline."],
-["🔋 Battery","<i>\"battery kitni hai?\"</i> / <i>\"battery\"</i>","Charge % + charging status bol kar batayega."],
-["💱 Currency","<i>\"100 dollar kitne rupees?\"</i> / <i>\"50 euro kitne pkr\"</i>","USD/EUR/GBP/AED/SAR ↔ PKR. Internet chahiye."],
-["🌤️ Mausam","<i>\"mausam kaisa hai\"</i> / <i>\"weather\"</i>","Sheher Settings me set karein (default Multan). Internet chahiye."],
-["📸 Photo","<i>\"photo lo\"</i> / <i>\"selfie lo\"</i>","Camera khul jayega, photo gallery me save hogi."],
-["📝 Note","<i>\"note likho doodh lena hai\"</i>","Notes tab me save ho jayega."],
-["⏱️ Timer","<i>\"timer lagao 5 minute\"</i> / <i>\"timer band karo\"</i>","Waqt khatam par alarm + notification bajega."],
-["🗺️ Rasta","<i>\"ghar ka rasta dikhao\"</i> / <i>\"navigate to Lahore\"</i>","Ghar ka pata Settings me set karein. Google Maps khul jayega."],
-["🔊 Volume","<i>\"volume kam karo\"</i> / <i>\"volume zyada karo\"</i> / <i>\"silent karo\"</i>","Media volume control."],
-["🤖 AI se poochein","AI tab me sawal likhein","Apni FREE Gemini key se — key sirf aap ke phone me."],
-["▶️ YouTube search","<i>\"YouTube par naat search karo\"</i> / <i>\"search funny videos on YouTube\"</i>","YouTube app me search results khul jayein ge."],
-["✉️ SMS","<i>\"Ammi ko SMS karo ghar aa raha hun\"</i>","SMS composer khul jayega, text likha hoga — <b>Send aap khud dabayein</b>, auto-send kabhi nahi."],
-["📧 Email","<i>\"email karo\"</i>","Email app ka compose khul jayega."],
-["🗺️ Map search","<i>\"hospital kahan hai\"</i> / <i>\"map par restaurant dikhao\"</i>","Google Maps me jagah search ho jayegi."],
-["🏪 Play Store search","<i>\"Play Store par WhatsApp search karo\"</i>","Play Store me app search khul jayegi."],
-["🔍 Google search","<i>\"naat Google karo\"</i> / <i>\"google weather\"</i>","Browser me Google search results khul jayein ge."]];
-function renderGuide(){const el=$("guideList");el.innerHTML="";GUIDE.forEach(g=>{const d=document.createElement("div");d.className="cmd";d.innerHTML="<b>"+esc(g[0])+"</b><div class='ex'>"+g[1]+"<br>"+esc(g[2])+"</div>";el.appendChild(d);});}
-
-/* ---------- AI chat (Gemini, user's own key) ---------- */
-const LS_KEY="ja_gkey",LS_CHAT="ja_chat";
-let speakerOn=localStorage.getItem("ja_spk")!=="0";
-let autoListen=localStorage.getItem("ja_auto")==="1";
-function updToggles(){const a=$("spkBtn"),b=$("autoBtn");if(!a)return;
-  a.textContent=speakerOn?"🔊 Voice: ON":"🔇 Voice: OFF";
-  b.textContent=autoListen?"🔁 Auto-listen: ON":"🔁 Auto-listen: OFF";}
-function stopSpeak(){try{if(hasBridge())Assistant.stopSpeak();}catch(e){}try{if("speechSynthesis" in window)speechSynthesis.cancel();}catch(e){}}
-function speakReply(txt){if(!speakerOn||!txt)return;orbSpeak(txt);hfMarkSpoke(txt);
-  if(hasBridge()){try{Assistant.speakChat(txt);return;}catch(e){}}
-  try{if("speechSynthesis" in window){const u=new SpeechSynthesisUtterance(txt);u.lang="ur-PK";u.onend=()=>onTtsDone();speechSynthesis.cancel();speechSynthesis.speak(u);}}catch(e){}}
-function onTtsDone(){try{hfTtsNudge();}catch(e){}if(autoListen){voiceMode="aichat";setTimeout(()=>{try{startVoice();}catch(e){}},500);}}
-$("spkBtn").onclick=()=>{speakerOn=!speakerOn;localStorage.setItem("ja_spk",speakerOn?"1":"0");updToggles();if(!speakerOn)stopSpeak();};
-$("autoBtn").onclick=()=>{autoListen=!autoListen;localStorage.setItem("ja_auto",autoListen?"1":"0");updToggles();toast(autoListen?"🔁 Auto-listen ON":"🔁 Auto-listen OFF");};
-$("aiMic").onclick=()=>{stopSpeak();voiceMode="aichat";startVoice();go("s-ai");};
-const SYS="You are Jilan Assistant, a helpful personal assistant. The user speaks Roman Urdu or English. Reply in the same language/mix the user uses. Keep answers short and useful. You help with tasks, reminders, goals and general questions.";
-function getChat(){return J(LS_CHAT,[]);}
-function saveChat(c){S(LS_CHAT,c.slice(-30));}
-function renderChat(){
-  const c=$("chat");c.innerHTML="";getChat().forEach(m=>{const d=document.createElement("div");d.className="msg "+(m.r==="u"?"u":"a");d.textContent=m.t;c.appendChild(d);});
-  c.scrollTop=c.scrollHeight;}
-function aiErr(m){const d=document.createElement("div");d.className="msg a err";d.textContent=m;$("chat").appendChild(d);$("chat").scrollTop=$("chat").scrollHeight;}
-async function aiSend(fromVoice){
-  const inp=$("aiInp"),txt=inp.value.trim();if(!txt)return;
-  const key=localStorage.getItem(LS_KEY);
-  if(!key){toast(LANG==="ru"?"🔑 Pehle API key lagayein":"🔑 Add your API key first");$("aiSetup").classList.remove("hidden");return;}
-  const ch=getChat();ch.push({r:"u",t:txt});saveChat(ch);inp.value="";renderChat();
-  const tp=document.createElement("div");tp.className="typing";tp.innerHTML="<span>.</span><span>.</span><span>.</span>";$("chat").appendChild(tp);$("chat").scrollTop=$("chat").scrollHeight;
-  try{
-    const hist=ch.slice(-12).map(m=>({role:m.r==="u"?"user":"model",parts:[{text:m.t}]}));
-    const res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+GEMINI_MODEL+":generateContent?key="+encodeURIComponent(key),{
-      method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({system_instruction:{parts:[{text:SYS}]},contents:hist})});
-    tp.remove();let det="";
-    if(!res.ok){try{const ej=await res.json();if(ej&&ej.error&&ej.error.message)det=" ["+res.status+"] "+ej.error.message;}catch(_){det=" ["+res.status+"]";}}
-    if(res.status===400){aiErr("⚠️ Key ghalat lagti hai."+det);setTimeout(()=>$("aiSetup").classList.remove("hidden"),1200);return;}
-    if(res.status===429){aiErr("⏳ Limit khatam, thori der baad try karein."+det);return;}
-    if(!res.ok){aiErr("⚠️ Kuch garbar hui. Dobara try karein."+det);return;}
-    const j=await res.json();
-    const ans=j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts?j.candidates[0].content.parts.map(p=>p.text||"").join(""):"";
-    const ch2=getChat();ch2.push({r:"a",t:ans||"…"});saveChat(ch2);renderChat();
-    if(fromVoice)speakReply(ans||"");
-  }catch(e){tp.remove();aiErr(LANG==="ru"?"🌐 Internet check karein":"🌐 Check your internet");}
-}
-$("aiSend").onclick=()=>aiSend(false);
-$("aiInp").addEventListener("keydown",e=>{if(e.key==="Enter")aiSend(false);});
-$("aiClear").onclick=()=>{if(confirm("✕")){localStorage.removeItem(LS_CHAT);renderChat();}};
-$("keySave").onclick=()=>{const k=$("keyInp").value.trim();if(k.length<10){toast("⚠️");return;}localStorage.setItem(LS_KEY,k);$("aiSetup").classList.add("hidden");toast("✅");};
-$("keyChg").onclick=()=>{localStorage.removeItem(LS_KEY);$("aiSetup").classList.remove("hidden");};
-
-/* ---------- updater (direct APK; Play build me no-op) ---------- */
-async function checkUpdate(){
-  try{const r=await fetch("jilan-assistant-version.json?t="+Date.now());if(!r.ok)return;
-    const v=await r.json();
-    if(v.version&&v.version!==APPV){const c=$("updateCard");c.classList.remove("hidden");
-      c.innerHTML='<div class="card"><div style="font-weight:700">🎉 '+(LANG==="ru"?"Naya version aaya!":"New version available!")+'</div><div class="note">v'+esc(v.version)+'</div><a class="btn gold" style="display:inline-block;margin-top:8px;text-decoration:none" href="https://jilanapps.github.io/jilan-store/jilan-assistant/jilan-assistant.apk">⬇ '+(LANG==="ru"?"Update karein":"Update")+'</a></div>';}
-  }catch(e){}
-}
-
-/* ---------- notes ---------- */
-function addNote(txt){txt=(txt||"").trim();if(!txt)return false;
-  const a=J("ja_notes",[]);a.unshift({id:uid(),t:txt,ts:Date.now()});S("ja_notes",a);renderNotes();return true;}
-function renderNotes(){
-  const a=J("ja_notes",[]);const el=$("noteList");if(!el)return;el.innerHTML="";
-  if(!a.length){el.innerHTML='<div class="note" style="text-align:center;padding:20px">—</div>';return;}
-  a.forEach(x=>{const d=document.createElement("div");d.className="item";
-    d.innerHTML='<span style="font-size:18px">📝</span><span class="t">'+esc(x.t)+'<br><small style="color:var(--dim)">'+fmtDT(x.ts)+'</small></span><button class="del">✕</button>';
-    d.querySelector(".del").onclick=()=>{if(confirm("✕")){S("ja_notes",J("ja_notes",[]).filter(z=>z.id!==x.id));renderNotes();}};
-    el.appendChild(d);});
-}
-$("noteAdd").onclick=()=>{if(addNote($("noteInp").value))$("noteInp").value="";};
-$("noteInp").addEventListener("keydown",e=>{if(e.key==="Enter")$("noteAdd").click();});
-
-/* ---------- settings ---------- */
-function loadSettings(){$("cityInp").value=localStorage.getItem("ja_city")||"";$("homeInp").value=localStorage.getItem("ja_home")||"";}
-$("setSave").onclick=()=>{localStorage.setItem("ja_city",$("cityInp").value.trim());localStorage.setItem("ja_home",$("homeInp").value.trim());toast("✅");};
-
-/* ---------- hadith (offline, mustanad) ---------- */
+/* offline data (verified references) */
 const HADITH=[
 ["Aamaal ka daromadar niyyaton par hai.","Sahih Bukhari 1"],
 ["Tum me se koi momin nahi ho sakta jab tak apne bhai ke liye wohi pasand na kare jo apne liye pasand karta hai.","Sahih Bukhari 13"],
@@ -967,15 +497,6 @@ const HADITH=[
 ["Woh shakhs jannat me nahi jayega jis ke sharr se us ka parosi mehfooz na ho.","Sahih Muslim 46"],
 ["Deen asaan hai.","Sahih Bukhari 39"],
 ["Jis ne jhoot bolna aur us par amal na chhoda, Allah ko us ke khana-peena chhorne ki koi hajat nahi.","Sahih Bukhari 1903"]];
-function dailyHadith(){const now=new Date();const doy=Math.floor((now-new Date(now.getFullYear(),0,0))/864e5);return HADITH[doy%HADITH.length];}
-function tellHadith(){
-  const h=dailyHadith();
-  const html='<div class="card" style="margin-top:8px"><b>📜 Aaj ki Hadith</b><div style="margin:8px 0;line-height:1.8">"'+esc(h[0])+'"</div><div class="note">— '+esc(h[1])+'</div></div>';
-  $("voiceOut").innerHTML='<div class="note">🗣️</div>'+html;
-  nspeak("Aaj ki hadith: "+h[0]);
-}
-
-/* ---------- daily quran (offline, mashhoor ayaat) ---------- */
 const QURAN=[
  {a:"إِنَّ مَعَ الْعُسْرِ يُسْرًا",u:"Beshak mushkil ke saath aasani hai.",r:"Surah Ash-Sharh 94:6"},
  {a:"أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ",u:"Khabardar! Allah ke zikr se hi dilon ko itminan milta hai.",r:"Surah Ar-Ra'd 13:28"},
@@ -991,250 +512,7 @@ const QURAN=[
  {a:"وَقَالَ رَبُّكُمُ ادْعُونِي أَسْتَجِبْ لَكُمْ",u:"Aur tumhare Rab ne farmaya: Mujh se dua mango, Main tumhari dua qubool karunga.",r:"Surah Ghafir 40:60"},
  {a:"فَبِأَيِّ آلَاءِ رَبِّكُمَا تُكَذِّبَانِ",u:"To tum apne Rab ki kaun-kaun si nematon ko jhutlaoge?",r:"Surah Ar-Rahman 55:13"},
  {a:"الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ",u:"Sab taareefein Allah ke liye hain jo tamam jahanon ka Rab hai.",r:"Surah Al-Fatihah 1:2"}];
-function dailyQuran(){const now=new Date();const doy=Math.floor((now-new Date(now.getFullYear(),0,0))/864e5);return QURAN[doy%QURAN.length];}
-function tellQuran(){
-  const v=dailyQuran();
-  const html='<div class="card" style="margin-top:8px"><b>🕌 Aaj ki Ayat</b><div dir="rtl" style="margin:8px 0;line-height:2.1;font-size:1.25em;text-align:right">'+esc(v.a)+'</div><div style="margin:6px 0;line-height:1.8">"'+esc(v.u)+'"</div><div class="note">📖 '+esc(v.r)+'</div></div>';
-  $("voiceOut").innerHTML='<div class="note">🗣️</div>'+html;
-  nspeak((LANG==="ru"?"Aaj ki ayat: ":"Today's verse: ")+v.u);
-}
 
-/* ---------- calculator (safe, no eval) ---------- */
-function calcSafe(raw){
-  let e=" "+raw.toLowerCase()+" ";
-  e=e.replace(/calculate|hisab|kitna hota hai|kitna|brabar|equals?/g," ");
-  e=e.replace(/×/g,"*").replace(/÷/g,"/").replace(/x/g,"*");
-  e=e.replace(/jama|plus/g,"+").replace(/tafreeq|minus|manfi/g,"-").replace(/zarb|guna|multiply/g,"*").replace(/taqseem|divide|taqsim/g,"/");
-  e=e.replace(/percent|fisad|%/g,"/100");
-  e=e.replace(/[^0-9+\-*/().\s]/g,"").trim();
-  if(!e||!/^[0-9+\-*/().\s]+$/.test(e)||!/[0-9]/.test(e))return null;
-  if(/\/\s*0(?![0-9.])/.test(e.replace(/\/100/g,"")))return "infinite";
-  try{
-    // shunting-yard
-    const toks=e.match(/\d+\.?\d*|[+\-*/()]/g);if(!toks)return null;
-    const out=[],ops=[];const prec={"+":1,"-":1,"*":2,"/":2};
-    const apply=()=>{const op=ops.pop(),b=out.pop(),a=out.pop();
-      if(a==null||b==null)throw 0;
-      out.push(op==="+"?a+b:op==="-"?a-b:op==="*"?a*b:a/b);};
-    let prev=null;
-    for(const tk of toks){
-      if(/^\d/.test(tk)){out.push(parseFloat(tk));}
-      else if(tk==="(")ops.push(tk);
-      else if(tk===")"){while(ops.length&&ops[ops.length-1]!=="(")apply();ops.pop();}
-      else{if((tk==="-"||tk==="+")&&(prev==null||prev==="("||"+-*/".includes(prev))){out.push(0);}
-        while(ops.length&&ops[ops.length-1]!=="("&&prec[ops[ops.length-1]]>=prec[tk])apply();ops.push(tk);}
-      prev=tk;
-    }
-    while(ops.length)apply();
-    if(out.length!==1||!isFinite(out[0]))return null;
-    const r=Math.round(out[0]*1e10)/1e10;
-    return String(r);
-  }catch(_){return null;}
-}
-
-/* ---------- weather (Open-Meteo, no key) ---------- */
-const WCODE={0:"saaf aasman",1:"halke badal",2:"badal",3:"ghane badal",45:"dhund",48:"dhund",51:"halki boonda-bandi",53:"boonda-bandi",61:"halki barish",63:"barish",65:"tez barish",71:"halki barf",73:"barf",80:"barish ke chheente",95:"garaj-chamak",96:"aandhi"};
-async function tellWeather(){
-  const city=localStorage.getItem("ja_city")||"Multan";
-  const box='<div class="note">🗣️</div><div class="card" style="margin-top:8px" id="wxCard"><b>🌤️ '+esc(city)+'</b><div class="note">Loading...</div></div>';
-  $("voiceOut").innerHTML=box;
-  try{
-    const g=await fetch("https://geocoding-api.open-meteo.com/v1/search?name="+encodeURIComponent(city)+"&count=1");
-    const gj=await g.json();
-    if(!gj.results||!gj.results.length)throw 0;
-    const w=await fetch("https://api.open-meteo.com/v1/forecast?latitude="+gj.results[0].latitude+"&longitude="+gj.results[0].longitude+"&current=temperature_2m,weather_code&timezone=auto");
-    const wj=await w.json();const cur=wj.current;
-    const desc=WCODE[cur.weather_code]||"mausam";
-    const msg=(LANG==="ru"?("Is waqt "+city+" me "+Math.round(cur.temperature_2m)+" degree, "+desc+" hai."):("Currently "+Math.round(cur.temperature_2m)+"° in "+city+", "+desc+"."));
-    $("wxCard").innerHTML="<b>🌤️ "+esc(city)+'</b><div style="font-size:26px;font-weight:800;margin:6px 0">'+Math.round(cur.temperature_2m)+"°C</div><div class='note'>"+esc(desc)+"</div>";
-    nspeak(msg);
-  }catch(e){
-    $("wxCard").innerHTML="<b>🌤️ "+esc(city)+'</b><div class="note">⚠️ '+(LANG==="ru"?"Internet nahi — mausam nahi maloom ho saka":"No internet — could not fetch weather")+"</div>";
-    nspeak(LANG==="ru"?"Internet nahi hai":"No internet");
-  }
-}
-
-/* ---------- currency converter (er-api, no key) ---------- */
-const CURS={dollar:"USD",usd:"USD",euro:"EUR",eur:"EUR",pound:"GBP",gbp:"GBP",dirham:"AED",aed:"AED",riyal:"SAR",reyal:"SAR",sar:"SAR",rupee:"PKR",rupees:"PKR",pkr:"PKR"};
-async function doCurrency(amt,from,to){
-  $("voiceOut").innerHTML+='<div class="note">💱 '+(LANG==="ru"?"Rate dekh raha hun...":"Checking rate...")+"</div>";
-  try{
-    const r=await fetch("https://open.er-api.com/v6/latest/"+from);
-    const j=await r.json();
-    const rate=j&&j.rates&&j.rates[to];
-    if(!rate)throw 0;
-    const f=n=>n.toLocaleString("en-US",{maximumFractionDigits:2});
-    const msg=f(amt)+" "+from+" = "+f(amt*rate)+" "+to;
-    $("voiceOut").innerHTML+='<div class="note">💱 '+esc(msg)+"</div>";
-    nspeak(msg);
-  }catch(e){
-    const msg=LANG==="ru"?"🌐 Currency rate ke liye internet chahiye":"🌐 Internet needed for currency rates";
-    $("voiceOut").innerHTML+='<div class="note">'+esc(msg)+"</div>";nspeak(msg);
-  }
-}
-
-/* ---------- timer ---------- */
-let timerInt=null;
-function timerStart(sec,label){
-  timerCancel(true);
-  const end=Date.now()+sec*1000;
-  S("ja_timer",{end:end,label:label||"Timer"});
-  try{if(hasBridge())Assistant.startTimer(sec,label||"Timer");}catch(e){}
-  $("timerCancel").classList.remove("hidden");
-  const msg=(LANG==="ru"?"Timer lag gaya: ":"Timer set: ")+fmtDur(sec);
-  $("voiceOut").innerHTML='<div class="note">🗣️</div><div style="margin-top:8px">⏱️ '+esc(msg)+"</div>";
-  nspeak(msg);tickTimer();
-  timerInt=setInterval(tickTimer,1000);
-}
-function fmtDur(s){const m=Math.floor(s/60),ss=s%60;return m>0?(m+" min "+(ss?ss+" sec":"")):(ss+" sec");}
-function tickTimer(){
-  const t=J("ja_timer",null);
-  if(!t){timerStopUI();return;}
-  const left=Math.max(0,Math.round((t.end-Date.now())/1000));
-  $("timerOut").textContent="⏱️ "+esc(t.label||"Timer")+" — "+fmtDur(left);
-  if(left<=0){timerStopUI();localStorage.removeItem("ja_timer");}
-}
-function timerStopUI(){if(timerInt){clearInterval(timerInt);timerInt=null;}$("timerCancel").classList.add("hidden");$("timerOut").textContent="—";}
-function timerCancel(silent){
-  localStorage.removeItem("ja_timer");timerStopUI();
-  try{if(hasBridge())Assistant.cancelTimer();}catch(e){}
-  if(!silent){const msg=LANG==="ru"?"Timer band kar diya":"Timer cancelled";nspeak(msg);}
-}
-$("timerCancel").onclick=()=>timerCancel(false);
-// restore ticking UI on launch
-(function(){const t=J("ja_timer",null);if(t&&t.end>Date.now()){timerInt=setInterval(tickTimer,1000);$("timerCancel").classList.remove("hidden");tickTimer();}else localStorage.removeItem("ja_timer");})();
-
-/* ---------- accessibility / call end ---------- */
-function refreshA11y(){let on=false;try{if(hasBridge())on=Assistant.isCallEndReady();}catch(e){}
-  const st=$("a11yState");if(!st)return;
-  st.textContent=on?"✅ ON hai — 'call band karo' kaam karega":"❌ Abhi OFF hai — neeche button dabayein";
-  $("a11yBtn").textContent=on?"Settings kholein":"Enable karein";}
-$("a11yBtn").onclick=()=>{try{if(hasBridge())Assistant.openAccessibilitySettings();}catch(e){}setTimeout(refreshA11y,2000);};
-const _go2=go;go=function(s){_go2(s);if(s==="s-settings")setTimeout(refreshA11y,300);};
-
-/* ---------- extra voice commands ---------- */
-function parseExtra(s,raw){
-  const out=m=>{$("voiceOut").innerHTML='<div class="note">🗣️ "'+esc(raw)+'"</div><div style="margin-top:8px">'+m+'</div>';};
-  // call disconnect (pehle — warna "call" wala pattern pakar lega)
-  if(/call\s*band\s*karo|call\s*kaat\s*do|call\s*khatam\s*karo|disconnect|end\s*call|کال\s*بند\s*کرو|کال\s*کاٹ\s*دو/.test(s)){
-    let ok=false;try{if(hasBridge())ok=Assistant.endCall();}catch(e){}
-    if(ok){const msg=LANG==="ru"?"Call band kar di":"Call ended";out("📞 "+esc(msg));nspeak(msg);}
-    else{const msg=LANG==="ru"?"Pehle Settings me 'Call End Service' ON karein":"Turn on 'Call End Service' in Settings first";
-      out('📞 '+esc(msg)+'<br><button class="btn sm" style="margin-top:8px" onclick="go(\'s-settings\')">⚙️ Settings kholein</button>');nspeak(msg);}
-    return true;}
-  // flashlight
-  if(/light\s*jalao|light\s*jala\s*do|torch\s*jalao|batti\s*jalao|flashlight\s*on|torch\s*on|light\s*on\s*karo|turn\s*on\s*(the\s*)?(flashlight|torch)|flashlight\s*chalao|ٹارچ\s*جلاو|ٹارچ\s*جلا|لائٹ\s*جلاو|بتی\s*جلاو/.test(s)){
-    try{if(hasBridge())Assistant.setFlash(true);}catch(e){}
-    const msg=LANG==="ru"?"Light jala di":"Flashlight on";out("🔦 "+esc(msg));nspeak(msg);return true;}
-  if(/light\s*band|light\s*band\s*karo|torch\s*band|flashlight\s*off|torch\s*off|flashlight\s*band|turn\s*off\s*(the\s*)?(flashlight|torch)|ٹارچ\s*بند|لائٹ\s*بند/.test(s)){
-    try{if(hasBridge())Assistant.setFlash(false);}catch(e){}
-    const msg=LANG==="ru"?"Light band kar di":"Flashlight off";out("🔦 "+esc(msg));nspeak(msg);return true;}
-  // calculator
-  if(/calculate|kitna hota hai|hisab|jama|zarb|taqseem|tafreeq|حساب|جمع|ضرب|تقسیم|تفریق/.test(s)||/^\d[\d\s+\-*/x×÷%.()]*$/.test(s.replace(/\s+/g," ").trim())){
-    const r=calcSafe(s);
-    if(r!==null){const msg=(LANG==="ru"?"Jawab: ":"Answer: ")+r;out("🧮 "+esc(msg));nspeak(msg);return true;}}
-  // hadith
-  if(/hadith|hadees|hadees sunao|hadis|حدیث/.test(s)){tellHadith();return true;}
-  // weather
-  if(/mausam|weather|موسم/.test(s)){tellWeather();return true;}
-  // photo
-  if(/photo\s*lo|selfie\s*lo|tasveer\s*lo|فوٹو\s*لو|تصویر\s*لو|take.*(photo|selfie)|capture/.test(s)){
-    try{if(hasBridge())Assistant.takePhoto();}catch(e){}
-    const msg=LANG==="ru"?"Camera khol raha hun":"Opening camera";out("📸 "+esc(msg));nspeak(msg);return true;}
-  // note
-  let m=s.match(/(?:note\s*likho|note\s*banao|نوٹ\s*لکھو)\s+(.+)/);
-  if(m){addNote(m[1]);const msg=(LANG==="ru"?"Note save ho gaya: ":"Note saved: ")+m[1];out("📝 "+esc(msg));nspeak(msg);return true;}
-  // timer
-  m=s.match(/timer\s*(?:lagao|set|لگاو)\s*(\d+)\s*(minute|min|second|sec|ghanta|hour|منٹ|سیکنڈ|گھنٹہ)/)||s.match(/(\d+)\s*(minute|min|second|sec|ghanta|hour|منٹ|سیکنڈ|گھنٹہ)\s*(?:ka\s*)?(?:timer|ٹائمر)/);
-  if(m){let sec=+m[1];const u=m[2];if(/minute|min|منٹ/.test(u))sec*=60;if(/ghanta|hour|گھنٹہ/.test(u))sec*=3600;
-    if(sec>0&&sec<=86400){timerStart(sec,LANG==="ru"?"Timer":"Timer");return true;}}
-  if(/timer\s*band|timer\s*cancel|ٹائمر\s*بند/.test(s)){timerCancel(false);out("⏱️ "+esc(LANG==="ru"?"Timer band":"Timer cancelled"));return true;}
-  // maps
-  if(/ghar ka rasta|navigate home|ghar ka rasta dikhao/.test(s)){
-    const home=localStorage.getItem("ja_home")||"";
-    if(!home){const msg=LANG==="ru"?"Pehle Settings me ghar ka pata likhein":"Set your home address in Settings first";out("🗺️ "+esc(msg));nspeak(msg);return true;}
-    try{if(hasBridge())Assistant.navigateTo(home);}catch(e){}
-    const msg=LANG==="ru"?"Ghar ka rasta dikha raha hun":"Showing route home";out("🗺️ "+esc(msg));nspeak(msg);return true;}
-  m=s.match(/navigate to\s+(.+)/)||s.match(/(.+)\s+ka rasta dikhao/)||s.match(/(.+)\s+کا\s+راستہ\s+دکھاو/);
-  if(m){try{if(hasBridge())Assistant.navigateTo(m[1].trim());}catch(e){}
-    const msg=(LANG==="ru"?"Rasta dikha raha hun: ":"Navigating to: ")+m[1].trim();out("🗺️ "+esc(msg));nspeak(msg);return true;}
-  // volume
-  if(/volume\s*(kam|kam karo|down)|آواز\s*کم/.test(s)){try{if(hasBridge())Assistant.volumeDown();}catch(e){}
-    const msg=LANG==="ru"?"Volume kam kar diya":"Volume down";out("🔉 "+esc(msg));nspeak(msg);return true;}
-  if(/volume\s*(zyada|tez|up|barhao)|آواز\s*(زیادہ|تیز)/.test(s)){try{if(hasBridge())Assistant.volumeUp();}catch(e){}
-    const msg=LANG==="ru"?"Volume zyada kar diya":"Volume up";out("🔊 "+esc(msg));nspeak(msg);return true;}
-  if(/silent\s*karo|khamosh\s*karo|mute\s*karo|chup\s*karo|خاموش\s*کرو/.test(s)){try{if(hasBridge())Assistant.volumeMute();}catch(e){}
-    const msg=LANG==="ru"?"Silent kar diya":"Muted";out("🔇 "+esc(msg));nspeak(msg);return true;}
-  // quran: "aaj ki ayat sunao"
-  if(/aaj ki ayat|ayat sunao|quran.*(ayat|verse)|daily.*quran/.test(s)){tellQuran();return true;}
-  // battery: "battery kitni hai?"
-  if(/battery|بیٹری/.test(s)){
-    let pct=-1,chg=false;
-    try{if(hasBridge()){const j=JSON.parse(Assistant.getBattery()||"{}");pct=j.pct;chg=!!j.charging;}}catch(e){}
-    if(pct<0){const msg=LANG==="ru"?"Battery ka pata nahi chal saka (Android app me kaam karega)":"Could not read battery (works in the Android app)";out("🔋 "+esc(msg));nspeak(msg);return true;}
-    const txt=(LANG==="ru"?"Battery ":"Battery ")+pct+"%"+(chg?(LANG==="ru"?" — charging ho rahi hai":" — charging"):(LANG==="ru"?" — charging nahi ho rahi":" — not charging"));
-    out("🔋 "+esc(txt));nspeak(txt);return true;}
-  // currency: "100 dollar kitne rupees?"
-  let cm=s.match(/(\d+(?:\.\d+)?)\s*(dollar|usd|euro|eur|pound|gbp|dirham|aed|riyal|reyal|sar|rupees?|pkr)/);
-  if(cm){
-    const amt=parseFloat(cm[1]);const from=CURS[cm[2]];
-    let to="PKR";
-    const rest=s.slice(s.indexOf(cm[0])+cm[0].length);
-    const tm=rest.match(/(dollar|usd|euro|eur|pound|gbp|dirham|aed|riyal|reyal|sar|rupees?|pkr)/);
-    if(tm)to=CURS[tm[1]];
-    if(!(amt>0)||amt>1e12){const msg=LANG==="ru"?"Raqam samajh nahi aayi":"Could not understand the amount";out("💱 "+esc(msg));nspeak(msg);return true;}
-    if(from===to){const msg=LANG==="ru"?"Dono ek hi currency hain":"Same currency";out("💱 "+esc(msg));nspeak(msg);return true;}
-    doCurrency(amt,from,to);return true;}
-  return false;
-}
-// hook into parseCommand fallback: try extras before giving up
-// v1.3: return true = command match ho gayi, false = koi match nahi (alternatives pipeline isay istemal karti hai)
-const _parseCommand=parseCommand;
-parseCommand=function(raw){
-  const s=normCmdStr(raw.toLowerCase().trim());
-  if(hfOn&&isHfExitCmd(s)){hfExitNow();return true;} // v1.4: "so jao / band karo" — sirf hands-free active ho tab
-  if(parseExtra(s,raw))return true;
-  return _parseCommand(raw)!==false;
-};
-
-/* ---------- setup wizard (first launch) ---------- */
-const WZ=[
- {icon:"🎙️",title:"Microphone",desc:"Voice commands ke liye mic chahiye. 'Allow karein' dabayein, phir system dialog me Allow karein.",kind:"mic"},
- {icon:"👥",title:"Contacts",desc:"Naam se call ya WhatsApp karne ke liye contacts ki ijazat chahiye.",kind:"contacts"},
- {icon:"📞",title:"Phone",desc:"'Ammi ko call karo' command ke liye call lagane ki ijazat chahiye.",kind:"phone"},
- {icon:"🔔",title:"Notifications",desc:"Reminders, namaz aur timer ke alerts ke liye notification ki ijazat.",kind:"notif"},
- {icon:"♿",title:"Accessibility",desc:"'Call band karo' command ke liye. Button dabayein — Settings khulegi, wahan 'Jilan Assistant' ON karein.",kind:"a11y",manual:true}
-];
-let wzIx=0;
-function showWizard(){wzIx=0;renderWz();$("wizard").classList.remove("hidden");}
-function renderWz(){const w=WZ[wzIx];
-  $("wzProg").textContent=(wzIx+1)+"/"+WZ.length;
-  $("wzIcon").textContent=w.icon;$("wzTitle").textContent=w.title;$("wzDesc").textContent=w.desc;
-  $("wzAllow").textContent=w.manual?"Settings kholein ⚙️":"Allow karein ✅";}
-function wzNext(){wzIx++;
-  if(wzIx>=WZ.length){localStorage.setItem("ja_setup_done","1");$("wizard").classList.add("hidden");toast(LANG==="ru"?"✅ Setup mukammal!":"✅ Setup complete!");refreshA11y();}
-  else renderWz();}
-$("wzAllow").onclick=()=>{const w=WZ[wzIx];
-  if(w.manual){try{if(hasBridge())Assistant.openAccessibilitySettings();}catch(e){}wzNext();return;}
-  if(hasBridge()){try{Assistant.requestPerm(w.kind);}catch(e){wzNext();}return;}
-  wzNext();};
-$("wzSkip").onclick=wzNext;
-function onPermResult(kind,granted){wzNext();}
-$("wzRedo").onclick=()=>{localStorage.removeItem("ja_setup_done");showWizard();};
-
-/* ---------- offline-first (service worker + net banner) ---------- */
-function updNet(){const off=!navigator.onLine;const b=$("offBar");if(b)b.classList.toggle("hidden",!off);}
-window.addEventListener("online",updNet);window.addEventListener("offline",updNet);
-if("serviceWorker" in navigator){
-  let swFresh=false;
-  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!swFresh){swFresh=true;location.reload();}});
-  navigator.serviceWorker.register("sw.js").catch(()=>{});
-}
-
-/* ---------- init ---------- */
-applyLang();renderGuide();renderAll();renderChat();loadSettings();refreshA11y();updToggles();updNet();initHandsFree();
-if(!localStorage.getItem("ja_setup_done"))setTimeout(showWizard,900);
-if(!localStorage.getItem(LS_KEY))$("aiSetup").classList.remove("hidden");
-rescheduleNamaz();
-setTimeout(checkUpdate,3000);
-</script></body></html>
+</script>
+<script src="ja-app.js?v=7"></script>
+</body></html>

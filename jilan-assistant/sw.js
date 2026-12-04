@@ -1,37 +1,29 @@
-/* Jilan Assistant — offline-first service worker */
-const CACHE = "ja-v4";
-const ASSETS = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png"];
+/* Jilan Assistant v2.0 — service worker
+   Network-first for the app shell (so updates arrive immediately), cache fallback when offline. */
+const CACHE = "ja-v7";
+const ASSETS = ["./", "index.html", "ja-core.js", "ja-app.js", "manifest.json", "icon-192.png", "icon-512.png", "privacy-policy.html"];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(
-    caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting())
-  );
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS.map((u) => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (e) => {
-  e.waitUntil(
-    caches.keys()
-      .then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   const url = new URL(e.request.url);
-  // Sirf apni site cache karein — API calls (Gemini, mausam, currency) network par
-  if (url.origin !== location.origin) return;
+  if (url.origin !== location.origin) return; // Gemini, weather, currency: always network
+  if (/\.(apk|aab|json)$/.test(url.pathname) && !/manifest\.json$/.test(url.pathname)) return; // version checks + downloads: network only
+  const isImg = /\.(png|jpg|jpeg|webp|svg|ico)$/.test(url.pathname);
+  if (isImg) {
+    e.respondWith(caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(e.request)));
+    return;
+  }
   e.respondWith(
-    caches.match(e.request, { ignoreSearch: true }).then(
-      (hit) =>
-        hit ||
-        fetch(e.request)
-          .then((res) => {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(e.request, copy));
-            return res;
-          })
-          .catch(() => caches.match("index.html"))
-    )
+    fetch(e.request)
+      .then((res) => { if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); } return res; })
+      .catch(() => caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || caches.match("index.html")))
   );
 });
