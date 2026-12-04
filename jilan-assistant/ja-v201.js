@@ -263,12 +263,17 @@ sysPrompt = function (q) {
   if (vm === "pa") l += " Voice messages may arrive in Gurmukhi letters from the phone's Punjabi speech recognizer; the user is most likely Pakistani, so reply in Shahmukhi unless they clearly want Gurmukhi.";
   if (vm === "skr" || vm === "bal") l += " Voice messages are transcribed with an Urdu speech recognizer, so a " + LANG_NAME[vm] + " sentence may look like imperfect Urdu; understand it as " + LANG_NAME[vm] + " and reply in " + LANG_NAME[vm] + " (Perso-Arabic script) when Reply language is Auto.";
   const nm = userName(), mem = memForPrompt(q || "");
+  const nowD = new Date(), pad = n => String(n).padStart(2, "0");
+  const nowS = nowD.getFullYear() + "-" + pad(nowD.getMonth() + 1) + "-" + pad(nowD.getDate()) + " " + pad(nowD.getHours()) + ":" + pad(nowD.getMinutes()) + " (" + nowD.toLocaleDateString("en-GB", { weekday: "long" }) + ")";
   return "You are Jilan Assistant, a helpful personal assistant on the user's Android phone, made by Jilan Apps Official. " + l +
+    " About the app: Jilan Assistant is made by Jilan Apps Official, Basti Malook, Multan, Pakistan. Jilan Apps Official is owned by Dr Asif — full name Doctor Muhammad Asif Ameen Attari (in Urdu: ڈاکٹر محمد آصف امین عطاری). Website: https://jilanapps.github.io/jilan-store/ . If asked who made or owns this app or Jilan Apps Official, answer exactly that; do not give any other personal details about him." +
+    " Current local date and time: " + nowS + "." +
+    " This app itself CAN set reminders, alarms, tasks and notes on this phone. Never tell the user to use the Clock app or another app for these, and never say you lack access. When the user asks for a reminder, alarm, task or note, start your reply with ONE line exactly like: ACTION {\"action\":\"reminder\",\"text\":\"short what-to-remember\",\"time\":\"HH:MM\",\"date\":\"YYYY-MM-DD\"} (action is reminder, alarm, task or note; time in 24-hour; omit time/date if not given; for a time already passed today use tomorrow's date), then one short confirmation sentence in the user's language." +
     (nm ? " The user's name is " + nm + "; address them respectfully by name when natural." : "") +
     " Keep answers short, clear and useful (2-5 sentences unless asked for more). Never invent Quran verses, hadith or references; if unsure, say so. You cannot see the user's screen or other apps." +
     (mem.length ? "\n\nThings the user told you earlier (on-phone memory — use them when relevant, e.g. \"you told me…\"; never claim to remember anything else):\n- " + mem.join("\n- ") : "");
 };
-const LIVE_RE = /\b(news|khabar|khabrein|headlines?|latest|today|tonight|aaj|abhi|current(ly)?|price|prices|rate|rates|qeemat|keemat|score|match|weather|mausam|forecast|dollar|gold|sona|petrol|diesel|election|won|winner|stock|bitcoin|crypto|result|results|2026|2027|this week|yesterday|kal ka|live)\b|خبر|قیمت|ریٹ|आज|खबर|اخبار|سعر/i;
+const LIVE_RE = /\b(research|search|search karo|google|google karo|talash|dhoondo|dhundo|look up|find out|online check)\b|ریسرچ|تلاش|سرچ|گوگل|\b(news|khabar|khabrein|headlines?|latest|today|tonight|aaj|abhi|current(ly)?|price|prices|rate|rates|qeemat|keemat|score|match|weather|mausam|forecast|dollar|gold|sona|petrol|diesel|election|won|winner|stock|bitcoin|crypto|result|results|2026|2027|this week|yesterday|kal ka|live)\b|خبر|قیمت|ریٹ|आज|खबर|اخبار|سعر/i;
 const AI_TIMEOUT = 20000;
 function thinkOff(model) { return localStorage.getItem("ja_nothink_" + model) === "1"; }
 /** v2.1.3: one Gemini chat call — low thinking (faster), 20 s timeout, streamed text when the page asked for it (window.aiOnChunk) */
@@ -297,7 +302,7 @@ async function geminiCall2(contents, model, live, q, noThink) {
       line = line.trim(); if (!line.startsWith("data:")) return;
       let o; try { o = JSON.parse(line.slice(5).trim()); } catch (e) { return; }
       got = true; const c = o.candidates && o.candidates[0]; if (!c) return;
-      const p = c.content && c.content.parts; if (p) { const add = p.filter(x => !x.thought).map(x => x.text || "").join(""); if (add) { txt += add; try { onChunk(txt); } catch (e) {} } }
+      const p = c.content && c.content.parts; if (p) { const add = p.filter(x => !x.thought).map(x => x.text || "").join(""); if (add) { txt += add; try { onChunk(txt.replace(/^\s*ACTION\b[^\n]*\n?/, "").replace(/^\s*ACTION\b.*$/, "")); } catch (e) {} } }
       if (c.groundingMetadata || c.grounding_metadata) gm = c.groundingMetadata || c.grounding_metadata;
       if (c.finishReason) fin = c.finishReason;
     };
@@ -337,7 +342,9 @@ aiAsk = async function (text, img) {
   if (!r.ok && (aiTransient(r.status) || /overload|high demand|unavailable/i.test(emsg))) return pushErr("⏳ " + L("Google AI abhi masroof hai, aik minute baad dobara try karein.", AI_BUSY_MSG), true);
   if (!r.ok) return pushErr("⚠️ " + L("Kuch garbar hui, dobara try karein.", "Something went wrong, please try again."), true);
   const c0 = r.j && r.j.candidates && r.j.candidates[0];
-  const ans = c0 && c0.content && c0.content.parts ? c0.content.parts.map(p => p.text || "").join("").trim() : "";
+  let ans = c0 && c0.content && c0.content.parts ? c0.content.parts.filter(p => !p.thought).map(p => p.text || "").join("").trim() : "";
+  const am = ans.match(/^\s*ACTION\s*(\{[^\n]*\})/m);
+  if (am) { ans = ans.replace(am[0], "").trim(); const done = jaDoAction(am[1]); if (done) ans = done + (ans ? "\n" + ans : ""); }
   const out = (ans || L("Jawab nahi mila.", "No answer.")) + (note ? "\n" + note : "");
   const gm = c0 && (c0.groundingMetadata || c0.grounding_metadata);
   const src = gm && (gm.groundingChunks || gm.grounding_chunks) ? (gm.groundingChunks || gm.grounding_chunks).map(g => g.web).filter(Boolean).slice(0, 4).map(w => ({ u: w.uri, t: w.title || w.uri })) : [];
@@ -346,6 +353,24 @@ aiAsk = async function (text, img) {
   return { text: out, speak: (ans || out).replace(/[*#_`>]/g, "").slice(0, 900) };
   function pushErr(m, retry) { const c3 = getChat(); c3.push({ r: "a", t: m, err: true, retry: retry ? text : undefined }); saveChat(c3); return { text: m, err: true, retry: retry ? text : undefined }; }
 };
+/* v2.1.4: run a structured action the model returned (reminder / alarm / task / note) */
+function jaDoAction(js) {
+  let a; try { a = JSON.parse(js); } catch (e) { return ""; }
+  const kind = String(a.action || "").toLowerCase(), text = String(a.text || "").trim().slice(0, 160);
+  const tm = /^(\d{1,2}):(\d{2})$/.exec(String(a.time || "").trim()), dt = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(a.date || "").trim());
+  let when = null;
+  if (tm) { const d = dt ? new Date(+dt[1], +dt[2] - 1, +dt[3]) : new Date(); d.setHours(+tm[1], +tm[2], 0, 0); if (!dt && d.getTime() <= Date.now()) d.setDate(d.getDate() + 1); when = d.getTime(); }
+  if (kind === "reminder" || (kind === "alarm" && !hasBridge())) {
+    const w = when || Date.now() + 36e5, t = text || L("Yaad dihani", "Reminder");
+    if (!addRem(t, w, "")) return "";
+    return "⏰ " + L("Reminder lag gaya: ", "Reminder set: ") + t + ", " + fmtWhen(w) + (when ? "" : L(" (waqt nahi bataya, 1 ghante baad)", " (no time given — in 1 hour)"));
+  }
+  if (kind === "alarm") { if (!when) return ""; const d = new Date(when); N.call("setAlarm", d.getHours(), d.getMinutes(), text || "Jilan Assistant"); return "⏰ " + L("Alarm lag gaya: ", "Alarm set: ") + fmtT(when); }
+  if (kind === "task" && text) { addTask(text, when ? (d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"))(new Date(when)) : ""); return "✅ " + L("Task add ho gaya: ", "Task added: ") + text; }
+  if (kind === "note" && text) { addNote(text); return "📝 " + L("Note save ho gaya: ", "Note saved: ") + text; }
+  return "";
+}
+window.jaDoAction = jaDoAction;
 /* chat render: sources, generated images, smart suggestions */
 const genImgs = {}; // session only (images are big)
 renderChat = function () {

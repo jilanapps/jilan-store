@@ -71,8 +71,8 @@
       [/\b(?:dikha\s+dein|dikhaiye|dikhayen|dikhaen|dikha\s+do|dikhado|dikha\s+de|dikhana)\b/g, " dikhao "],
       [/\b(?:suna\s+dein|sunaiye|sunayen|suna\s+do|sunado|suna\s+de|sunana)\b/g, " sunao "],
       [/\b(?:jala\s+dein|jalaiye|jala\s+do|jalado|jala\s+de|jalana|chala\s+do|on\s+karo)\b/g, " jalao "],
-      [/\b(?:yaa?d\s+(?:to\s+)?(?:karana|karaana|krana|kraana|karwana|krwana|karwa\s+dena|karwa\s+do|karwa\s+dein|karwa\s+dijiye|karwa\s+dijiye\s*ga|kara\s+dena|kara\s+do|kara\s+dein|karao|karwao|krao|dila\s+do|dila\s+dein|dilwa\s+dena|dilwa\s+do|dilwana))\b/g, " yaad dilao "],
-      [/\b(?:yaad\s+dila\s+dena|yaad\s+dilana|yad\s+dilana|yaad\s+dilaiye|yaad\s+dilayen|yad\s+dilao|yaad\s+karwana|yaad\s+kara\s+dena)\b/g, " yaad dilao "],
+      [/\b(?:yaa?d\s+(?:to\s+)?(?:karana|karaana|krana|kraana|kar[wv]ana|kr[wv]ana|kar[wv]a\s+dena|kar[wv]a\s+do|kar[wv]a\s+dein|kar[wv]a\s+dijiye|kar[wv]a\s+dijiye\s*ga|kar[wv]a\s+dijie|kara\s+dena|kara\s+do|kara\s+dein|karao|kar[wv]ao|krao|dila\s+do|dila\s+dein|dil[wv]a\s+dena|dil[wv]a\s+do|dil[wv]ana))\b/g, " yaad dilao "],
+      [/\b(?:yaad\s+dila\s+dena|yaad\s+dilana|yad\s+dilana|yaad\s+dilaiye|yaad\s+dilayen|yad\s+dilao|yaa?d\s+kar[wv]ana|yaad\s+kara\s+dena)\b/g, " yaad dilao "],
       [/\b(?:bhej\s+dein|bhej\s+do|bhejdo|bhejiye|bhejna)\b/g, " bhejo "],
       [/\b(?:likh\s+dein|likh\s+do|likhdo|likhiye|likhna|likh\s+lo)\b/g, " likho "],
       [/\b(?:bana\s+dein|bana\s+do|banado|banaiye|banana)\b/g, " banao "],
@@ -274,7 +274,7 @@
       var CMD = /\b(?:remind me(?: to| about| that)?|set (?:a )?reminder(?: to| for)?|reminder (?:lagao|set karo|set|banao|add karo|add|karo)|yaad dilao|ka reminder|ki reminder|reminder)\b/g;
       var daily = /\b(?:roz(?:ana)?|har roz|daily|every ?day|har din)\b/.test(s);
       var txt = cleanText(s.replace(/\b(?:roz(?:ana)?|har roz|daily|every ?day|har din)\b/g, " "), w ? w.spans : [], CMD);
-      txt = String(txt || "").replace(/\b(?:baje|jara|zara|maine|mujhe)\b/g, " ").replace(/\s+/g, " ").trim();
+      txt = String(txt || "").replace(/\b(?:baje|bje|jara|zara|maine|mujhe|muje|mjhe|achcha|achha|acha|accha|fir|phir|koi|ok|okay|hello|haan|ji|please|plz|zaroor|to)\b/g, " ").replace(/\s+(?:hai|hay|he|hain)\s*$/, "").replace(/^\s*(?:se|ke|ki|ka|ko)\s+/, "").replace(/\s+/g, " ").trim();
       return { k: "remAdd", text: txt, when: w ? w.ms : null, hasTime: !!(w && w.hasTime), daily: daily };
     }
     // --- alarm (system clock app)
