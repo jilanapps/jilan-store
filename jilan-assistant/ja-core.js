@@ -27,7 +27,7 @@
     [/یاد\s*(?:تو\s*)?(?:کرانا|کروانا|کروا\s*دینا|کروا\s*دیں|کروا\s*دو|کرا\s*دینا|کرا\s*دیں|کرا\s*دو|کراؤ|کرواؤ)/g, "yaad dilao"],
     [/یاد\s*دلانا|یاد\s*دلاؤ|یاد\s*دلاو|یاد\s*دلا\s*دینا|یاد\s*دلائیں/g, "yaad dilao"],
     [/کال\s*کرو|کال\s*کریں|کال\s*لگاؤ|کال\s*لگاو|کال\s*ملاؤ|کال\s*ملاو/g, "call karo"], [/کال/g, "call"],
-    [/جلاؤ|جلاو|جلا\s*دو|جلائیں|آن\s*کرو/g, "jalao"], [/لکھو|لکھ\s*دو|لکھیں/g, "likho"], [/بناؤ|بناو|بنا\s*دو|بنائیں/g, "banao"],
+    [/جلاؤ|جلاو|جلا\s*دو|جلائیں|آن\s*کرو|آن\s*کر\s*دو|(?<![\u0600-\u06FF])ان\s*کرو|(?<![\u0600-\u06FF])ان\s*کر\s*دو|چلا\s*دو|چلاؤ|چلاو/g, "jalao"], [/چالو/g, "chalu"], [/لکھو|لکھ\s*دو|لکھیں/g, "likho"], [/بناؤ|بناو|بنا\s*دو|بنائیں/g, "banao"],
     [/کرو|کریں|کر\s*دو|کر\s*دیں/g, "karo"], [/بھیجو|بھیج\s*دو|بھیجیں/g, "bhejo"], [/سو\s*جاؤ|سو\s*جاو|سو\s*جا/g, "so jao"],
     [/چپ\s*کرو|چپ\s*کر|چپ\s*ہو\s*جاؤ/g, "chup karo"], [/سننا/g, "sunna"],
     [/ٹاسک/g, "task"], [/ریمائنڈر|ریمانڈر/g, "reminder"], [/الارم/g, "alarm"], [/ٹائمر/g, "timer"], [/نوٹ/g, "note"],
@@ -351,6 +351,13 @@
     // --- camera
     if (/\b(?:photo|selfie|picture|pic)\s*(?:lo|khencho|kheencho|lena|nikalo)\b|\btake (?:a )?(?:photo|selfie|picture|pic)\b/.test(s)) return { k: "photo" };
     // --- open app / tab
+    // v2.1.5: "<known app> on karo / chalu karo / chala do / start" -> open that app (device rules above already handled wifi/torch/etc.)
+    m = s.match(/^(.+?)\s+(?:jalao|chalu(?:\s+karo)?|on|start(?:\s+karo)?)$/) || s.match(/^(?:turn on|switch on)\s+(.+)$/);
+    if (m) {
+      var nmo = m[1].replace(/\b(?:app|application|ko|mera|meri|mere)\b/g, "").replace(/\s+/g, " ").trim();
+      var ako = appKey(nmo);
+      if (nmo && (ako.pkg || (ako.sys && ako.sys !== "settings"))) { ako.k = "openApp"; return ako; }
+    }
     m = s.match(/^(?:open|launch|start|run|kholo|chalao)\s+(.+)$/) || s.match(/^(.+?)\s+(?:kholo|chalao|open karo|open|start karo|launch karo|start)$/);
     if (m) {
       var nm = m[1].replace(/\b(?:app|application|ko)\b/g, "").replace(/\s+/g, " ").trim();

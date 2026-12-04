@@ -276,7 +276,7 @@ sysPrompt = function (q) {
     " For an image request reply with ONE line: ACTION {\"action\":\"image\",\"prompt\":\"detailed English description of the picture\"} then one short sentence; if the user gave no description, ask what the picture should show. For a video request reply with ONE line: ACTION {\"action\":\"video\",\"prompt\":\"detailed English description\"} then one short sentence (the app makes a short picture video, not real motion)." +
     " This app itself CAN set reminders, alarms, tasks and notes on this phone. Never tell the user to use the Clock app or another app for these, and never say you lack access. When the user asks for a reminder, alarm, task or note, start your reply with ONE line exactly like: ACTION {\"action\":\"reminder\",\"text\":\"short what-to-remember\",\"time\":\"HH:MM\",\"date\":\"YYYY-MM-DD\"} (action is reminder, alarm, task or note; time in 24-hour; omit time/date if not given; for a time already passed today use tomorrow's date), then one short confirmation sentence in the user's language." +
     (nm ? " The user's name is " + nm + "; address them respectfully by name when natural." : "") +
-    " Keep answers short, clear and useful (2-5 sentences unless asked for more). Never invent Quran verses, hadith or references; if unsure, say so. You cannot see the user's screen or other apps." +
+    " Keep answers short, clear and useful (2-5 sentences unless asked for more). Never invent Quran verses, hadith or references; if unsure, say so. You cannot see the user's screen or read inside other apps, but this app CAN open any installed app (WhatsApp, YouTube, Facebook, camera, settings, etc.), make calls and send WhatsApp messages — never say you cannot open apps or lack access to them. When the user asks to open, start or turn on an app, start your reply with ONE line exactly like: ACTION {\"action\":\"open\",\"app\":\"whatsapp\"} (app = the app's English name), then one short sentence in the user's language." +
     (mem.length ? "\n\nThings the user told you earlier (on-phone memory — use them when relevant, e.g. \"you told me…\"; never claim to remember anything else):\n- " + mem.join("\n- ") : "");
 };
 const LIVE_RE = /\b(research|search|search karo|google|google karo|talash|dhoondo|dhundo|look up|find out|online check)\b|ریسرچ|تلاش|سرچ|گوگل|\b(news|khabar|khabrein|headlines?|latest|today|tonight|aaj|abhi|current(ly)?|price|prices|rate|rates|qeemat|keemat|score|match|weather|mausam|forecast|dollar|gold|sona|petrol|diesel|election|won|winner|stock|bitcoin|crypto|result|results|2026|2027|this week|yesterday|kal ka|live)\b|خبر|قیمت|ریٹ|आज|खबर|اخبار|سعر/i;
@@ -375,6 +375,9 @@ function jaDoAction(js) {
   if (kind === "task" && text) { addTask(text, when ? (d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"))(new Date(when)) : ""); return "✅ " + L("Task add ho gaya: ", "Task added: ") + text; }
   if (kind === "video" && window.jaVidGenerate) { const pr = String(a.prompt || a.text || "").trim(); setTimeout(() => jaVidGenerate(pr), 50); return pr ? "🎬 " + L("Picture video bana raha hoon…", "Making a picture video…") : ""; }
   if (kind === "image") { const pr = String(a.prompt || a.text || "").trim(); setTimeout(() => imgGenerate(pr), 50); return pr ? "🎨 " + L("Tasveer bana raha hoon…", "Creating the image…") : ""; }
+  if (kind === "open") { const nm = String(a.app || a.text || "").trim(); if (!nm) return ""; const it = JA.appKey(JA.norm(nm)); it.k = "openApp"; if (it.sys === "settings") it.sys = "settings"; let ok = false;
+    if (it.pkg) { ok = hasBridge(); N.call("openApp", it.pkg); } else if (it.sys) { ok = hasBridge(); N.call("openSystem", it.sys); } else if (it.label) ok = !!N.call("openAppByName", it.label);
+    return ok ? "📱 " + L("Ji, " + it.name + " khol raha hun", "Opening " + it.name) : (hasBridge() ? "❓ " + L(it.name + " app nahi mili", "Couldn't find an app called " + it.name) : ""); }
   if (kind === "note" && text) { addNote(text); return "📝 " + L("Note save ho gaya: ", "Note saved: ") + text; }
   return "";
 }
@@ -588,6 +591,14 @@ aiSend = async function (fromVoice, override) {
   if (txt && !aiImage && !override) {
     if (window.jaImgAwait && Date.now() - window.jaImgAwait < 600000 && !JA.parseIntent(txt, { now: Date.now() })) { $("aiInp").value = ""; return imgGenerate(txt); }
     const im = JA.parseImageCmd(txt); if (im) { $("aiInp").value = ""; return imgGenerate(im.prompt); }
+    /* v2.1.5: typed "whatsapp on karo / youtube kholo" in AI chat opens the app locally (known apps only) */
+    const oi = JA.parseIntent(txt, { now: Date.now() });
+    if (oi && oi.k === "openApp" && (oi.pkg || oi.sys)) {
+      $("aiInp").value = ""; const ch = getChat(); ch.push({ r: "u", t: txt }); saveChat(ch); histPush("u", txt);
+      let html = ""; runIntent(oi, txt, h => { html = h; });
+      const c2 = getChat(); c2.push({ r: "a", t: html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() || ("📱 " + oi.name) }); saveChat(c2); renderChat();
+      return;
+    }
     const mc = JA.parseMemCmd(txt);
     const ev = !mc && JA.parseEvent(txt, Date.now());
     if (mc || ev) {
