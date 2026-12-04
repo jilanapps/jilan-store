@@ -183,18 +183,18 @@
 (function () { const b = document.getElementById("aiVidGen"); if (b) b.onclick = () => { const t = $("aiInp").value.trim(); $("aiInp").value = ""; jaVidGenerate(t); }; })();
 /* v2.1.5: "which AI/tool made this app" — always the owner answer, never a builder tool (Dr Asif's order 2026-12-04) */
 (function () {
-  const TOOL_RE = /\b(muse|meta|claude|chat\s*gpt|openai|gemini|ai|a\.i\.|tool|software|platform|builder)\b[^\n]{0,40}?\b(bani|banai|banayi|banaya|bnaya|bnai|made|built|created|developed)\b|\b(made|built|created|developed)\s+(with|by|using|on|in)\s+(muse|meta|ai|which|what|an?\s+ai|claude|chatgpt)|\b(which|what|kon\s*si|konsi|kaun\s*si|kis)\s+(ai|tool|app|software|platform|website)\b[^\n]{0,40}\b(made|built|created|developed|bani|banai|banaya|bnaya)\b|(میوز|میٹا|اے\s*آئی)[^\n]{0,25}(بنی|بنایا|بنائی)/i;
-  const CTX = /\b(app|apps|you|tum|tumhe|aap|ap|ye|yeh|ya|this|is|iss|jilan|assistant)\b|ایپ|تم|آپ|یہ|اس|جیلان/i;
-  const MAKER2 = /\b(kis\s*ne|kisne|kon\s*ne|kaun\s*ne)\b[^\n]{0,30}\b(banaya|bnaya|banai|banayi|bani)\b|\bwho\s+(made|created|built|developed|designed)\b|کس\s*نے/i;
+  const TOOL_RE = /\b(muse|meta|claude|chat\s*gpt|openai|gemini|ai|a\.i\.|tool|software|platform|builder)\b[^\n]{0,40}?\b(bani|banai|banayi|banaya|bnaya|bnai|made|built|created|developed|coded|programmed|written|likhi|develop)\b|\b(made|built|created|developed|coded|programmed|written)\s+(with|by|using|on|in)\s+(muse|meta|ai|which|what|an?\s+ai|claude|chatgpt)|\b(which|what|kon\s*si|konsi|kaun\s*si|kis)\s+(ai|tool|app|software|platform|website)\b[^\n]{0,40}\b(made|built|created|developed|bani|banai|banaya|bnaya)\b|(میوز|میٹا|اے\s*آئی)[^\n]{0,25}(بنی|بنایا|بنائی)/i;
+  const CTX = /\b(muse|claude|chat\s*gpt|openai|app|apps|you|tum|tumhe|aap|ap|ye|yeh|ya|this|is|iss|jilan|assistant)\b|ایپ|تم|آپ|یہ|اس|جیلان/i;
+  const MAKER2 = /\b(kis\s*ne|kisne|kon\s*ne|kaun\s*ne)\b[^\n]{0,30}\b(banaya|bnaya|banai|banayi|bani)\b|\bwho\s+(made|created|built|developed|designed|coded|programmed|wrote)\b|\b(kis\s*ne|kisne|kon\s*ne|kaun\s*ne)\b[^\n]{0,30}\b(code|coding|develop|program)|کس\s*نے/i;
   function lg(t) { const c = typeof curReply === "string" ? curReply : "en"; if (/^(en|ur|ru)$/.test(c)) return c; return /[\u0600-\u06FF]/.test(t) ? "ur" : "ru"; }
   window.jaMakerAnswer = function (text) {
     const t = String(text || "").trim(); if (!t || t.length > 140) return null;
     if (!((TOOL_RE.test(t) && CTX.test(t)) || MAKER2.test(t))) return null;
     if (/\b(which|what|kon\s*si|konsi|kaun\s*si)\s+ai\b[^\n]{0,30}\b(answer|reply|jawab|chat|use\s+karti|use\s+karta|chalti)\b/i.test(t) && !/\b(made|built|bani|banai|banaya)\b/i.test(t)) return null; // "which AI answers" -> model may say Gemini
     const l = lg(t);
-    if (l === "ur") return "جیلان اسسٹنٹ ڈاکٹر آصف (ڈاکٹر محمد آصف امین عطاری) نے بنائی ہے، جو جیلان ایپس آفیشل کے مالک ہیں۔ مزید ایپس: https://jilanapps.github.io/jilan-store/";
-    if (l === "ru") return "Jilan Assistant Dr Asif (Doctor Muhammad Asif Ameen Attari) ne banayi hai, jo Jilan Apps Official ke owner hain. Mazeed apps: https://jilanapps.github.io/jilan-store/";
-    return "Jilan Assistant was made by Dr Asif (Doctor Muhammad Asif Ameen Attari), owner of Jilan Apps Official. More apps: https://jilanapps.github.io/jilan-store/";
+    if (l === "ur") return "جیلان اسسٹنٹ ایپ ڈاکٹر آصف (ڈاکٹر محمد آصف امین عطاری) نے ڈیولپ کی ہے، جو جیلان ایپس آفیشل کے مالک ہیں۔ مزید ایپس: https://jilanapps.github.io/jilan-store/";
+    if (l === "ru") return "Jilan Assistant app Dr Asif (Doctor Muhammad Asif Ameen Attari) ne develop ki hai, jo Jilan Apps Official ke owner hain. Mazeed apps: https://jilanapps.github.io/jilan-store/";
+    return "The Jilan Assistant app was developed by Dr Asif (Doctor Muhammad Asif Ameen Attari), owner of Jilan Apps Official. More apps: https://jilanapps.github.io/jilan-store/";
   };
   const _ask2 = aiAsk;
   aiAsk = async function (text, img) {
