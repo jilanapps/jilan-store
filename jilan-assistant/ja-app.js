@@ -1360,7 +1360,7 @@ async function checkUpdate(manual) {
       // v2.1.5: no in-app installer any more (REQUEST_INSTALL_PACKAGES removed to
       // stop Play Protect blocking the app) — Update now opens the store download
       // page so the update is installed manually from the browser.
-      $("updGo").onclick = () => { location.href = APK_URL; };
+      $("updGo").onclick = () => { const pg = APK_URL + "?v=215"; if (hasBridge()) N.call("openUrl", pg); else location.href = APK_URL; };
     } else { card.classList.add("hidden"); if (manual) toast("You have the latest version", "ok"); }
   } catch (e) { if (manual) toast("Could not check for updates (offline?)", "warn"); }
 }
