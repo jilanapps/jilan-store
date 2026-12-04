@@ -29,7 +29,13 @@ async function aiRun(fn, chain) {
 }
 const VOICES = [["Kore", "Firm"], ["Puck", "Upbeat"], ["Charon", "Informative"], ["Aoede", "Breezy"], ["Leda", "Youthful"], ["Orus", "Firm"], ["Zephyr", "Bright"], ["Fenrir", "Excitable"], ["Achird", "Friendly"], ["Sulafat", "Warm"], ["Gacrux", "Mature"], ["Despina", "Smooth"], ["Iapetus", "Clear"], ["Vindemiatrix", "Gentle"], ["Algieba", "Smooth"]];
 const STT_LOC = { en: "en-IN", ur: "ur-PK", ru: "ur-PK", hi: "hi-IN", ar: "ar-SA" };
-const LANG_NAME = { en: "English", ur: "Urdu", ru: "Roman Urdu", hi: "Hindi", ar: "Arabic" };
+const LANG_NAME = { en: "English", ur: "Urdu", ru: "Roman Urdu", hi: "Hindi", ar: "Arabic", pa: "Punjabi", skr: "Saraiki", sd: "Sindhi", ps: "Pashto", bal: "Balochi" };
+/* v2.1.4: reply languages (Pakistani languages added). App screens stay English for the new ones. */
+const REPLY_DESC = { en: "English", ur: "Urdu (Urdu script)", ru: "Roman Urdu (Urdu written in English letters)", hi: "Hindi (Devanagari)", ar: "Arabic",
+  pa: "Punjabi in Shahmukhi script (Pakistani Punjabi, Perso-Arabic letters)", skr: "Saraiki in Shahmukhi/Perso-Arabic script (use Saraiki letters like ٻ ڄ ݙ ڳ ݨ where natural)",
+  sd: "Sindhi in Sindhi Perso-Arabic script", ps: "Pashto in Pashto script", bal: "Balochi in Perso-Arabic script" };
+/* voice input: Android speech recognizer locale per option. Saraiki and Balochi have no Google recognizer → Urdu. */
+const VIN_LOC = { en: "en-IN", ur: "ur-PK", pa: "pa-IN", sd: "sd-IN", ps: "ps-AF", hi: "hi-IN", ar: "ar-SA", skr: "ur-PK", bal: "ur-PK" };
 const T_ = s => (window.I18N ? I18N.t(s) : s);
 
 
@@ -42,13 +48,15 @@ const vMode = () => localStorage.getItem("ja_voice") || "natural";
 const voiceName = () => localStorage.getItem("ja_vname") || "Kore";
 let curReply = "en"; // language of the current reply
 function setReplyFor(text) {
-  curReply = replyMode() === "auto" && text ? JA.detectLang(text) : uiLang();
+  const rm = replyMode();
+  curReply = (rm === "auto" || !/^(ui|en|ur|ru|hi|ar)$/.test(rm)) && text ? JA.detectLang(text) : (/^(en|ur|ru|hi|ar)$/.test(rm) ? rm : uiLang());
   LANG = appLang(); // v2.1.3: app's own replies follow the chosen app language (English stays English)
 }
 /* v2.1.3: voice input language — Auto lets an English-app user also speak Urdu */
 const vinMode = () => localStorage.getItem("ja_vinlang") || "auto";
 function voiceLoc() {
   const v = vinMode(); if (v === "en") return "en-IN"; if (v === "ur") return "ur-PK";
+  if (VIN_LOC[v]) return localStorage.getItem("ja_vinbad_" + v) === "1" ? "ur-PK" : VIN_LOC[v];
   const l = uiLang(); if (l !== "en") return STT_LOC[l] || "en-IN";
   return localStorage.getItem("ja_vlast") || "en-IN";
 }
@@ -56,6 +64,15 @@ let vRetry = 0;
 const _onVoiceError = onVoiceError;
 onVoiceError = function (c) {
   const noMatch = c === "7" || c === "empty";
+  const vm = vinMode(), langBad = c === "12" || c === "13";
+  if (VIN_LOC[vm] && vm !== "en" && vm !== "ur" && vLang !== "ur-PK" && (langBad || (noMatch && vRetry < 1)) && voiceMode !== "dictate") {
+    vRetry++; if (langBad) Sraw("ja_vinbad_" + vm, "1");
+    vLang = "ur-PK"; resetVoiceUI();
+    const m = langBad ? "This phone can't recognise " + LANG_NAME[vm] + " speech — listening in Urdu now, please say it again" : "Didn't catch that — listening in Urdu now, please say it again";
+    if (convo.on) { $("convoOut").innerHTML = '<div class="note">🎙️ ' + esc(m) + "</div>"; setTimeout(() => { if (convo.on) convoListen(); }, 350); }
+    else { vout('<div class="note">🎙️ ' + esc(m) + "</div>"); setTimeout(startVoice, 350); }
+    return;
+  }
   if (noMatch && vinMode() === "auto" && uiLang() === "en" && vRetry < 1 && voiceMode !== "dictate") {
     vRetry++; vLang = vLang === "ur-PK" ? "en-IN" : "ur-PK";
     resetVoiceUI();
@@ -66,7 +83,7 @@ onVoiceError = function (c) {
   }
   vRetry = 0; return _onVoiceError(c);
 };
-function vHeard() { vRetry = 0; if (vinMode() === "auto" && uiLang() === "en" && (vLang === "ur-PK" || vLang === "en-IN")) Sraw("ja_vlast", vLang); }
+function vHeard() { vRetry = 0; setTimeout(() => { if (!listening) vLang = voiceLoc(); }, 0); if (vinMode() === "auto" && uiLang() === "en" && (vLang === "ur-PK" || vLang === "en-IN")) Sraw("ja_vlast", vLang); }
 const _onVoiceAlts = onVoiceAlts, _onVoiceResult = onVoiceResult;
 onVoiceAlts = function (j) { vHeard(); return _onVoiceAlts(j); };
 onVoiceResult = function (t) { vHeard(); return _onVoiceResult(t); };
@@ -239,8 +256,12 @@ $("histSearch").oninput = () => renderHist();
 
 /* ---------------- Gemini: personal prompt, same-language replies, Google Search grounding ---------------- */
 sysPrompt = function (q) {
-  const l = replyMode() === "auto" ? "Reply in the same language and script the user used in their latest message (English, Urdu script, Roman Urdu, Hindi, Arabic or a mix)."
-    : "Always reply in " + ({ en: "English", ur: "Urdu script", ru: "Roman Urdu (Urdu written in English letters)", hi: "Hindi (Devanagari)", ar: "Arabic" }[uiLang()]) + ".";
+  const rm = replyMode(), vm = vinMode();
+  let l = rm === "auto" ? "Reply in the same language and script the user used in their latest message. Supported: English, Urdu (Urdu script), Roman Urdu, Hindi, Arabic, Punjabi, Saraiki, Sindhi, Pashto, Balochi, or a mix. Punjabi and Saraiki: reply in Shahmukhi (Perso-Arabic) script unless the user wrote in Roman letters or Gurmukhi. If the user writes a Pakistani language in Roman letters, reply in that language in Roman letters."
+    : rm === "ui" ? "Always reply in " + (REPLY_DESC[uiLang()] || "English") + "."
+    : "Always reply in " + (REPLY_DESC[rm] || "English") + ", even if the user writes in another language.";
+  if (vm === "pa") l += " Voice messages may arrive in Gurmukhi letters from the phone's Punjabi speech recognizer; the user is most likely Pakistani, so reply in Shahmukhi unless they clearly want Gurmukhi.";
+  if (vm === "skr" || vm === "bal") l += " Voice messages are transcribed with an Urdu speech recognizer, so a " + LANG_NAME[vm] + " sentence may look like imperfect Urdu; understand it as " + LANG_NAME[vm] + " and reply in " + LANG_NAME[vm] + " (Perso-Arabic script) when Reply language is Auto.";
   const nm = userName(), mem = memForPrompt(q || "");
   return "You are Jilan Assistant, a helpful personal assistant on the user's Android phone, made by Jilan Apps Official. " + l +
     (nm ? " The user's name is " + nm + "; address them respectfully by name when natural." : "") +
