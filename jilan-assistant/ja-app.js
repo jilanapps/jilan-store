@@ -1,6 +1,6 @@
 /* ===== Jilan Assistant v2.0.1 — app logic (UI + native bridge). Pure parsing/astronomy lives in ja-core.js ===== */
 "use strict";
-const APPV = "2.0.1", APPVC = 8;
+const APPV = "2.1", APPVC = 9;
 const GEMINI_MODEL = "gemini-3.8-flash"; // if Google retires this model, change only this line
 const APK_URL = "https://jilanapps.github.io/jilan-store/jilan-assistant/jilan-assistant.apk";
 const $ = id => document.getElementById(id);
@@ -123,7 +123,7 @@ const NAV = [["s-home", "🏠", "Home"], ["s-tasks", "✅", "Tasks"], ["s-rems",
 let curTab = "s-home";
 function buildNav() {
   const nv = $("nav"); nv.innerHTML = "";
-  NAV.forEach(n => { const b = document.createElement("button"); b.dataset.s = n[0]; b.setAttribute("aria-label", n[2]); b.innerHTML = '<span class="e">' + n[1] + '</span><span class="l">' + n[2] + "</span>"; b.onclick = () => go(n[0]); nv.appendChild(b); });
+  NAV.forEach(n => { const b = document.createElement("button"); b.dataset.s = n[0]; b.setAttribute("aria-label", n[2]); b.innerHTML = '<span class="e">' + n[1] + '</span><span class="l">' + n[2] + "</span>"; b.onclick = () => { backTo = ""; go(n[0]); }; nv.appendChild(b); });
 }
 function go(target) {
   const [s, sub] = String(target).split(":");
@@ -718,6 +718,17 @@ function runIntent(it, raw, out) {
     case "endCall": { const ok = N.call("endCall"); if (ok) say(out, "📞", L("Call band kar di", "Call ended")); else { say(out, "📞", L("Pehle Settings mein Call End Service ON karein", "Turn on Call End Service in Settings first")); } return true; }
     case "flashOn": N.call("setFlash", true); say(out, "🔦", L("Light jala di", "Flashlight on")); return true;
     case "flashOff": N.call("setFlash", false); say(out, "🔦", L("Light band kar di", "Flashlight off")); return true;
+    case "wifi": case "bluetooth": {
+      const nm = k === "wifi" ? "Wi-Fi" : "Bluetooth", want = it.on === true ? 1 : it.on === false ? 0 : -1;
+      if (!N.fn("radio")) { say(out, k === "wifi" ? "📶" : "🔵", L(nm + " control sirf app mein chalta hai", nm + " control works only in the Android app")); return true; }
+      const r = String(N.call("radio", k, want) || "fail"), st = want === 1 ? "on" : "off";
+      let msg;
+      if (r === "done") msg = L(nm + " " + st + " kar diya", nm + " turned " + st);
+      else if (r === "already") msg = L(nm + " pehle se " + st + " hai", nm + " is already " + st);
+      else if (r === "panel") msg = L("Android " + nm + " khud on/off karne nahi deta — settings khol di hain, wahan switch dabayein", "Android doesn't let apps switch " + nm + " — I opened its settings, tap the switch there");
+      else msg = L(nm + " settings nahi khul sakin", "Couldn't open " + nm + " settings");
+      say(out, k === "wifi" ? "📶" : "🔵", msg); return true;
+    }
     case "myDay": go("s-home"); tellMyDay(out).then(() => { if (convo.on) convoAfterSpeak(); }); return true;
     case "timerStart": { const m = timerStart(it.sec, "Timer", true); toast("Timer started — " + fmtDur(it.sec), "ok"); say(out, "⏱️", m); return true; }
     case "timerCancel": timerCancel(true); say(out, "⏱️", L("Timer band kar diya", "Timer cancelled")); return true;
@@ -1072,7 +1083,7 @@ const TOOLS = [["memory", "🧠", "Memory"], ["bdays", "🎂", "Birthdays"], ["m
 let curTool = "";
 function buildTools() {
   const g = $("toolGrid"); g.innerHTML = "";
-  TOOLS.forEach(t => { const b = document.createElement("button"); b.innerHTML = '<span class="e">' + t[1] + "</span>" + t[2]; b.onclick = () => { if (t[0] === "settings") go("s-settings"); else if (t[0] === "guide") go("s-voice:guide"); else openTool(t[0]); }; g.appendChild(b); });
+  TOOLS.forEach(t => { const b = document.createElement("button"); b.innerHTML = '<span class="e">' + t[1] + "</span>" + t[2]; b.onclick = () => { if (t[0] === "settings") { go("s-settings"); backTo = "s-more"; } else if (t[0] === "guide") { go("s-voice:guide"); backTo = "s-more"; } else openTool(t[0]); }; g.appendChild(b); });
 }
 function openTool(id) {
   curTool = id || "";
@@ -1084,6 +1095,26 @@ function openTool(id) {
   window.scrollTo(0, 0);
 }
 $("toolBack").onclick = () => openTool("");
+
+/* ---------- v2.0.2: Android Back button (called by MainActivity.onBackPressed) ----------
+   returns "1" = handled here, "exit" = second Back on Home within 2 s → app may close */
+let backTo = "", lastBackAt = 0;
+function jaBack() {
+  try {
+    if (!$("dlg").classList.contains("hidden")) { closeDlg(null); return "1"; }
+    if (!$("wizard").classList.contains("hidden")) { $("wizard").classList.add("hidden"); try { wzActive = false; } catch (e) {} return "1"; }
+    const ov = Array.from(document.querySelectorAll(".overlay")).find(x => !x.classList.contains("hidden") && getComputedStyle(x).display !== "none");
+    if (ov) { ov.classList.add("hidden"); return "1"; }
+    if (curTab === "s-more" && curTool) { openTool(""); return "1"; }
+    if (curTab === "s-settings") { backTo = ""; go("s-more"); return "1"; }
+    if (backTo && curTab !== backTo) { const t = backTo; backTo = ""; go(t); return "1"; }
+    if (curTab !== "s-home") { backTo = ""; go("s-home"); return "1"; }
+    const now = Date.now();
+    if (now - lastBackAt < 2000) { lastBackAt = 0; return "exit"; }
+    lastBackAt = now; toast("Press back again to exit"); return "1";
+  } catch (e) { return ""; }
+}
+window.jaBack = jaBack;
 
 /* ---------- system reminders generated by tools (synced with user reminders to native alarms) ---------- */
 function hm2ms(hm, base) { const [h, m] = String(hm || "09:00").split(":").map(Number); const d = base ? new Date(base) : new Date(); d.setHours(h || 0, m || 0, 0, 0); return d.getTime(); }
@@ -1332,6 +1363,7 @@ const GUIDE = [
   ["📱 Apps", "<i>“open WhatsApp”</i> · <i>“open calculator”</i>", "Any installed app by name"],
   ["🔍 Search & maps", "<i>“search YouTube for naat”</i> · <i>“google biryani”</i> · <i>“navigate home”</i>", ""],
   ["🔊 Phone", "<i>“volume down”</i> · <i>“volume 50 percent”</i> · <i>“torch on”</i> · <i>“battery level”</i> · <i>“end call”</i>", ""],
+  ["🎛️ Device controls", "<i>“torch on / off”</i> · <i>“torch jalao / bujhao”</i> · <i>“volume up / down / full / mute”</i> · <i>“awaz barhao / kam karo / band karo”</i> · <i>“wifi on / off”</i> · <i>“bluetooth on / off”</i>", "On Android 10 and newer, apps may not switch Wi-Fi or Bluetooth themselves — Jilan opens the settings panel and you tap the switch"],
   ["🧠 Memory", "<i>“remember that my son's name is Jilan”</i> · <i>“forget my son's name”</i>", "On-phone memory used in AI replies (More → Memory). Not connected to Muse."],
   ["🎨 Images", "<i>“create an image of a sunset over Multan”</i>", "Needs a Gemini key that allows image creation"],
   ["🌤️ Info", "<i>“what's the weather”</i> · <i>“100 dollars in rupees”</i> · <i>“12 x 8”</i> · <i>“latest news”</i>", "Live answers use Google Search through your Gemini key when allowed"],

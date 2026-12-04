@@ -30,6 +30,7 @@
     [/کرو|کریں|کر\s*دو|کر\s*دیں/g, "karo"], [/بھیجو|بھیج\s*دو|بھیجیں/g, "bhejo"], [/سو\s*جاؤ|سو\s*جاو|سو\s*جا/g, "so jao"],
     [/چپ\s*کرو|چپ\s*کر|چپ\s*ہو\s*جاؤ/g, "chup karo"], [/سننا/g, "sunna"],
     [/ٹاسک/g, "task"], [/ریمائنڈر|ریمانڈر/g, "reminder"], [/الارم/g, "alarm"], [/ٹائمر/g, "timer"], [/نوٹ/g, "note"],
+    [/وائی\s*فائی|وائے\s*فائی|وائفائی/g, "wifi"], [/بلو\s*ٹوتھ|بلیو\s*ٹوتھ/g, "bluetooth"], [/بڑھاؤ|بڑھاو|بڑھا\s*دو|بڑھائیں/g, "barhao"], [/بجھاؤ|بجھاو|بجھا\s*دو|بجھائیں/g, "bujhao"], [/(?<![\u0600-\u06FF])آف(?![\u0600-\u06FF])/g, "off"], [/(?<![\u0600-\u06FF])فل(?![\u0600-\u06FF])/g, "full"],
     [/ٹارچ/g, "torch"], [/لائٹ/g, "light"], [/بتی/g, "batti"], [/موسم/g, "mausam"], [/نماز/g, "namaz"], [/حدیث/g, "hadees"],
     [/آیت/g, "ayat"], [/بیٹری/g, "battery"], [/والیوم/g, "volume"], [/آواز/g, "awaz"], [/کم/g, "kam"], [/زیادہ/g, "zyada"], [/تیز/g, "tez"],
     [/فوٹو|تصویر/g, "photo"], [/سیلفی/g, "selfie"], [/راستہ/g, "rasta"], [/گھر/g, "ghar"], [/کہاں\s*ہے/g, "kahan hai"],
@@ -38,6 +39,8 @@
     [/صبح/g, "subah"], [/شام/g, "shaam"], [/رات/g, "raat"], [/دوپہر/g, "dopahar"], [/آج/g, "aaj"], [/پرسوں/g, "parson"], [/کل/g, "kal"],
     [/بجے/g, "baje"], [/ساڑھے/g, "saade"], [/سوا/g, "sawa"], [/پونے/g, "paune"], [/منٹ/g, "minute"], [/سیکنڈ/g, "second"],
     [/گھنٹے|گھنٹہ|گھنٹا/g, "ghanta"], [/آدھا|آدھے/g, "aadha"], [/ڈیڑھ/g, "dedh"], [/بعد/g, "baad"], [/میں/g, "mein"],
+    [/(?<![\u0600-\u06FF])اور(?![\u0600-\u06FF])/g, "aur"], [/شاپنگ\s*لسٹ|خریداری\s*کی\s*لسٹ|سودا\s*لسٹ/g, "shopping list"], [/ڈال\s*دو|ڈال\s*دیں|ڈالو|ڈالیں/g, "daal do"], [/کیو\s*آر/g, "qr"], [/اسکین|سکین/g, "scan"], [/پی\s*ڈی\s*ایف/g, "pdf"],
+    [/ڈالر/g, "dollar"], [/روپے|روپیہ|روپئے/g, "rupay"], [/ریال/g, "riyal"], [/یورو/g, "euro"], [/درہم/g, "dirham"], [/پاؤنڈ/g, "pound"], [/کتنے|کتنا/g, "kitne"], [/ہٹا\s*دو|نکال\s*دو/g, "hata do"], [/صاف\s*کرو|صاف\s*کر\s*دو/g, "saaf karo"],
     [/مجھے/g, "mujhe"], [/میرے|میری/g, "mere"], [/کو/g, "ko"], [/کا/g, "ka"], [/کی/g, "ki"], [/کے/g, "ke"], [/پر/g, "par"],
     [/مسیج|میسج|پیغام/g, "message"], [/واٹس\s*ایپ|واٹساپ|واٹس\s*اپ/g, "whatsapp"], [/یوٹیوب/g, "youtube"], [/گوگل/g, "google"],
     [/سرچ|تلاش/g, "search"], [/پلے\s*اسٹور|پلے\s*سٹور/g, "play store"], [/فیس\s*بک|فیسبک/g, "facebook"], [/انسٹاگرام|انسٹا\s*گرام/g, "instagram"],
@@ -215,8 +218,33 @@
       return { k: "hfExit" };
     }
     if (ctx.hfOn && /^(?:band karo|bas karo|bas|stop)$/.test(s)) return { k: "hfExit" };
+    // --- v2.1: shopping list
+    var shopRe = /\b(?:shopping|shoping|sauda|grocery|kharidari)\s*(?:list|lisst|lis)\b/;
+    if (shopRe.test(s) || /\bto (?:my |the )?shopping\b/.test(s)) {
+      var splitItems = function (t) { return t.split(/\s*(?:,|\baur\b|\band\b|\bor\b|\btatha\b|&|\+)\s*/).map(function (x) { return x.replace(/^(?:some|a|an|the|kuch|thora|thoda)\s+/, "").replace(/\s+(?:bhi|b)$/, "").trim(); }).filter(function (x) { return x && !/^(?:mein|me|main|mai|par|pe|ko|ki|ka)$/.test(x); }); };
+      if (/\b(?:clear|saaf karo|saaf|khatam karo|delete|empty|mitao|mita do|sab hata do)\b/.test(s) && !/\b(?:se|from)\s+\S/.test(s.replace(shopRe, ""))) return { k: "shopClear" };
+      var mr = s.match(/^(?:remove|delete)\s+(.+?)\s+from\s+(?:my |the )?shopping\s*list$/) || s.match(/^shopping\s*list\s+(?:se|say)\s+(.+?)\s+(?:hata do|hatao|nikal do|nikalo|delete karo|remove karo|khatam karo)$/) || s.match(/^(.+?)\s+shopping\s*list\s+(?:se|say)\s+(?:hata do|hatao|nikal do|nikalo|remove karo)$/);
+      if (mr) return { k: "shopRemove", items: splitItems(mr[1]) };
+      var ma = s.match(/^(?:add|put)\s+(.+?)\s+(?:to|in|on)\s+(?:my |the )?shopping\s*list$/) ||
+        s.match(/^shopping\s*list\s+(?:mein|me|main|mai|par|pe)\s+(.+?)\s+(?:daal do|dal do|daalo|dalo|add karo|add kar do|likho|likh do|shamil karo|jama karo|rakh do)$/) ||
+        s.match(/^(.+?)\s+shopping\s*list\s+(?:mein|me|main|mai|par|pe)\s+(?:daal do|dal do|daalo|dalo|add karo|add kar do|likho|likh do|shamil karo|rakh do)$/) ||
+        s.match(/^(?:add|put)\s+(.+?)\s+to\s+shopping$/) || s.match(/^shopping\s*list\s+(?:add|mein add|me add)\s+(.+)$/);
+      if (ma) { var its = splitItems(ma[1]); if (its.length) return { k: "shopAdd", items: its }; }
+      var mt = s.match(/^(?:tick|mark|check)\s+(.+?)\s+(?:on|in|from)?\s*(?:my |the )?(?:shopping\s*list)?\s*(?:as\s+)?(?:done|bought)?$/);
+      if (mt && /tick|mark|check/.test(s) && !/^(?:my |the )?shopping/.test(mt[1])) return { k: "shopTick", items: splitItems(mt[1].replace(shopRe, "")) };
+      return { k: "shopShow" };
+    }
+    // --- v2.1: QR scanner / scan to PDF
+    if (/\b(?:qr|q r|barcode|bar code)\b/.test(s) && /\b(?:scan|scanner|karo|kholo|open|read|parho|padho|code)\b/.test(s)) return { k: "qrScan" };
+    if (/\b(?:scan\s*(?:to|se)?\s*pdf|pdf\s*(?:banao|bana do|scan|scanner)|document\s*(?:scan|scanner)|scan\s*(?:a\s*)?document|kaghaz scan|kagaz scan|cam ?scanner)\b/.test(s)) return { k: "docScan" };
     // --- call end
     if (/\bcall\s*(?:band karo|kaat do|kaato|khatam karo|cut karo|end karo)\b|\bdisconnect\b|\bend\s*(?:the\s*)?call\b|\bhang\s*up\b|\bphone\s*band karo\b/.test(s)) return { k: "endCall" };
+    // --- v2.0.2: wifi / bluetooth (Android 10+ apps cannot switch these; the app opens the system panel)
+    var isBt = /\b(?:blue ?tooth|blu ?tooth)\b/.test(s), isWifi = /\b(?:wi ?fi|wai ?fai)\b/.test(s);
+    if ((isBt || isWifi) && /\b(?:on|off|band|chalu|jalao|kholo|bujhao|enable|disable|turn|switch|connect|settings?|open|karo|kar do|lagao)\b/.test(s)) {
+      var onv = /\b(?:off|band|bujhao|disable)\b/.test(s) ? false : (/\b(?:on|chalu|jalao|enable|connect|lagao)\b/.test(s) ? true : null);
+      return { k: isBt ? "bluetooth" : "wifi", on: onv };
+    }
     // --- flashlight
     if (/\b(?:light|torch|batti|flash ?light|flash)\s*(?:jalao|on|kholo)\b|\bturn\s*on\s*(?:the\s*)?(?:flash ?light|torch)\b|\b(?:flash ?light|torch)\s*on\b/.test(s)) return { k: "flashOn" };
     if (/\b(?:light|torch|batti|flash ?light|flash)\s*(?:band(?: karo)?|off|bujhao|bujha do)\b|\bturn\s*off\s*(?:the\s*)?(?:flash ?light|torch)\b/.test(s)) return { k: "flashOff" };
@@ -331,12 +359,12 @@
       }
     }
     // --- currency
-    var cm2 = s.match(/(\d+(?:\.\d+)?)\s*(dollars?|usd|euros?|eur|pounds?|gbp|dirhams?|aed|riyals?|reyals?|sar|rupees?|pkr|rs)\b/);
+    var cm2 = s.match(/(\d+(?:\.\d+)?)\s*(dollars?|usd|euros?|eur|pounds?|gbp|dirhams?|aed|riyals?|reyals?|sar|rupees?|rupay|rupaye|rupaiye|rupaya|pkr|rs)\b/);
     if (cm2 && /\b(?:kitne|kitna|how much|in|to|convert|mein|me|=)\b|\bkitne\b/.test(s)) {
-      var C = { dollar: "USD", usd: "USD", euro: "EUR", eur: "EUR", pound: "GBP", gbp: "GBP", dirham: "AED", aed: "AED", riyal: "SAR", reyal: "SAR", sar: "SAR", rupee: "PKR", pkr: "PKR", rs: "PKR" };
-      var key = function (w) { w = w.replace(/s$/, ""); return C[w] || C[w + "s"] || "PKR"; };
+      var C = { rupay: "PKR", rupaye: "PKR", rupaiye: "PKR", rupaya: "PKR", dollar: "USD", usd: "USD", euro: "EUR", eur: "EUR", pound: "GBP", gbp: "GBP", dirham: "AED", aed: "AED", riyal: "SAR", reyal: "SAR", sar: "SAR", rupee: "PKR", pkr: "PKR", rs: "PKR" };
+      var key = function (w) { if (C[w]) return C[w]; w = w.replace(/s$/, ""); return C[w] || C[w + "s"] || "PKR"; };
       var from = key(cm2[2]); var rest = s.slice(s.indexOf(cm2[0]) + cm2[0].length);
-      var tm2 = rest.match(/\b(dollars?|usd|euros?|eur|pounds?|gbp|dirhams?|aed|riyals?|reyals?|sar|rupees?|pkr)\b/);
+      var tm2 = rest.match(/\b(dollars?|usd|euros?|eur|pounds?|gbp|dirhams?|aed|riyals?|reyals?|sar|rupees?|rupay|rupaye|rupaiye|rupaya|pkr)\b/);
       return { k: "currency", amt: parseFloat(cm2[1]), from: from, to: tm2 ? key(tm2[1]) : (from === "PKR" ? "USD" : "PKR") };
     }
     // --- calculator
