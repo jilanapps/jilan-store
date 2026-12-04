@@ -910,13 +910,13 @@ function hfExitNow() {
 }
 
 /* ================= QUICK GEMINI KEY SETUP (short card, only when key missing; never blocks) ================= */
-const KEY_RE = /AIza[0-9A-Za-z_\-]{35}/;
+const KEY_RE = /AIza[0-9A-Za-z_\-]{35}|AQ\.[0-9A-Za-z_\-\.]{30,80}/;
 let keyOffer = null, keyDismissed = false;
 function keyCardHTML(where) {
   if (keyOffer) return '<h3>🔑 Gemini key found — use it?</h3><div class="note" style="margin-bottom:8px">A Gemini key was found in your clipboard: <b>' + esc(keyOffer.slice(0, 8)) + "…" + esc(keyOffer.slice(-4)) + '</b></div><div class="row"><button class="btn gold" data-k="use" style="flex:1">✓ Use key</button><button class="btn ghost sm" data-k="no">Not now</button></div>';
   return '<h3>🔑 Turn on AI chat <span class="rt">' + (where === "home" ? '<button class="iconbtn" data-k="hide" aria-label="Hide">✕</button>' : "optional") + '</span></h3><div class="note" style="margin-bottom:10px">1) Tap <b>Get free key</b> → Create API key → Copy. 2) Come back — Jilan finds it automatically.</div>' +
     '<div class="row"><button class="btn gold" data-k="get" style="flex:1">Get free key ↗</button><button class="btn ghost" data-k="paste">📋 Paste</button></div>' +
-    '<div class="row" style="margin-top:8px"><input data-k="inp" placeholder="…or paste key here (AIza…)" autocomplete="off" spellcheck="false"><button class="btn sm" data-k="save">Save</button></div>' +
+    '<div class="row" style="margin-top:8px"><input data-k="inp" placeholder="…or paste key here (AQ… or AIza…)" autocomplete="off" spellcheck="false"><button class="btn sm" data-k="save">Save</button></div>' +
     '<div class="note" style="margin-top:6px">Free. Stays on this phone, sent only to Google. Everything else works without it.</div>';
 }
 function renderKeyCards() {
@@ -929,8 +929,8 @@ function renderKeyCards() {
     el.querySelectorAll("[data-k]").forEach(b => {
       const k = b.dataset.k;
       if (k === "get") b.onclick = () => { if (hasBridge()) N.call("openUrl", "https://aistudio.google.com/apikey"); else window.open("https://aistudio.google.com/apikey", "_blank"); toast("Create a key, tap Copy, then come back", "ok"); };
-      if (k === "paste") b.onclick = async () => { const t = await readClip(); const m = (t || "").match(KEY_RE); if (m) verifyAndSaveKey(m[0]); else toast(t ? "Clipboard doesn't contain a Gemini key (starts with AIza)" : "Clipboard is empty — copy the key first", "warn"); };
-      if (k === "save") b.onclick = () => { const v = el.querySelector('[data-k="inp"]').value.trim(); const m = v.match(KEY_RE); if (!m) { toast("A Gemini key starts with AIza and has 39 characters", "warn"); return; } verifyAndSaveKey(m[0]); };
+      if (k === "paste") b.onclick = async () => { const t = await readClip(); const m = (t || "").match(KEY_RE); if (m) verifyAndSaveKey(m[0]); else toast(t ? "Clipboard doesn't contain a Gemini key (starts with AQ. or AIza)" : "Clipboard is empty — copy the key first", "warn"); };
+      if (k === "save") b.onclick = () => { const v = el.querySelector('[data-k="inp"]').value.trim(); const m = v.match(KEY_RE); if (!m) { toast("A Gemini key starts with AQ. or AIza — tap Copy key in Google AI Studio", "warn"); return; } verifyAndSaveKey(m[0]); };
       if (k === "use") b.onclick = () => verifyAndSaveKey(keyOffer);
       if (k === "no") b.onclick = () => { keyOffer = null; renderKeyCards(); };
       if (k === "hide") b.onclick = () => { keyDismissed = true; Sraw("ja_keyhide", "1"); renderKeyCards(); toast("Hidden — you can add the key any time in AI chat", "ok"); };

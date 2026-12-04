@@ -733,8 +733,9 @@ html[data-theme=light] #cropWrap canvas{box-shadow:0 0 0 1px var(--line)}
   <div class="note" id="wzDesc" style="margin:10px 0 16px;line-height:1.7"></div>
   <button class="btn full" id="wzAllow" style="padding:14px;font-size:15px">Allow</button>
   <button class="btn ghost sm" id="wzSkip" style="margin-top:10px">Later</button></div></div>
-<script src="ja-core.js?v=11"></script>
-<script src="ja-app.js?v=11"></script>
+<script id="jaKeyShim">(function(){var F=window.fetch;window.fetch=function(u,o){try{if(typeof u==="string"&&u.indexOf("generativelanguage.googleapis.com")>-1){var m=u.match(/[?&]key=([^&]+)/);if(m){var k=decodeURIComponent(m[1]);u=u.replace(/([?&])key=[^&]+&?/,"$1").replace(/[?&]$/,"");o=Object.assign({},o||{});var h=new Headers(o.headers||{});h.set("x-goog-api-key",k);o.headers=h;}}}catch(e){}return F.call(this,u,o);};})();</script>
+<script src="ja-core.js?v=12"></script>
+<script src="ja-app.js?v=12"></script>
 <script src="ja-i18n.js?v=11"></script>
 <script src="ja-v201.js?v=11"></script>
 <script src="ja-v21.js?v=11"></script>
