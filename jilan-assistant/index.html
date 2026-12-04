@@ -288,6 +288,8 @@ footer{color:#6b6b73;font-size:11px}footer a{color:#8b8b93}
 .msg.a::before{content:"";position:absolute;left:4px;top:6px;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#d1fffa,#2dd4bf 55%,#0f766e);box-shadow:0 0 8px #2dd4bf66}
 .msg.err{background:#2a1515;border:1px solid #5b2a2a;padding:10px 13px 10px 30px;border-radius:14px}
 .typing{background:none;padding:4px 0 4px 30px;position:relative}
+#vidDlg{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;box-sizing:border-box}#vidDlg.hidden{display:none}#vidDlg video{max-width:100%;max-height:80vh;border-radius:14px;background:#000}#vidDlg .vt{color:#fff;font-weight:700;margin-bottom:10px;text-align:center}#vidDlg .btn{margin-top:12px}
+.typing.streaming,.cv.a.streaming{white-space:pre-wrap;line-height:1.5}
 .typing::before{content:"";position:absolute;left:4px;top:8px;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle,#5eead4,#0f766e);animation:bl 1.2s infinite}
 .composer{position:sticky;bottom:calc(64px + env(safe-area-inset-bottom));z-index:20;background:linear-gradient(to top,var(--bg) 70%,transparent);padding:10px 0 6px;margin:0 -2px}
 .composer .box{display:flex;align-items:flex-end;gap:6px;background:#212124;border:1px solid #34343a;border-radius:26px;padding:6px 6px 6px 8px}
@@ -433,7 +435,7 @@ html[data-theme=light] #cropWrap canvas{box-shadow:0 0 0 1px var(--line)}
 <!-- ================= HOME ================= -->
 <section class="sec on" id="s-home">
   <div class="card" style="padding-bottom:8px">
-    <div class="greet" id="greet">Assalam-o-Alaikum!</div><div class="note" id="dateLine"></div>
+    <div class="greet" id="greet">Hello!</div><div class="note" id="dateLine"></div>
     <div class="orb" id="orb" role="button" aria-label="Tap to speak" style="margin-top:16px"></div>
     <div class="note" id="orbHint" style="text-align:center;margin:12px 0 4px">Tap the orb to speak</div>
     <div id="convoOut" class="hidden"></div>
@@ -617,7 +619,7 @@ html[data-theme=light] #cropWrap canvas{box-shadow:0 0 0 1px var(--line)}
   <div class="tool hidden" id="tool-shop">
     <div class="card"><h3>🛒 Add to shopping list</h3>
       <div class="row"><input id="shopInp" placeholder="e.g. milk, eggs, bread" maxlength="200"><button class="btn" id="shopMic" aria-label="Speak items">🎙️</button><button class="btn" id="shopAdd">Add</button></div>
-      <div class="note" style="margin-top:8px">Voice: “shopping list mein doodh aur anday daal do” · “add milk to shopping list” · “shopping list batao”. Separate items with commas or “aur / and”.</div></div>
+      <div class="note" style="margin-top:8px">Voice: “add milk and eggs to my shopping list” · “show shopping list”. Separate items with commas or “and”.</div></div>
     <div id="shopList"></div>
     <div class="row hidden" id="shopActs" style="justify-content:center;gap:8px;margin-bottom:12px"><button class="btn ghost sm" id="shopShare">📤 Share list</button><button class="btn ghost sm" id="shopClearDone">Clear ticked</button><button class="btn danger sm" id="shopClearAll">Clear all</button></div>
   </div>
@@ -675,6 +677,8 @@ html[data-theme=light] #cropWrap canvas{box-shadow:0 0 0 1px var(--line)}
     <select id="themeSel"><option value="light">Light (default)</option><option value="dark">Dark</option><option value="system">Follow phone</option></select>
     <label class="lb" for="replyLangSel">Reply language</label>
     <select id="replyLangSel"><option value="auto">Auto (same as I speak)</option><option value="ui">Same as app language</option></select>
+    <label class="lb" for="vinLangSel">Voice input language</label>
+    <select id="vinLangSel"><option value="auto">Auto (English + Urdu)</option><option value="en">English</option><option value="ur">Urdu</option></select>
     <label class="lb" for="earlySel">Event heads-up</label>
     <select id="earlySel"><option value="5">5 minutes before</option><option value="10">10 minutes before</option><option value="15">15 minutes before</option><option value="30">30 minutes before</option><option value="60">1 hour before</option></select>
     <label class="lb" for="cityInp">City (weather)</label>
@@ -718,7 +722,7 @@ html[data-theme=light] #cropWrap canvas{box-shadow:0 0 0 1px var(--line)}
     <div class="note" id="a11yState" style="margin-bottom:8px"></div>
     <button class="btn ghost full" id="a11yBtn">Open accessibility settings</button>
   </div>
-  <div class="card"><h3>🤖 AI key</h3><div class="note" id="keyState" style="margin-bottom:8px"></div><button class="btn ghost full" id="keyManage">Manage key</button></div>
+  <div class="card"><h3>🤖 AI key</h3><div class="note" id="keyState" style="margin-bottom:8px"></div><button class="btn ghost full" id="keyManage">Manage key</button><button class="btn ghost full" id="keyVid" style="margin-top:8px">▶ Watch how (video)</button></div>
   <div class="card"><h3>💾 Your data</h3><div class="note" id="dataState"></div>
     <div class="row" style="margin-top:10px"><button class="btn ghost sm" id="wzRedo" style="flex:1">Run setup again</button><button class="btn danger sm" id="wipeAll" style="flex:1">Erase all data</button></div></div>
   <div class="card" style="text-align:center"><div class="note" id="verLine" style="margin-bottom:8px">Jilan Assistant</div><button class="btn ghost full" id="updBtn">🔄 Check for update</button></div>
@@ -734,10 +738,11 @@ html[data-theme=light] #cropWrap canvas{box-shadow:0 0 0 1px var(--line)}
   <button class="btn full" id="wzAllow" style="padding:14px;font-size:15px">Allow</button>
   <button class="btn ghost sm" id="wzSkip" style="margin-top:10px">Later</button></div></div>
 <script id="jaKeyShim">(function(){var F=window.fetch;window.fetch=function(u,o){try{if(typeof u==="string"&&u.indexOf("generativelanguage.googleapis.com")>-1){var m=u.match(/[?&]key=([^&]+)/);if(m){var k=decodeURIComponent(m[1]);u=u.replace(/([?&])key=[^&]+&?/,"$1").replace(/[?&]$/,"");o=Object.assign({},o||{});var h=new Headers(o.headers||{});h.set("x-goog-api-key",k);o.headers=h;}}}catch(e){}return F.call(this,u,o);};})();</script>
-<script src="ja-core.js?v=12"></script>
-<script src="ja-app.js?v=12"></script>
-<script src="ja-i18n.js?v=11"></script>
-<script src="ja-v201.js?v=11"></script>
+<div id="vidDlg" class="hidden" role="dialog" aria-label="How to add your key"><div class="vt" id="vidT">How to add your free Gemini key</div><video id="vidV" controls playsinline preload="none"></video><button class="btn" id="vidClose">Close</button></div>
+<script src="ja-core.js?v=13"></script>
+<script src="ja-app.js?v=13"></script>
+<script src="ja-i18n.js?v=13"></script>
+<script src="ja-v201.js?v=13"></script>
 <script src="ja-v21.js?v=11"></script>
 <script src="ja-ui21.js?v=11"></script>
 </body></html>

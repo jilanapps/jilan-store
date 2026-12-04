@@ -78,6 +78,8 @@ const confirmDel = (what) => dialog("Delete " + what + "?", "This cannot be undo
 let LANG = "en"; // v2.0.1: reply language for local command replies ("ru" = Roman Urdu, else English); set per message by ja-v201.js
 const R = () => LANG === "ru";
 const L = (ru, en) => (LANG === "ru" ? ru : en);
+/** v2.1.3: language for the app's own words — Roman Urdu only when the user picked Urdu / Roman Urdu / Hindi */
+function appLang() { const l = localStorage.getItem("ja_uilang") || "en"; return (l === "ru" || l === "ur" || l === "hi") ? "ru" : "en"; }
 function updLangBtn() {}
 
 /* ---------------- time helpers ---------------- */
@@ -173,7 +175,7 @@ function renderTasks() {
   $("clearDoneRow").classList.toggle("hidden", !a.some(x => x.done));
   if (!list.length) {
     el.innerHTML = '<div class="empty"><span class="e">' + (taskFilter === "done" ? "🗂️" : "🎉") + "</span>" +
-      (a.length === 0 ? 'No tasks yet. Add one above or say <b>"task add karo doodh lena hai"</b>.' : taskFilter === "done" ? "No completed tasks yet." : taskFilter === "today" ? "Nothing due today." : "All done — no pending tasks!") + "</div>";
+      (a.length === 0 ? (appLang() === "ru" ? 'No tasks yet. Add one above or say <b>"task add karo doodh lena hai"</b>.' : 'No tasks yet. Add one above or say <b>"add task buy milk"</b>.') : taskFilter === "done" ? "No completed tasks yet." : taskFilter === "today" ? "Nothing due today." : "All done — no pending tasks!") + "</div>";
     return;
   }
   list.forEach(x => {
@@ -494,7 +496,7 @@ async function tellWeather(out) {
 $("wxTile").onclick = () => { $("wxDesc").innerHTML = '<span class="spin"></span> Updating…'; loadWeather(true).then(c => { renderWxTile(); if (c && c._err) toast(c._err === "offline" ? "Offline — showing last saved weather" : "Could not update weather", "warn"); else toast("Weather updated", "ok"); }); };
 
 /* ================= DASHBOARD + MY DAY ================= */
-function greeting() { const h = new Date().getHours(); return h < 12 ? "🌅 Good morning" : h < 17 ? "☀️ Assalam-o-Alaikum" : h < 20 ? "🌇 Good evening" : "🌙 Good night"; }
+function greeting() { const h = new Date().getHours(); if (appLang() === "ru" && (localStorage.getItem("ja_uilang") || "en") !== "hi") return "☀️ Assalam-o-Alaikum"; return h < 5 ? "🌙 Good night" : h < 12 ? "🌅 Good morning" : h < 17 ? "☀️ Good afternoon" : h < 21 ? "🌇 Good evening" : "🌙 Good night"; }
 function todaysRems() { const now = new Date(); return getRems().filter(r => !r.done && sameDay(r.when, now) && (r.rep === "daily" || !r.fired) ); }
 function renderDash() {
   $("greet").textContent = greeting() + "!";
@@ -507,7 +509,7 @@ function renderDash() {
 function renderDaily() {}
 async function buildBrief() {
   const ru = R(), lines = [], now = Date.now();
-  lines.push({ i: "👋", t: ru ? "Assalam-o-Alaikum! Aaj " + new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + " hai." : "Assalam-o-Alaikum! Today is " + new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) + "." });
+  lines.push({ i: "👋", t: ru ? "Assalam-o-Alaikum! Aaj " + new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + " hai." : "Hello! Today is " + new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) + "." });
   // weather (fresh if possible, cached otherwise)
   const q = cityName() || "Multan"; let c = J("ja_wx", null);
   if (navigator.onLine && (!c || c.q !== q || now - c.ts > 30 * 60000)) { try { c = await Promise.race([loadWeather(true), new Promise(r => setTimeout(() => r(J("ja_wx", null)), 6000))]); } catch (e) {} }
@@ -857,7 +859,8 @@ $("orb").onclick = () => {
 async function convoAsk(text) {
   const g = convo.gen; orbPhase("think");
   $("convoOut").innerHTML = '<div class="cv u" dir="auto">' + esc(text) + '</div><div class="cv a thinking"><span class="spin"></span> Thinking…</div>';
-  const r = await aiAsk(text, null);
+  window.aiOnChunk = t => { if (!convo.on || g !== convo.gen) return; const b = document.querySelector("#convoOut .cv.a.thinking"); if (b) { b.classList.add("streaming"); b.setAttribute("dir", "auto"); b.textContent = t; } };
+  let r; try { r = await aiAsk(text, null); } finally { window.aiOnChunk = null; }
   if (!convo.on || g !== convo.gen) return;
   $("convoOut").innerHTML = '<div class="cv u" dir="auto">' + esc(text) + '</div>' + (r.err ? '<div class="cv a err"><i class="ic" data-ic="info"></i><div dir="auto">' + esc(String(r.text).replace(/^[\u23F3\u26A0\uFE0F\u{1F511}\u{1F4F6}\u{1F310}\s]+/u, "")) + (r.retry ? '<div class="row" style="margin-top:10px"><button class="btn ghost sm" id="convoRetry">↻ Retry</button></div>' : "") + '</div></div>' : '<div class="cv a" dir="auto">' + esc(r.text) + "</div>");
   if (r.retry && $("convoRetry")) $("convoRetry").onclick = () => { const ch = getChat(); if (ch.length && ch[ch.length - 1].err) { ch.pop(); if (ch.length && ch[ch.length - 1].r === "u") ch.pop(); saveChat(ch); } convoAsk(r.retry); };
@@ -916,9 +919,23 @@ function keyCardHTML(where) {
   if (keyOffer) return '<h3>🔑 Gemini key found — use it?</h3><div class="note" style="margin-bottom:8px">A Gemini key was found in your clipboard: <b>' + esc(keyOffer.slice(0, 8)) + "…" + esc(keyOffer.slice(-4)) + '</b></div><div class="row"><button class="btn gold" data-k="use" style="flex:1">✓ Use key</button><button class="btn ghost sm" data-k="no">Not now</button></div>';
   return '<h3>🔑 Turn on AI chat <span class="rt">' + (where === "home" ? '<button class="iconbtn" data-k="hide" aria-label="Hide">✕</button>' : "optional") + '</span></h3><div class="note" style="margin-bottom:10px">1) Tap <b>Get free key</b> → Create API key → Copy. 2) Come back — Jilan finds it automatically.</div>' +
     '<div class="row"><button class="btn gold" data-k="get" style="flex:1">Get free key ↗</button><button class="btn ghost" data-k="paste">📋 Paste</button></div>' +
+    '<button class="btn ghost sm full" data-k="vid" style="margin-top:8px">▶ Watch how (video)</button>' +
     '<div class="row" style="margin-top:8px"><input data-k="inp" placeholder="…or paste key here (AQ… or AIza…)" autocomplete="off" spellcheck="false"><button class="btn sm" data-k="save">Save</button></div>' +
     '<div class="note" style="margin-top:6px">Free. Stays on this phone, sent only to Google. Everything else works without it.</div>';
 }
+/* v2.1.3: how-to-add-key video (online on the store; bundled copy if present) */
+function showKeyVideo() {
+  const v = $("vidV"), d = $("vidDlg"); if (!v || !d) return;
+  const t = $("vidT"); if (t) t.textContent = L("Apni free Gemini key aise lagayein", "How to add your free Gemini key");
+  const online = "https://jilanapps.github.io/jilan-store/jilan-assistant/how-to-key.mp4?v=1";
+  const local = "how-to-key.mp4?v=1";
+  if (!v.src) { v.src = local; v.onerror = () => { if (v.src.indexOf("jilanapps.github.io") < 0) { v.src = online; v.play().catch(() => {}); } else toast(L("Video ke liye internet chahiye", "Video needs internet"), "warn"); }; }
+  d.classList.remove("hidden"); v.currentTime = 0; v.play().catch(() => {});
+}
+function closeKeyVideo() { const v = $("vidV"); try { v.pause(); } catch (e) {} $("vidDlg").classList.add("hidden"); }
+if ($("vidClose")) $("vidClose").onclick = closeKeyVideo;
+if ($("vidDlg")) $("vidDlg").addEventListener("click", e => { if (e.target === $("vidDlg")) closeKeyVideo(); });
+if ($("keyVid")) $("keyVid").onclick = showKeyVideo;
 function renderKeyCards() {
   const has = !!localStorage.getItem(LS_KEY);
   [["aiSetup", "ai"], ["keyCardHome", "home"]].forEach(([id, where]) => {
@@ -929,6 +946,7 @@ function renderKeyCards() {
     el.querySelectorAll("[data-k]").forEach(b => {
       const k = b.dataset.k;
       if (k === "get") b.onclick = () => { if (hasBridge()) N.call("openUrl", "https://aistudio.google.com/apikey"); else window.open("https://aistudio.google.com/apikey", "_blank"); toast("Create a key, tap Copy, then come back", "ok"); };
+      if (k === "vid") b.onclick = showKeyVideo;
       if (k === "paste") b.onclick = async () => { const t = await readClip(); const m = (t || "").match(KEY_RE); if (m) verifyAndSaveKey(m[0]); else toast(t ? "Clipboard doesn't contain a Gemini key (starts with AQ. or AIza)" : "Clipboard is empty — copy the key first", "warn"); };
       if (k === "save") b.onclick = () => { const v = el.querySelector('[data-k="inp"]').value.trim(); const m = v.match(KEY_RE); if (!m) { toast("A Gemini key starts with AQ. or AIza — tap Copy key in Google AI Studio", "warn"); return; } verifyAndSaveKey(m[0]); };
       if (k === "use") b.onclick = () => verifyAndSaveKey(keyOffer);
@@ -1018,7 +1036,8 @@ async function aiSend(fromVoice, override) {
   if (!localStorage.getItem(LS_KEY)) { toast("Add your Gemini key first", "warn"); renderKeyCards(); return; }
   const img = aiImage; aiImage = null; renderAiImg();
   inp.value = ""; renderChatPending(txt || "What is in this photo?", img);
-  const r = await aiAsk(txt || L("Is tasveer mein kya hai? Mukhtasar batayein.", "What is in this photo? Describe briefly."), img);
+  window.aiOnChunk = t => { const tp = document.querySelector("#chat .typing"); if (tp) { tp.classList.add("msg", "a", "streaming"); tp.setAttribute("dir", "auto"); tp.textContent = t; const c = $("chat"); c.scrollTop = c.scrollHeight; } };
+  let r; try { r = await aiAsk(txt || L("Is tasveer mein kya hai? Mukhtasar batayein.", "What is in this photo? Describe briefly."), img); } finally { window.aiOnChunk = null; }
   renderChat();
   if (fromVoice && !r.err) speakReply(r.speak || r.text);
   hfArmFinish();
@@ -1241,7 +1260,6 @@ const PERMS = [
   { k: "contacts", n: "Contacts", d: "Call / WhatsApp people by name", fix: () => N.call("requestPerm", "contacts") },
   { k: "phone", n: "Phone calls", d: "Start calls by voice", fix: () => N.call("requestPerm", "phone") },
   { k: "camera", n: "Camera", d: "Flashlight and photos for AI", fix: () => N.call("requestPerm", "camera") },
-  { k: "a11y", n: "Call End Service", d: "Only for “call band karo”", fix: () => N.call("openSettings", "a11y") },
   { k: "speech", n: "Speech service", d: "Google speech recognition on this phone", fix: () => N.call("openUrl", "https://play.google.com/store/apps/details?id=com.google.android.googlequicksearchbox"), noFix: true }
 ];
 function fixPerm(k) { const p = PERMS.find(x => x.k === k); if (p) { permWaitKind = k; p.fix(); } }
@@ -1285,8 +1303,8 @@ let wzSteps = [], wzIx = 0, wzActive = false;
 const WZ_INFO = { mic: ["🎙️", "Microphone", "For voice commands and voice mode."], notif: ["🔔", "Notifications", "So reminders, timers and events can alert you."], exact: ["⏰", "Alarms & reminders", "So reminders ring exactly on time, even when the phone sleeps."], contacts: ["👥", "Contacts", "To call or WhatsApp people by name."], phone: ["📞", "Phone", "To place calls when you ask."], battery: ["🔋", "Battery", "So Infinix/Tecno don't stop alarms. Choose “Allow”."], a11y: ["♿", "Call End Service (optional)", "Only needed for “call band karo”. Settings will open — turn on Jilan Assistant."] };
 function showWizard(onlyMissing) {
   const p = refreshPerms();
-  const order = ["mic", "notif", "exact", "contacts", "phone", "battery", "a11y"];
-  wzSteps = p ? order.filter(k => p[k] === false && (onlyMissing ? ["mic", "notif", "exact", "battery"].includes(k) : true)) : ["mic", "contacts", "phone", "notif", "a11y"];
+  const order = ["mic", "notif", "exact", "contacts", "phone", "battery"];
+  wzSteps = p ? order.filter(k => p[k] === false && (onlyMissing ? ["mic", "notif", "exact", "battery"].includes(k) : true)) : ["mic", "contacts", "phone", "notif"];
   if (!hasBridge() || !wzSteps.length) { Sraw("ja_setup_done", "1"); if (onlyMissing) toast("Everything needed is already allowed", "ok"); return; }
   wzIx = 0; wzActive = true; renderWz(); $("wizard").classList.remove("hidden");
 }
@@ -1370,7 +1388,9 @@ const GUIDE = [
   ["🌤️ Info", "<i>“what's the weather”</i> · <i>“100 dollars in rupees”</i> · <i>“12 x 8”</i> · <i>“latest news”</i>", "Live answers use Google Search through your Gemini key when allowed"],
   ["🤖 Anything else", "Goes to AI chat if you added a Gemini key. AI can also read a photo, summarise and translate text.", "AI cannot see your screen or other apps"]
 ];
-function renderGuide() { $("guideList").innerHTML = GUIDE.map(g => '<div class="cmd"><b>' + g[0] + '</b><div class="ex">' + g[1] + (g[2] ? "<br>" + esc(g[2]) : "") + "</div></div>").join(""); }
+const RU_EX = /\b(?:karo|kar do|jalao|bujhao|barhao|batao|kholo|lagao|daal do|mein|kitne|rupay|yaad|baje|hai)\b/i;
+function guideEx(h) { if (appLang() === "ru") return h; const parts = String(h).split(" · "); const keep = parts.filter(p => !/<i>/.test(p) || !RU_EX.test(p.replace(/<[^>]+>/g, ""))); return (keep.length ? keep : parts).join(" · "); }
+function renderGuide() { $("guideList").innerHTML = GUIDE.filter(g => !/Find my phone/.test(g[0])).map(g => [g[0], guideEx(g[1]), g[2]]).map(g => '<div class="cmd"><b>' + g[0] + '</b><div class="ex">' + g[1] + (g[2] ? "<br>" + esc(g[2]) : "") + "</div></div>").join(""); }
 
 (function init() {
   const restored = restoreBackupIfNewer();

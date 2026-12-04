@@ -24,6 +24,7 @@
     [/کھول\s*دیں|کھولیں|کھول\s*دو|کھولو/g, "kholo"], [/بند\s*کر\s*دیں|بند\s*کر\s*دو|بند\s*کرو|بند\s*کریں/g, "band karo"],
     [/لگا\s*دیں|لگا\s*دو|لگاؤ|لگاو|لگائیں/g, "lagao"], [/بتا\s*دیں|بتا\s*دو|بتاؤ|بتاو|بتائیں/g, "batao"],
     [/دکھا\s*دیں|دکھا\s*دو|دکھاؤ|دکھاو|دکھائیں/g, "dikhao"], [/سناؤ|سناو|سنائیں|سنا\s*دو/g, "sunao"],
+    [/یاد\s*(?:تو\s*)?(?:کرانا|کروانا|کروا\s*دینا|کروا\s*دیں|کروا\s*دو|کرا\s*دینا|کرا\s*دیں|کرا\s*دو|کراؤ|کرواؤ)/g, "yaad dilao"],
     [/یاد\s*دلانا|یاد\s*دلاؤ|یاد\s*دلاو|یاد\s*دلا\s*دینا|یاد\s*دلائیں/g, "yaad dilao"],
     [/کال\s*کرو|کال\s*کریں|کال\s*لگاؤ|کال\s*لگاو|کال\s*ملاؤ|کال\s*ملاو/g, "call karo"], [/کال/g, "call"],
     [/جلاؤ|جلاو|جلا\s*دو|جلائیں|آن\s*کرو/g, "jalao"], [/لکھو|لکھ\s*دو|لکھیں/g, "likho"], [/بناؤ|بناو|بنا\s*دو|بنائیں/g, "banao"],
@@ -70,6 +71,7 @@
       [/\b(?:dikha\s+dein|dikhaiye|dikhayen|dikhaen|dikha\s+do|dikhado|dikha\s+de|dikhana)\b/g, " dikhao "],
       [/\b(?:suna\s+dein|sunaiye|sunayen|suna\s+do|sunado|suna\s+de|sunana)\b/g, " sunao "],
       [/\b(?:jala\s+dein|jalaiye|jala\s+do|jalado|jala\s+de|jalana|chala\s+do|on\s+karo)\b/g, " jalao "],
+      [/\b(?:yaa?d\s+(?:to\s+)?(?:karana|karaana|krana|kraana|karwana|krwana|karwa\s+dena|karwa\s+do|karwa\s+dein|karwa\s+dijiye|karwa\s+dijiye\s*ga|kara\s+dena|kara\s+do|kara\s+dein|karao|karwao|krao|dila\s+do|dila\s+dein|dilwa\s+dena|dilwa\s+do|dilwana))\b/g, " yaad dilao "],
       [/\b(?:yaad\s+dila\s+dena|yaad\s+dilana|yad\s+dilana|yaad\s+dilaiye|yaad\s+dilayen|yad\s+dilao|yaad\s+karwana|yaad\s+kara\s+dena)\b/g, " yaad dilao "],
       [/\b(?:bhej\s+dein|bhej\s+do|bhejdo|bhejiye|bhejna)\b/g, " bhejo "],
       [/\b(?:likh\s+dein|likh\s+do|likhdo|likhiye|likhna|likh\s+lo)\b/g, " likho "],
@@ -272,6 +274,7 @@
       var CMD = /\b(?:remind me(?: to| about| that)?|set (?:a )?reminder(?: to| for)?|reminder (?:lagao|set karo|set|banao|add karo|add|karo)|yaad dilao|ka reminder|ki reminder|reminder)\b/g;
       var daily = /\b(?:roz(?:ana)?|har roz|daily|every ?day|har din)\b/.test(s);
       var txt = cleanText(s.replace(/\b(?:roz(?:ana)?|har roz|daily|every ?day|har din)\b/g, " "), w ? w.spans : [], CMD);
+      txt = String(txt || "").replace(/\b(?:baje|jara|zara|maine|mujhe)\b/g, " ").replace(/\s+/g, " ").trim();
       return { k: "remAdd", text: txt, when: w ? w.ms : null, hasTime: !!(w && w.hasTime), daily: daily };
     }
     // --- alarm (system clock app)

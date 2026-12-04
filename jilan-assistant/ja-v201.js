@@ -14,9 +14,10 @@ async function aiRun(fn, chain) {
   for (let i = 0; i < chain.length; i++) {
     const tries = i === 0 ? 2 : 1;
     for (let t = 0; t < tries; t++) {
-      let x; try { x = await fn(chain[i]); } catch (e) { x = { status: 0, ok: false, j: null, net: true }; }
+      let x; try { x = await fn(chain[i]); } catch (e) { x = { status: 0, ok: false, j: null, net: true, timeout: !!(e && e.name === "AbortError") }; }
       if (x.ok) { x.model = chain[i]; return x; }
       last = x;
+      if (x.timeout) break;                                          // too slow → next model at once
       const msg = (x.j && x.j.error && x.j.error.message) || "";
       const gone = x.status === 404 || /not found|not supported/i.test(msg);
       if (gone && !/tool|search|ground/i.test(msg)) break;           // model missing → next model
@@ -31,6 +32,7 @@ const STT_LOC = { en: "en-IN", ur: "ur-PK", ru: "ur-PK", hi: "hi-IN", ar: "ar-SA
 const LANG_NAME = { en: "English", ur: "Urdu", ru: "Roman Urdu", hi: "Hindi", ar: "Arabic" };
 const T_ = s => (window.I18N ? I18N.t(s) : s);
 
+
 /* ---------------- settings ---------------- */
 const uiLang = () => localStorage.getItem("ja_uilang") || "en";
 const replyMode = () => localStorage.getItem("ja_replylang") || "auto";
@@ -41,11 +43,36 @@ const voiceName = () => localStorage.getItem("ja_vname") || "Kore";
 let curReply = "en"; // language of the current reply
 function setReplyFor(text) {
   curReply = replyMode() === "auto" && text ? JA.detectLang(text) : uiLang();
-  LANG = (curReply === "ru" || curReply === "ur" || curReply === "hi") ? "ru" : "en"; // local command replies: Roman Urdu or English
+  LANG = appLang(); // v2.1.3: app's own replies follow the chosen app language (English stays English)
 }
+/* v2.1.3: voice input language — Auto lets an English-app user also speak Urdu */
+const vinMode = () => localStorage.getItem("ja_vinlang") || "auto";
+function voiceLoc() {
+  const v = vinMode(); if (v === "en") return "en-IN"; if (v === "ur") return "ur-PK";
+  const l = uiLang(); if (l !== "en") return STT_LOC[l] || "en-IN";
+  return localStorage.getItem("ja_vlast") || "en-IN";
+}
+let vRetry = 0;
+const _onVoiceError = onVoiceError;
+onVoiceError = function (c) {
+  const noMatch = c === "7" || c === "empty";
+  if (noMatch && vinMode() === "auto" && uiLang() === "en" && vRetry < 1 && voiceMode !== "dictate") {
+    vRetry++; vLang = vLang === "ur-PK" ? "en-IN" : "ur-PK";
+    resetVoiceUI();
+    const m = vLang === "ur-PK" ? "Didn't catch that — listening in Urdu now, please say it again" : "Didn't catch that — listening in English now, please say it again";
+    if (convo.on) { $("convoOut").innerHTML = '<div class="note">🎙️ ' + esc(m) + "</div>"; setTimeout(() => { if (convo.on) convoListen(); }, 350); }
+    else { vout('<div class="note">🎙️ ' + esc(m) + "</div>"); setTimeout(startVoice, 350); }
+    return;
+  }
+  vRetry = 0; return _onVoiceError(c);
+};
+function vHeard() { vRetry = 0; if (vinMode() === "auto" && uiLang() === "en" && (vLang === "ur-PK" || vLang === "en-IN")) Sraw("ja_vlast", vLang); }
+const _onVoiceAlts = onVoiceAlts, _onVoiceResult = onVoiceResult;
+onVoiceAlts = function (j) { vHeard(); return _onVoiceAlts(j); };
+onVoiceResult = function (t) { vHeard(); return _onVoiceResult(t); };
 function applyLanguage() {
   const l = uiLang();
-  vLang = STT_LOC[l] || "en-IN";
+  vLang = voiceLoc();
   if (window.I18N) I18N.set(l);
   setReplyFor("");
   try { if (hfOn && hfSupported()) { Assistant.handsFreeStop(); setTimeout(() => { try { Assistant.handsFreeStart(vLang); } catch (e) {} }, 400); } } catch (e) {}
@@ -221,13 +248,51 @@ sysPrompt = function (q) {
     (mem.length ? "\n\nThings the user told you earlier (on-phone memory — use them when relevant, e.g. \"you told me…\"; never claim to remember anything else):\n- " + mem.join("\n- ") : "");
 };
 const LIVE_RE = /\b(news|khabar|khabrein|headlines?|latest|today|tonight|aaj|abhi|current(ly)?|price|prices|rate|rates|qeemat|keemat|score|match|weather|mausam|forecast|dollar|gold|sona|petrol|diesel|election|won|winner|stock|bitcoin|crypto|result|results|2026|2027|this week|yesterday|kal ka|live)\b|خبر|قیمت|ریٹ|आज|खबर|اخبار|سعر/i;
-async function geminiCall2(contents, model, live, q) {
+const AI_TIMEOUT = 20000;
+function thinkOff(model) { return localStorage.getItem("ja_nothink_" + model) === "1"; }
+/** v2.1.3: one Gemini chat call — low thinking (faster), 20 s timeout, streamed text when the page asked for it (window.aiOnChunk) */
+async function geminiCall2(contents, model, live, q, noThink) {
   const key = localStorage.getItem(LS_KEY);
   const body = { system_instruction: { parts: [{ text: sysPrompt(q) }] }, contents: contents };
   if (live) body.tools = [{ google_search: {} }];
-  const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + encodeURIComponent(key), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  let j = null; try { j = await res.json(); } catch (e) {}
-  return { status: res.status, ok: res.ok, j: j };
+  const think = !noThink && !thinkOff(model) && /gemini-3/.test(model);
+  if (think) body.generationConfig = { thinkingConfig: { thinkingLevel: "low" } };
+  const onChunk = typeof window.aiOnChunk === "function" ? window.aiOnChunk : null;
+  const stream = !!(onChunk && window.ReadableStream && window.TextDecoder) && localStorage.getItem("ja_nostream") !== "1";
+  const url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + (stream ? ":streamGenerateContent?alt=sse&" : ":generateContent?") + "key=" + encodeURIComponent(key);
+  const ctl = new AbortController(); let tm = setTimeout(() => ctl.abort(), AI_TIMEOUT);
+  const bump = () => { clearTimeout(tm); tm = setTimeout(() => ctl.abort(), AI_TIMEOUT); };
+  try {
+    const res = await fetch(url, { method: "POST", signal: ctl.signal, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (!res.ok || !stream || !res.body || /json/i.test(res.headers.get("content-type") || "")) {
+      let j = null; try { j = await res.json(); } catch (e) {}
+      if (Array.isArray(j)) j = j[0] || null;
+      const msg = (j && j.error && j.error.message) || "";
+      if (think && res.status === 400 && /think/i.test(msg)) { Sraw("ja_nothink_" + model, "1"); clearTimeout(tm); return geminiCall2(contents, model, live, q, true); }
+      return { status: res.status, ok: res.ok, j: j };
+    }
+    const rd = res.body.getReader(), dec = new TextDecoder(); let buf = "", txt = "", gm = null, fin = null, got = false;
+    const take = line => {
+      line = line.trim(); if (!line.startsWith("data:")) return;
+      let o; try { o = JSON.parse(line.slice(5).trim()); } catch (e) { return; }
+      got = true; const c = o.candidates && o.candidates[0]; if (!c) return;
+      const p = c.content && c.content.parts; if (p) { const add = p.filter(x => !x.thought).map(x => x.text || "").join(""); if (add) { txt += add; try { onChunk(txt); } catch (e) {} } }
+      if (c.groundingMetadata || c.grounding_metadata) gm = c.groundingMetadata || c.grounding_metadata;
+      if (c.finishReason) fin = c.finishReason;
+    };
+    for (;;) {
+      const { value, done } = await rd.read(); if (done) break; bump();
+      buf += dec.decode(value, { stream: true }); let k;
+      while ((k = buf.indexOf("\n")) >= 0) { take(buf.slice(0, k)); buf = buf.slice(k + 1); }
+    }
+    take(buf);
+    if (!got) return { status: 0, ok: false, j: null, net: true };
+    const cand = { content: { role: "model", parts: [{ text: txt }] }, finishReason: fin }; if (gm) cand.groundingMetadata = gm;
+    return { status: 200, ok: true, j: { candidates: [cand] } };
+  } catch (e) {
+    if (e && e.name === "AbortError") return { status: 0, ok: false, j: null, net: true, timeout: true };
+    throw e;
+  } finally { clearTimeout(tm); }
 }
 geminiCall = function (contents, model) { return geminiCall2(contents, model, false, ""); };
 aiAsk = async function (text, img) {
@@ -340,7 +405,7 @@ $("qaImage").onclick = () => { go("s-ai"); $("aiInp").placeholder = T_("Describe
 /* ---------------- smart events (meeting at 2 → heads-up + spoken line with the user's name) ---------------- */
 const getEvents = () => J("ja_events", []) || [];
 const EV_TR = { Meeting: ["میٹنگ", "मीटिंग", "الاجتماع"], "Doctor appointment": ["ڈاکٹر کی اپائنٹمنٹ", "डॉक्टर की अपॉइंटमेंट", "موعد الطبيب"], Interview: ["انٹرویو", "इंटरव्यू", "المقابلة"], Class: ["کلاس", "क्लास", "الحصة"], Exam: ["امتحان", "परीक्षा", "الامتحان"], Wedding: ["شادی", "शादी", "الزفاف"], Party: ["پارٹی", "पार्टी", "الحفلة"], Dawat: ["دعوت", "दावत", "الدعوة"], Appointment: ["اپائنٹمنٹ", "अपॉइंटमेंट", "الموعد"] };
-function evLang(ev) { return replyMode() === "auto" ? (ev.lang || "en") : uiLang(); }
+function evLang(ev) { const u = uiLang(); if (u === "en" || u === "ar") return "en"; return replyMode() === "auto" ? (ev.lang && ev.lang !== "en" ? ev.lang : u) : u; }
 function evTime(ms, lg) { const d = new Date(ms), h = d.getHours() % 12 || 12, m = d.getMinutes(); const hm = h + (m ? ":" + pad(m) : ""); if (lg === "en") return hm + " " + (d.getHours() < 12 ? "AM" : "PM"); return hm; }
 function evLine(ev, kind) {
   const lg = evLang(ev), nm = userName(), tm = evTime(ev.when, lg), base = ev.label || ev.title;
@@ -466,7 +531,7 @@ aiSend = async function (fromVoice, override) {
 const _buildBrief = buildBrief;
 buildBrief = async function () {
   setReplyFor(""); const ru = R(), lines = await _buildBrief(), now = Date.now();
-  const nm = userName(); if (nm && lines[0]) lines[0].t = lines[0].t.replace("Assalam-o-Alaikum!", "Assalam-o-Alaikum " + nm + "!");
+  const nm = userName(); if (nm && lines[0]) lines[0].t = lines[0].t.replace("Assalam-o-Alaikum!", "Assalam-o-Alaikum " + nm + "!").replace("Hello!", "Hello " + nm + "!");
   const ev = getEvents().filter(e => e.when > now && sameDay(e.when, now)).sort((a, b) => a.when - b.when);
   const add = [];
   add.push({ i: "📅", t: ev.length ? (ru ? "Aaj ke events: " : "Today's events: ") + ev.map(e => e.title + " " + fmtT(e.when)).join(", ") + "." : (ru ? "Aaj koi event nahi." : "No events today.") });
@@ -489,22 +554,23 @@ const _renderSettings = renderSettings;
 renderSettings = function () {
   _renderSettings(); fillVoiceSel();
   if (document.activeElement !== $("nameInp")) $("nameInp").value = userName();
-  $("uiLangSel").value = uiLang(); $("replyLangSel").value = replyMode(); $("earlySel").value = String(earlyMin());
+  $("uiLangSel").value = uiLang(); $("replyLangSel").value = replyMode(); if ($("vinLangSel")) $("vinLangSel").value = vinMode(); $("earlySel").value = String(earlyMin());
   $("voiceMode").value = vMode(); $("voiceName").value = voiceName();
   const em = localStorage.getItem("ja_acct"); $("acctNote").textContent = em ? "Google account: " + em + " — used only to fill your name (stays on this phone)." : "Optional. Used in reminders, e.g. \"Dr Asif, are you ready for your meeting?\"";
   $("voiceNote").textContent = !localStorage.getItem(LS_KEY) ? "Natural voice needs your Gemini key — using the phone voice." : (Date.now() < natDownUntil ? "Natural voice paused (quota/error) — using the phone voice for a few minutes." : "Natural voice falls back to the phone voice automatically when there is no internet, no key or no quota.");
 };
 function v201SaveSettings() {
   const nm = $("nameInp").value.trim().slice(0, 40); Sraw("ja_name", nm); N.call("setUserName", nm);
-  const ul = $("uiLangSel").value, ch = ul !== uiLang(); Sraw("ja_uilang", ul); Sraw("ja_replylang", $("replyLangSel").value);
+  const ul = $("uiLangSel").value, ch = ul !== uiLang(); Sraw("ja_uilang", ul); Sraw("ja_replylang", $("replyLangSel").value); if ($("vinLangSel") && $("vinLangSel").value !== vinMode()) { Sraw("ja_vinlang", $("vinLangSel").value); applyLanguage(); }
   const eo = earlyMin(); Sraw("ja_early", $("earlySel").value); Sraw("ja_voice", $("voiceMode").value); Sraw("ja_vname", $("voiceName").value);
   if (ch) applyLanguage(); renderHeaderUser(); renderDash(); syncNativeRems(); cacheEventVoice();
   if (eo !== earlyMin()) toast("New events get a heads-up " + earlyMin() + " min before", "ok");
 }
 window.v201SaveSettings = v201SaveSettings;
+if ($("vinLangSel")) $("vinLangSel").onchange = () => { Sraw("ja_vinlang", $("vinLangSel").value); localStorage.removeItem("ja_vlast"); applyLanguage(); toast("Voice input: " + $("vinLangSel").selectedOptions[0].textContent, "ok"); };
 $("uiLangSel").onchange = () => { Sraw("ja_uilang", $("uiLangSel").value); applyLanguage(); toast("Language: " + LANG_NAME[uiLang()], "ok"); };
 $("voiceTry").onclick = async () => {
-  const vn = $("voiceName").value, line = L("Assalam-o-Alaikum! Main Jilan hun, aap ka assistant.", "Assalam-o-Alaikum! I'm Jilan, your assistant.");
+  const vn = $("voiceName").value, line = L("Assalam-o-Alaikum! Main Jilan hun, aap ka assistant.", "Hello! I'm Jilan, your assistant.");
   if (!localStorage.getItem(LS_KEY)) { toast("Add your Gemini key first (AI chat)", "warn"); return; }
   if (!navigator.onLine) { toast("No internet — natural voice needs a connection", "warn"); return; }
   toast("Loading " + vn + "…");
