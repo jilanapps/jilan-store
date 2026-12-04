@@ -190,7 +190,7 @@
     "google": "com.google.android.googlequicksearchbox", "youtube music": "com.google.android.apps.youtube.music", imo: "com.imo.android.imoim"
   };
   JA.SYSAPPS = { camera: "camera", gallery: "gallery", photos: "gallery", settings: "settings", clock: "clock", calculator: "calculator", calendar: "calendar", dialer: "dialer", phone: "dialer", messages: "messages", sms: "messages", contacts: "contacts", files: "files" };
-  JA.TABS = { tasbeeh: "s-more:tasbeeh", tasbih: "s-more:tasbeeh", qibla: "s-more:qibla", kharcha: "s-more:expense", expenses: "s-more:expense", expense: "s-more:expense", udhaar: "s-more:udhaar", udhar: "s-more:udhaar", medicine: "s-more:meds", dawai: "s-more:meds", birthdays: "s-more:bdays", backup: "s-more:backup", dua: "s-more:dua", tools: "s-more", more: "s-more", tasks: "s-tasks", task: "s-tasks", goals: "s-tasks:goals", reminders: "s-rems", reminder: "s-rems", notes: "s-notes", "ai chat": "s-ai", namaz: "s-namaz", prayer: "s-namaz", guide: "s-voice:guide" };
+  JA.TABS = { medicine: "s-more:meds", dawai: "s-more:meds", birthdays: "s-more:bdays", backup: "s-more:backup", memory: "s-more:memory", yaadasht: "s-more:memory", tools: "s-more", more: "s-more", tasks: "s-tasks", task: "s-tasks", goals: "s-tasks:goals", reminders: "s-rems", reminder: "s-rems", notes: "s-notes", "ai chat": "s-ai", guide: "s-voice:guide" };
   function appKey(name) {
     var n = (name || "").replace(/\bapp\b/g, "").replace(/\s+/g, " ").trim();
     if (JA.APPS[n]) return { pkg: JA.APPS[n], name: n };
@@ -220,14 +220,6 @@
     // --- flashlight
     if (/\b(?:light|torch|batti|flash ?light|flash)\s*(?:jalao|on|kholo)\b|\bturn\s*on\s*(?:the\s*)?(?:flash ?light|torch)\b|\b(?:flash ?light|torch)\s*on\b/.test(s)) return { k: "flashOn" };
     if (/\b(?:light|torch|batti|flash ?light|flash)\s*(?:band(?: karo)?|off|bujhao|bujha do)\b|\bturn\s*off\s*(?:the\s*)?(?:flash ?light|torch)\b/.test(s)) return { k: "flashOff" };
-    // --- tasbeeh ("subhan allah 33")
-    var DH = [["subhan ?allah", "Subhan Allah"], ["alhamdu ?lillah", "Alhamdulillah"], ["allahu? ?akbar", "Allahu Akbar"], ["astaghfirullah", "Astaghfirullah"], ["la ilaha illallah", "La ilaha illallah"], ["durood(?: shareef| sharif)?", "Durood"]];
-    for (var di = 0; di < DH.length; di++) {
-      if (new RegExp("\\b" + DH[di][0] + "\\b").test(s)) { var tn = JA.numWords(s).match(/(\d{1,4})/); return { k: "tasbeeh", dhikr: DH[di][1], target: tn ? Math.min(9999, +tn[1]) : 33 }; }
-    }
-    if (/\b(?:tasbeeh|tasbih)\b/.test(s)) { var tn2 = JA.numWords(s).match(/(\d{1,4})/); return { k: "tasbeeh", dhikr: "", target: tn2 ? +tn2[1] : 0 }; }
-    // --- qibla
-    if (/\b(?:qibla|qiblah|kaaba|kabah?)\b/.test(s) && !/\bkab hai\b/.test(s)) return { k: "qibla" };
     // --- whatsapp voice/video call by contact name
     m = s.match(/^(.+?)\s+ko\s+whatsapp\s+(video\s+)?(?:call|kaal)\s*(?:karo|lagao|milao|kar do|kar)?$/) || s.match(/^(.+?)\s+ko\s+(video\s+)?(?:call|kaal)\s+whatsapp\s+(?:par|pe|se)\s*(?:karo|lagao)?$/);
     if (m) return { k: "waCall", target: m[1].trim(), video: !!m[2] };
@@ -236,9 +228,6 @@
     // --- voice → whatsapp (no contact: share sheet, user picks chat + taps send)
     m = s.match(/^whatsapp\s+(?:par|pe|mein|me)\s+(?:likho|bhejo|message\s+likho|msg\s+likho)\s+(.+)$/) || s.match(/^(?:whatsapp\s+(?:message|msg)\s+likho|share on whatsapp|whatsapp this)\s*[:\-]?\s*(.+)$/);
     if (m) return { k: "waShare", text: m[1].trim() };
-    // --- udhaar register
-    m = JA.numWords(s).match(/^(.+?)\s+(ko|se)\s+(?:rs\.?\s*)?(\d+(?:\.\d+)?)\s*(?:rs|rupees?|rupay|rupaye)?\s+(?:ka\s+|ki\s+)?(?:udhaar|udhar|qarz|qarza)\s*(diya|de diya|dia|liya|le liya|lia|lena|dena)?/);
-    if (m) { var dirG = m[2] === "ko" ? !/^l/.test(m[4] || "") : /^d/.test(m[4] || "") ; if (m[2] === "se") dirG = false; return { k: "udhaar", person: m[1].trim(), amt: parseFloat(m[3]), dir: dirG ? "given" : "taken" }; }
     // --- my day / briefing
     if (/\b(?:mera din|aaj ka din|din batao|din kaisa|my day|daily briefing|briefing|aaj ka khulasa|aaj kya kya hai|what'?s my day|plan for today|today'?s plan)\b/.test(s)) return { k: "myDay" };
     // --- timer (before reminder/alarm: "5 minute ka timer")
@@ -283,18 +272,8 @@
     // --- note
     m = s.match(/\b(?:note\s*(?:likho|banao|karo|add karo|add|save karo)|note kar lo|write (?:a )?note|take (?:a )?note|make (?:a )?note|note down)\s*[:\-]?\s+(.+)$/) || s.match(/^note\s*[:\-]\s*(.+)$/);
     if (m) return { k: "noteAdd", text: m[1].trim() };
-    // --- prayer
-    if (/\b(?:namaz|prayer|salah|salat|azan|azaan)\b/.test(s)) {
-      if (/\b(?:fajr|zuhr|zohar|dhuhr|asr|maghrib|isha|esha)\b/.test(s)) { var pn = s.match(/\b(fajr|zuhr|zohar|dhuhr|asr|maghrib|isha|esha)\b/)[1]; return { k: "prayerOne", name: pn }; }
-      if (/\b(?:agli|next|kab|kitne baje|waqt|time|timing|auqaat|kitna)\b/.test(s)) return { k: "prayerNext" };
-      return { k: "prayerOpen" };
-    }
-    if (/\b(?:fajr|zuhr|zohar|dhuhr|asr|maghrib|isha)\s+(?:kab|ka waqt|kitne baje|time)\b/.test(s)) return { k: "prayerOne", name: s.match(/\b(fajr|zuhr|zohar|dhuhr|asr|maghrib|isha)\b/)[1] };
     // --- weather
     if (/\b(?:mausam|weather|temperature|garmi|sardi|barish|rain|forecast)\b/.test(s)) return { k: "weather" };
-    // --- hadith / quran
-    if (/\bhadees\b/.test(s)) return { k: "hadith" };
-    if (/\b(?:aaj ki ayat|ayat|quran (?:ki )?ayat|quran verse|verse of the day|daily quran)\b/.test(s)) return { k: "quran" };
     // --- battery
     if (/\bbattery\b|\bcharging\b|\bcharge kitna\b/.test(s)) return { k: "battery" };
     // --- date / time
@@ -345,7 +324,7 @@
     if (m) {
       var nm = m[1].replace(/\b(?:app|application|ko)\b/g, "").replace(/\s+/g, " ").trim();
       if (nm) {
-        if (/^(?:my |mere |apne )?(tasks?|goals|reminders?|notes|namaz|prayer|guide|ai chat)(?: tab)?$/.test(nm)) { var tb = nm.replace(/^(?:my |mere |apne )/, "").replace(/ tab$/, ""); return { k: "openTab", tab: JA.TABS[tb] || "s-home" }; }
+        if (/^(?:my |mere |apne )?(tasks?|goals|reminders?|notes|guide|ai chat|memory)(?: tab)?$/.test(nm)) { var tb = nm.replace(/^(?:my |mere |apne )/, "").replace(/ tab$/, ""); return { k: "openTab", tab: JA.TABS[tb] || "s-home" }; }
         var tk = nm.replace(/^(?:my |mere |apne )/, "").replace(/ (?:tab|counter|register|log)$/, "");
         if (JA.TABS[tk]) return { k: "openTab", tab: JA.TABS[tk] };
         var ak = appKey(nm); ak.k = "openApp"; return ak;
@@ -359,14 +338,6 @@
       var from = key(cm2[2]); var rest = s.slice(s.indexOf(cm2[0]) + cm2[0].length);
       var tm2 = rest.match(/\b(dollars?|usd|euros?|eur|pounds?|gbp|dirhams?|aed|riyals?|reyals?|sar|rupees?|pkr)\b/);
       return { k: "currency", amt: parseFloat(cm2[1]), from: from, to: tm2 ? key(tm2[1]) : (from === "PKR" ? "USD" : "PKR") };
-    }
-    // --- expense log ("500 sabzi", "kharcha 1200 bijli bill", "spent 300 on petrol")
-    var es = JA.numWords(s);
-    m = es.match(/^(?:kharcha|kharch|expense|spent|kharche)\s*(?:rs\.?\s*)?(\d+(?:\.\d+)?)\s*(?:rs|rupees?|rupay|rupaye)?\s*(?:on|for|ki|ka|ke)?\s*(.*)$/) ||
-        es.match(/^(?:rs\.?\s*)?(\d+(?:\.\d+)?)\s*(?:rs|rupees?|rupay|rupaye)?\s+(?:ki|ka|ke|on|for)?\s*([a-z][a-z ]{1,30}?)\s*(?:ka kharcha|ki kharcha|kharcha|kharch|liya|li|lia|khareeda|khareedi|dalwaya|diye|diya|spent)?$/);
-    if (m && +m[1] > 0 && !/\b(?:minute|second|ghanta|hour|baje|percent|din|days?|saal|year|timer|alarm|dollars?|usd|euros?|riyals?|dirhams?)\b/.test(es)) {
-      var cat = (m[2] || "").replace(/\b(?:ka|ki|ke|ko|par|pe|mein|me|on|for|the|kharcha|kharch)\b/g, " ").replace(/\s+/g, " ").trim();
-      return { k: "expense", amt: parseFloat(m[1]), cat: cat || "other" };
     }
     // --- calculator
     if (/\b(?:calculate|kitna hota hai|kitne hote hain|hisab|jama|zarb|taqseem|plus|minus|multiply|divided|times)\b/.test(s) || /^[\d\s+\-*/x×÷%.()]+$/.test(s)) {
@@ -487,6 +458,116 @@
     abbottabad: [34.1688, 73.2215], mardan: [34.2012, 72.0397], "mirpur": [33.1484, 73.7518], gujrat: [32.5731, 74.0789], kasur: [31.1187, 74.4507],
     makkah: [21.3891, 39.8579], madinah: [24.5247, 39.5692], riyadh: [24.7136, 46.6753], jeddah: [21.4858, 39.1925], dubai: [25.2048, 55.2708], "abu dhabi": [24.4539, 54.3773],
     doha: [25.2854, 51.531], london: [51.5072, -0.1276]
+  };
+
+
+  /* ================= v2.0.1: language detection ================= */
+  var RU_W = /\b(hai|hay|hain|hy|he|ka|ki|ke|ko|mein|mai|main|aap|ap|mera|meri|mere|kal|aaj|baje|bje|bjy|kya|kia|kar|karo|krna|nahi|nai|kab|kaise|kaisa|yaad|batao|btao|kholo|tum|hun|hoon|ho|raha|rahi|sath|saath|wala|wali|dena|jana|jaana|lena|acha|achha|theek|thik|bhai|sahab|dawai|abhi|phir|lekin|aur|se|par|pe|bhi|sirf|bohat|bahut|kuch|koi|kaun|kahan|kyun|banao|chahiye|sakte|sakta|hoga|tha|thi)\b/g;
+  var EN_W = /\b(the|is|are|am|i|you|my|what|have|has|at|to|for|please|can|will|of|and|in|on|it|this|that|with|your|was|be|do|does|how|when|where|who|why|tell|show|set|make|an|a)\b/g;
+  JA.detectLang = function (t) {
+    t = String(t || "");
+    if (/[\u0900-\u097F]/.test(t)) return "hi";
+    if (/[\u0600-\u06FF]/.test(t)) return /[ٹڈڑںےۓہھگکپچژیۃ]/.test(t) ? "ur" : "ar";
+    var l = t.toLowerCase();
+    var ru = (l.match(RU_W) || []).length, en = (l.match(EN_W) || []).length;
+    return ru > en ? "ru" : (ru && ru === en ? "ru" : "en");
+  };
+  /* locale for speech by script of the text that will be spoken */
+  JA.ttsLocale = function (t) {
+    t = String(t || "");
+    if (/[\u0900-\u097F]/.test(t)) return "hi-IN";
+    if (/[\u0600-\u06FF]/.test(t)) return /[ٹڈڑںےۓہھگکپچژیۃ]/.test(t) ? "ur-PK" : "ar-SA";
+    return "en-IN";
+  };
+
+  /* ================= v2.0.1: smart event detection ================= */
+  var PRE = [
+    // Hindi (Devanagari)
+    [/मीटिंग/g, " meeting "], [/बैठक/g, " meeting "], [/डॉक्टर|डाक्टर/g, " doctor "], [/इंटरव्यू/g, " interview "], [/क्लास/g, " class "], [/परीक्षा|एग्जाम/g, " exam "],
+    [/शादी/g, " shaadi "], [/पार्टी/g, " party "], [/बजे/g, " baje "], [/कल/g, " kal "], [/आज/g, " aaj "], [/परसों/g, " parson "], [/सुबह/g, " subah "], [/शाम/g, " shaam "],
+    [/रात/g, " raat "], [/दोपहर/g, " dopahar "], [/है|हैं/g, " hai "], [/जाना/g, " jana "], [/को/g, " ko "], [/के पास/g, " ke paas "], [/साढ़े/g, " saade "],
+    [/[०-९]/g, function (d) { return String(d.charCodeAt(0) - 0x966); }],
+    // Arabic
+    [/اجتماع/g, " meeting "], [/موعد/g, " appointment "], [/الطبيب|طبيب/g, " doctor "], [/مقابلة/g, " interview "], [/حفلة/g, " party "], [/زفاف|عرس/g, " wedding "],
+    [/الساعة/g, " at "], [/غدا|غداً/g, " tomorrow "], [/اليوم/g, " today "], [/مساء|المساء/g, " evening "], [/صباحا|صباحاً|الصباح/g, " morning "], [/ليلا|الليل/g, " night "],
+    // Urdu script extras
+    [/میٹنگ|میٹینگ/g, " meeting "], [/ملاقات/g, " mulaqat "], [/ڈاکٹر/g, " doctor "], [/شادی/g, " shaadi "], [/کلاس/g, " class "], [/امتحان/g, " exam "], [/پیپر/g, " paper "],
+    [/انٹرویو/g, " interview "], [/دعوت/g, " dawat "], [/پارٹی/g, " party "], [/جانا/g, " jana "], [/ہسپتال/g, " hospital "], [/اپائنٹمنٹ/g, " appointment "], [/پاس/g, " paas "]
+  ];
+  var EVK = [
+    [/\b(?:zoom|webinar|online meeting|google meet)\b/, "Online meeting"],
+    [/\b(?:meeting|meetin|metting|meating|mting|mulaqat|mulakat|milna|milne)\b/, "Meeting"],
+    [/\b(?:interview)\b/, "Interview"],
+    [/\b(?:appointment|appoinment|apointment)\b/, "Appointment"],
+    [/\b(?:doctor|docter|dr|hospital|clinic|checkup|check up)\b/, "Doctor appointment"],
+    [/\b(?:class|lecture|tuition|tution)\b/, "Class"],
+    [/\b(?:exam|paper|test)\b/, "Exam"],
+    [/\b(?:flight)\b/, "Flight"], [/\b(?:train)\b/, "Train"],
+    [/\b(?:wedding|shaadi|shadi|barat|baraat|nikah|walima|mehndi)\b/, "Wedding"],
+    [/\b(?:party|birthday party)\b/, "Party"], [/\b(?:dawat|dinner|lunch)\b/, "Dawat"],
+    [/\b(?:court|hearing|peshi)\b/, "Court hearing"], [/\b(?:presentation)\b/, "Presentation"],
+    [/\b(?:function|event|program|programme|mehfil|jalsa)\b/, "Event"],
+    [/\b(?:visit)\b/, "Visit"]
+  ];
+  var DAYPART = /\b(?:am|pm|a\.m|p\.m|subah|morning|savere|raat|night|shaam|evening|dopahar|noon|afternoon|tonight)\b/;
+  JA.parseEvent = function (raw, nowMs) {
+    var now = nowMs || Date.now(), t = String(raw || "");
+    if (!t.trim()) return null;
+    var lang = JA.detectLang(t);
+    var x = t;
+    for (var i = 0; i < PRE.length; i++) x = x.replace(PRE[i][0], PRE[i][1]);
+    var s = JA.norm(x)
+      .replace(/\b(?:bjy|bjay|bjey|bje|bajy|bajai|bjai|bajain|bajein)\b/g, " baje ")
+      .replace(/\b(\d{1,2})\s*(?:o'?clock|oclock)\b/g, "$1 baje")
+      .replace(/\s+/g, " ").trim();
+    // questions about events are not new events
+    if (/\b(?:kab hai|kab he|when is|what time is|kitne baje hai)\b/.test(s) && !/\d/.test(s.replace(/\b(?:kab hai|kab he|when is)\b.*$/, ""))) return null;
+    var label = null;
+    for (var k = 0; k < EVK.length; k++) if (EVK[k][0].test(s)) { label = EVK[k][1]; break; }
+    var going = /\b(?:jana hai|jana he|jaana hai|jana hy|jana|jaana|have to go|need to go|going to)\b/.test(s);
+    if (!label && !going) return null;
+    if (!label) { var place = s.match(/\b([a-z]+)\s+(?:jana|jaana)\b/); label = place && !/^(?:ko|ne|hai|baje|\d+)$/.test(place[1]) ? cap(place[1]) + " visit" : "Going out"; }
+    var w = JA.parseWhen(s, now);
+    if (!w || !w.hasTime) return null;
+    var ms = w.ms, d = new Date(ms), hasPart = DAYPART.test(s);
+    var ambiguous = !hasPart && !w.rel;
+    if (ambiguous && d.getHours() >= 1 && d.getHours() <= 6) { ms += 12 * 3600e3; } // "meeting at 2" = 2 PM, not 2 AM
+    if (ms <= now) ms += 24 * 3600e3;
+    // who with
+    var withM = s.match(/\bwith\s+([a-z][a-z ]{1,25}?)(?:\s+(?:at|on|tomorrow|today|kal|aaj)\b|$)/) || s.match(/\b([a-z][a-z]{1,20})\s+(?:ke|ki)\s+(?:sath|saath)\b/) || s.match(/\b([a-z][a-z]{1,20})\s+se\s+(?:milna|mulaqat|meeting)\b/);
+    var title = label;
+    if (withM && !/^(?:meri|mera|mere|ek|aik|a|an|the|my|ki|ke)$/.test(withM[1].trim())) title += " with " + withM[1].trim().replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+    if (label === "Doctor appointment" && /\b(?:dr|doctor)\s+([a-z]{3,15})\b/.test(s)) { var dn = s.match(/\b(?:dr|doctor)\s+([a-z]{3,15})\b/)[1]; if (!/^(?:ke|ki|ka|ko|se|paas|pass|sahab|sahib|appointment|at|on|hai)$/.test(dn)) title = "Doctor appointment (Dr " + cap(dn) + ")"; }
+    return { k: "event", title: title, label: label, when: ms, ambiguous: ambiguous, lang: lang, text: t.trim() };
+  };
+  function cap(w) { return w.charAt(0).toUpperCase() + w.slice(1); }
+
+  /* ================= v2.0.1: memory + image commands ================= */
+  JA.parseMemCmd = function (raw) {
+    var t = String(raw || "").trim(), m;
+    var u = t.replace(/^(?:hey |ok )?jilan[, ]+/i, "");
+    if ((m = u.match(/^(?:please\s+)?remember(?:\s+that|\s+this)?\s*[:,-]?\s+(.{3,})$/i))) return { k: "memAdd", text: m[1].trim() };
+    if ((m = u.match(/^(?:ye|yeh|ye baat|yeh baat)?\s*yaad\s*rakh(?:o|na|ein|en|iye|lo)\s*(?:ke|ki|k|keh)?\s*[:,-]?\s+(.{3,})$/i))) return { k: "memAdd", text: m[1].trim() };
+    if ((m = u.match(/^(.{3,}?)\s*[,-]?\s*(?:ye|yeh)?\s*yaad\s*rakh(?:o|na|ein|en|iye|lo)$/i))) return { k: "memAdd", text: m[1].trim() };
+    if ((m = u.match(/^یاد\s*رکھ(?:و|نا|یں|یے|لو)\s*(?:کہ|کے)?\s*(.{3,})$/))) return { k: "memAdd", text: m[1].trim() };
+    if ((m = u.match(/^(.{3,}?)\s*یاد\s*رکھ(?:و|نا|یں|یے|لو)$/))) return { k: "memAdd", text: m[1].trim() };
+    if ((m = u.match(/^forget(?:\s+that|\s+about)?\s+(.{2,})$/i))) return { k: "memForget", text: m[1].trim() };
+    if ((m = u.match(/^bh?ool\s*ja(?:o|ana|aiye|ayein|ein)\s*(?:ke|ki|k)?\s+(.{2,})$/i))) return { k: "memForget", text: m[1].trim() };
+    if ((m = u.match(/^(.{2,}?)\s*(?:wali baat|ki baat|ko)?\s*bh?ool\s*ja(?:o|ana|aiye|ayein|ein)$/i))) return { k: "memForget", text: m[1].trim() };
+    if ((m = u.match(/^(.{2,}?)\s*بھول\s*جا(?:ؤ|و|ئیں|یں)$/)) || (m = u.match(/^بھول\s*جا(?:ؤ|و|ئیں|یں)\s+(.{2,})$/))) return { k: "memForget", text: m[1].trim() };
+    if (/^(?:what do you (?:remember|know) about me|mere baare (?:mein|me) kya yaad hai|tumhe kya yaad hai|aap ko kya yaad hai)\??$/i.test(u)) return { k: "memList" };
+    return null;
+  };
+  JA.parseImageCmd = function (raw) {
+    var t = String(raw || "").trim(), m;
+    var u = t.replace(/^(?:hey |ok )?jilan[, ]+/i, "");
+    if ((m = u.match(/^(?:please\s+)?(?:create|make|generate|draw|design)\s+(?:me\s+)?(?:an?\s+)?(?:image|picture|photo|pic|drawing|poster|logo|wallpaper)\s+(?:of|for|showing|with)?\s*(.{2,})$/i))) return { k: "imgGen", prompt: m[1].trim() };
+    if ((m = u.match(/^(?:ek|aik|1)?\s*(?:tasveer|tasvir|tasweer|image|picture|photo|pic)\s+(?:banao|bana do|banayein|banaen|bnao)\s*[:,-]?\s*(.{2,})$/i))) return { k: "imgGen", prompt: m[1].trim() };
+    if ((m = u.match(/^(.{2,}?)\s+(?:ki|ka|ke)\s+(?:ek\s+|aik\s+)?(?:tasveer|tasvir|tasweer|image|picture|photo|pic)\s+(?:banao|bana do|banayein|banaen|bnao)$/i))) return { k: "imgGen", prompt: m[1].trim() };
+    if ((m = u.match(/^(.{2,}?)\s*(?:کی|کا)\s*(?:ایک\s*)?تصویر\s*(?:بناؤ|بناو|بنا\s*دو|بنائیں)$/)) || (m = u.match(/^(?:ایک\s*)?تصویر\s*(?:بناؤ|بناو|بنا\s*دو|بنائیں)\s*(.{2,})$/))) return { k: "imgGen", prompt: m[1].trim() };
+    if ((m = u.match(/^(.{2,}?)\s+(?:की|का)\s+(?:एक\s+)?(?:तस्वीर|फोटो|चित्र)\s+(?:बनाओ|बना दो)$/))) return { k: "imgGen", prompt: m[1].trim() };
+    if (/^(?:create|make|generate)\s+(?:an?\s+)?(?:image|picture)$|^(?:ek\s+)?(?:tasveer|tasvir)\s+banao$/i.test(u)) return { k: "imgGen", prompt: "" };
+    return null;
   };
 
   if (typeof module !== "undefined" && module.exports) module.exports = JA; else root.JA = JA;

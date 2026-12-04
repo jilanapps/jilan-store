@@ -1,6 +1,6 @@
-/* ===== Jilan Assistant v2.0 — app logic (UI + native bridge). Pure parsing/astronomy lives in ja-core.js ===== */
+/* ===== Jilan Assistant v2.0.1 — app logic (UI + native bridge). Pure parsing/astronomy lives in ja-core.js ===== */
 "use strict";
-const APPV = "2.0", APPVC = 7;
+const APPV = "2.0.1", APPVC = 8;
 const GEMINI_MODEL = "gemini-3.8-flash"; // if Google retires this model, change only this line
 const APK_URL = "https://jilanapps.github.io/jilan-store/jilan-assistant/jilan-assistant.apk";
 const $ = id => document.getElementById(id);
@@ -27,7 +27,7 @@ function S(k, v) {
   scheduleBackup(); return true;
 }
 function Sraw(k, v) { try { localStorage.setItem(k, v); localStorage.setItem("ja__rev", String(Date.now())); scheduleBackup(); } catch (e) { toast("Could not save setting", "err"); } }
-const BACKUP_KEYS = ["ja_lang", "ja_tasks", "ja_rems", "ja_goals", "ja_notes", "ja_city", "ja_home", "ja_gkey", "ja_chat", "ja_spk", "ja_auto", "ja_vlang", "ja_handsfree", "ja_timer", "ja_setup_done", "ja_nz", "ja_snooze", "ja_wx", "ja_geo"];
+const BACKUP_KEYS = ["ja_lang", "ja_uilang", "ja_replylang", "ja_name", "ja_mem", "ja_memon", "ja_hist", "ja_events", "ja_early", "ja_voice", "ja_vname", "ja_tasks", "ja_rems", "ja_goals", "ja_notes", "ja_city", "ja_home", "ja_gkey", "ja_chat", "ja_spk", "ja_auto", "ja_vlang", "ja_handsfree", "ja_timer", "ja_setup_done", "ja_snooze", "ja_wx", "ja_geo"];
 function scheduleBackup() {
   if (!N.fn("backupPut")) return;
   clearTimeout(backupT);
@@ -75,11 +75,10 @@ $("dlg").addEventListener("click", e => { if (e.target === $("dlg")) closeDlg(nu
 const confirmDel = (what) => dialog("Delete " + what + "?", "This cannot be undone.", [{ label: "Cancel", cls: "ghost", v: false }, { label: "Delete", cls: "danger", v: true }]);
 
 /* ---------------- language (spoken/text replies) ---------------- */
-let LANG = localStorage.getItem("ja_lang") || "ru"; // "ru" = Roman Urdu replies, "en" = English replies
+let LANG = "en"; // v2.0.1: reply language for local command replies ("ru" = Roman Urdu, else English); set per message by ja-v201.js
 const R = () => LANG === "ru";
 const L = (ru, en) => (LANG === "ru" ? ru : en);
-function updLangBtn() { $("langBtn").textContent = "Replies: " + (R() ? "Roman Urdu" : "English"); const s = $("replySel"); if (s) s.value = LANG; }
-$("langBtn").onclick = () => { LANG = R() ? "en" : "ru"; Sraw("ja_lang", LANG); updLangBtn(); renderAll(); toast("Spoken replies: " + (R() ? "Roman Urdu" : "English"), "ok"); };
+function updLangBtn() {}
 
 /* ---------------- time helpers ---------------- */
 const fmtT = ms => new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -120,7 +119,7 @@ function nnotify(t, b) {
 }
 
 /* ---------------- navigation ---------------- */
-const NAV = [["s-home", "🏠", "Home"], ["s-tasks", "✅", "Tasks"], ["s-rems", "⏰", "Remind"], ["s-namaz", "🕌", "Namaz"], ["s-ai", "🤖", "AI"], ["s-notes", "📝", "Notes"], ["s-voice", "🎙️", "Voice"], ["s-more", "🧰", "More"]];
+const NAV = [["s-home", "🏠", "Home"], ["s-tasks", "✅", "Tasks"], ["s-rems", "⏰", "Remind"], ["s-ai", "🤖", "AI"], ["s-notes", "📝", "Notes"], ["s-voice", "🎙️", "Voice"], ["s-more", "🧰", "More"]];
 let curTab = "s-home";
 function buildNav() {
   const nv = $("nav"); nv.innerHTML = "";
@@ -133,9 +132,7 @@ function go(target) {
   const navS = s === "s-settings" ? "s-more" : s;
   document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.s === navS));
   if (s === "s-more") openTool(sub || ""); else if (sub) setSub(s, sub);
-  if (s !== "s-more") qiblaStop();
   if (s === "s-home") renderDash();
-  if (s === "s-namaz") renderNamaz();
   if (s === "s-settings") renderSettings();
   if (s === "s-rems") { renderRems(); renderAlarmStatus(); }
   window.scrollTo(0, 0);
@@ -269,7 +266,7 @@ function remAct(id, act) {
 }
 function renderRems() {
   const a = getRems(); const el = $("remList"); el.innerHTML = "";
-  if (!a.length) { el.innerHTML = '<div class="empty"><span class="e">⏰</span>No reminders. Add one above or say <b>"kal subah 8 baje yaad dilao dawai leni hai"</b>.</div>'; return; }
+  if (!a.length) { el.innerHTML = '<div class="empty"><span class="e">⏰</span>No reminders. Add one above or say <b>"remind me tomorrow at 8 am to take medicine"</b>.</div>'; return; }
   const now = Date.now();
   const up = a.filter(r => !r.done && (r.rep === "daily" || !r.fired)), past = a.filter(r => !(!r.done && (r.rep === "daily" || !r.fired)));
   const mk = (r) => {
@@ -325,12 +322,11 @@ function ringInApp(kind, id, text, title) {
   if (!N.v2()) nnotify(kind === "timer" ? "⏱️ Time's up!" : "⏰ Reminder", text);
   nspeak((kind === "timer" ? L("Timer khatam: ", "Timer finished: ") : L("Yaad dihani: ", "Reminder: ")) + text);
   const btns = kind === "rem" ? [{ label: "Dismiss", cls: "ghost", v: "dismiss" }, { label: "Snooze " + snoozeMin() + "m", cls: "ghost", v: "snooze" }, { label: "Done", v: "done" }] : [{ label: "Dismiss", cls: "ghost", v: "dismiss" }, { label: "Snooze " + snoozeMin() + "m", cls: "ghost", v: "snooze" }];
-  const isQa = String(id).startsWith("qa-");
-  dialog(title || (kind === "timer" ? "⏱️ Time's up!" : "⏰ Reminder"), isQa ? showAyatAlarm() : '<div style="font-size:17px;color:var(--txt);margin:6px 0">' + esc(text) + "</div>", btns).then(v => {
+  dialog(title || (kind === "timer" ? "⏱️ Time's up!" : "⏰ Reminder"), '<div style="font-size:17px;color:var(--txt);margin:6px 0">' + esc(text) + "</div>", btns).then(v => {
     ringOpen = null; stopSpeak();
     if (!v) v = "dismiss";
     if (N.fn("alarmAction")) N.call("alarmAction", kind, id, v); // native updates its own state + stops the ringing notification
-    if (kind === "rem" && String(id).indexOf("-") > 0 && /^(sys|qa|bd|md|ud)-/.test(id)) { if (v === "done" && id.startsWith("md-")) medTaken(id.split("-")[1]); if (v === "snooze") toast("Snoozed " + snoozeMin() + " min", "ok"); return; }
+    if (kind === "rem" && String(id).indexOf("-") > 0 && /^(sys|qa|bd|md|ud|ev)-/.test(id)) { if (v === "done" && id.startsWith("md-")) medTaken(id.split("-")[1]); if (v === "snooze") toast("Snoozed " + snoozeMin() + " min", "ok"); return; }
     if (kind === "rem") { if (v === "done" || v === "snooze") remAct(id, v); else { const a = getRems(); const r = a.find(z => z.id === id); if (r && r.rep !== "daily") { r.fired = true; saveRems(a); } renderRems(); } }
     else if (kind === "timer") { if (v === "snooze") { if (!N.fn("alarmAction")) timerStart(snoozeMin() * 60, J("ja_timer", {}).label || "Timer", true); else { S("ja_timer", { end: Date.now() + snoozeMin() * 6e4, label: J("ja_timer", {}).label || "Timer" }); tickTimer(); } toast("Timer snoozed " + snoozeMin() + " min", "ok"); } else { localStorage.removeItem("ja_timer"); tickTimer(); } }
   });
@@ -372,7 +368,6 @@ function onAlarmOpen() {
   }
   else if (o.kind === "timer") { go("s-rems"); ringInApp("timer", "t", o.title || "Timer"); }
   else if (o.kind === "timerview") go("s-rems");
-  else if (o.kind === "prayer") go("s-namaz");
 }
 function onNativeResume() { onNativeEvents(); refreshPerms(); renderAll(); syncNativeRems(); setTimeout(checkClipForKey, 400); }
 
@@ -405,7 +400,7 @@ $("timerGo").onclick = () => { const m = parseFloat($("timerMin").value); if (!(
 $("timerCancel").onclick = async () => { if (await dialog("Cancel the timer?", "", [{ label: "Keep", cls: "ghost", v: false }, { label: "Cancel timer", cls: "danger", v: true }])) timerCancel(false); };
 $("qaTimer").onclick = () => { timerStart(300, "5-minute timer"); go("s-rems"); };
 
-/* ================= LOCATION (shared by weather + namaz) ================= */
+/* ================= LOCATION (weather) ================= */
 function cityName() { return (localStorage.getItem("ja_city") || "").trim(); }
 function getGeo() { return J("ja_geo", null); } // {q, name, lat, lng, src:"geo"|"table"|"manual", ts}
 function tableLookup(q) { const k = (q || "").toLowerCase().replace(/[^a-z ]/g, "").trim(); const c = JA.CITIES[k]; return c ? { q: q, name: q, lat: c[0], lng: c[1], src: "table", ts: Date.now() } : null; }
@@ -441,91 +436,18 @@ function geoNow() { // synchronous best guess for instant render
   return tableLookup(q) || g || { q: "Multan", name: "Multan (default)", lat: 30.1575, lng: 71.5249, src: "table" };
 }
 
-/* ================= NAMAZ ================= */
-const NZ_DEF = { method: "karachi", asr: "hanafi", adj: { fajr: 0, sunrise: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 }, notify: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true } };
-function nzCfg() { const c = J("ja_nz", null) || {}; return { method: c.method || NZ_DEF.method, asr: c.asr || NZ_DEF.asr, adj: Object.assign({}, NZ_DEF.adj, c.adj || {}), notify: Object.assign({}, NZ_DEF.notify, c.notify || {}) }; }
-function nzOpts() { const g = geoNow(), c = nzCfg(); return { lat: g.lat, lng: g.lng, method: c.method, asr: c.asr, adj: c.adj }; }
-function todayPrayers() { return JA.prayerTimes(new Date(), nzOpts()); }
-function nextPrayer() { return JA.nextPrayer(nzOpts(), Date.now()); }
-function syncNativePrayers() {
-  if (!N.fn("syncPrayers")) return null;
-  const c = nzCfg(), o = nzOpts(), list = [], now = Date.now();
-  for (let d = 0; d < 14; d++) {
-    const day = new Date(); day.setDate(day.getDate() + d);
-    const pt = JA.prayerTimes(day, o);
-    JA.PRAYERS.forEach(k => { if (c.notify[k] && pt[k].getTime() > now) list.push({ t: pt[k].getTime(), n: JA.PNAME[k] }); });
-  }
-  return N.json("syncPrayers", JSON.stringify(list));
-}
-function renderNamaz() {
-  const g = geoNow(), c = nzCfg(), pt = todayPrayers(), np = nextPrayer(), now = Date.now();
-  $("nzLoc").textContent = "📍 " + (g.name || g.q) + (g.src === "table" && !cityName() ? " — set your city below" : "");
-  $("nzDate").textContent = new Date().toLocaleDateString([], { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-  const rows = $("nzRows"); rows.innerHTML = "";
-  ["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"].forEach(k => {
-    const d = document.createElement("div"); const isNext = np && np.key === k && sameDay(np.at, now); const past = pt[k].getTime() <= now && !isNext;
-    d.className = "prow" + (isNext ? " next" : past ? " past" : "");
-    const sw = k === "sunrise" ? '<span style="width:44px"></span>' : '<label class="sw" aria-label="Notify ' + JA.PNAME[k] + '"><input type="checkbox" data-k="' + k + '" ' + (c.notify[k] ? "checked" : "") + "><span></span></label>";
-    d.innerHTML = '<span class="n">' + (k === "sunrise" ? "🌅 " : "🕌 ") + JA.PNAME[k] + '</span><span class="tm">' + fmtT(pt[k]) + "</span>" + sw;
-    rows.appendChild(d);
-  });
-  rows.querySelectorAll("input[data-k]").forEach(i => i.onchange = () => {
-    const cfg = J("ja_nz", {}) || {}; cfg.notify = Object.assign({}, nzCfg().notify, { [i.dataset.k]: i.checked }); S("ja_nz", cfg);
-    const r = syncNativePrayers(); renderNzNote(r);
-    toast(JA.PNAME[i.dataset.k] + " notification " + (i.checked ? "ON" : "OFF"), "ok");
-  });
-  renderNzNote(null);
-  // settings controls
-  const ms = $("nzMethod"); if (!ms.options.length) Object.keys(JA.METHODS).forEach(k => { const o = document.createElement("option"); o.value = k; o.textContent = JA.METHODS[k].name; ms.appendChild(o); });
-  ms.value = c.method; $("nzAsr").value = c.asr;
-  if (document.activeElement !== $("nzCity")) $("nzCity").value = cityName();
-  $("nzCityNote").textContent = g.src === "manual" ? "Using exact coordinates " + (+g.lat).toFixed(4) + ", " + (+g.lng).toFixed(4) : g.src === "geo" ? "Location found online: " + g.name : g.src === "table" ? "Using built-in location for " + (g.q || "Multan") : "";
-  const adj = $("nzAdj"); if (!adj.dataset.built) {
-    adj.dataset.built = "1";
-    ["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"].forEach(k => { const r = document.createElement("div"); r.className = "row"; r.style.marginBottom = "6px"; r.innerHTML = '<span style="flex:1">' + JA.PNAME[k] + '</span><input type="number" min="-60" max="60" step="1" data-adj="' + k + '" style="flex:0 0 90px" aria-label="' + JA.PNAME[k] + ' minutes"><span class="note" style="width:30px">min</span>'; adj.appendChild(r); });
-    adj.querySelectorAll("input").forEach(i => i.onchange = () => { const cfg = J("ja_nz", {}) || {}; cfg.adj = Object.assign({}, nzCfg().adj, { [i.dataset.adj]: Math.max(-60, Math.min(60, Math.round(+i.value || 0))) }); S("ja_nz", cfg); renderNamaz(); syncNativePrayers(); toast(JA.PNAME[i.dataset.adj] + " adjusted", "ok"); });
-  }
-  adj.querySelectorAll("input").forEach(i => { if (document.activeElement !== i) i.value = c.adj[i.dataset.adj] || 0; });
-  tickPrayer();
-}
-function renderNzNote(r) {
-  const el = $("nzNotifyNote"); if (!el) return;
-  if (!hasBridge()) { el.textContent = "Prayer notifications work in the Android app."; return; }
-  if (!N.v2()) { el.innerHTML = 'Update the app to v2.0 for prayer notifications. <a style="color:var(--gold)" href="' + APK_URL + '">Update</a>'; return; }
-  const on = Object.values(nzCfg().notify).filter(Boolean).length;
-  el.textContent = on ? "You'll get a notification at each switched-on prayer for the next 14 days (renewed each time you open the app)." : "All prayer notifications are off.";
-}
-$("nzMethod").onchange = () => { const cfg = J("ja_nz", {}) || {}; cfg.method = $("nzMethod").value; S("ja_nz", cfg); renderNamaz(); syncNativePrayers(); renderDash(); toast("Method: " + JA.METHODS[cfg.method].name, "ok"); };
-$("nzAsr").onchange = () => { const cfg = J("ja_nz", {}) || {}; cfg.asr = $("nzAsr").value; S("ja_nz", cfg); renderNamaz(); syncNativePrayers(); renderDash(); toast("Asr: " + (cfg.asr === "hanafi" ? "Hanafi" : "Shafi"), "ok"); };
+/* v2.0.1: prayer times removed (user order). syncNativePrayers only clears the native queue left by v2.0. */
+function syncNativePrayers() { return N.fn("syncPrayers") ? N.json("syncPrayers", "[]") : null; }
+function renderNamaz() {} function tickPrayer() {}
 async function setCity(q, fromSettings) {
   q = (q || "").trim(); if (!q) { toast("Type a city name", "warn"); return false; }
   Sraw("ja_city", q); const g0 = getGeo(); if (g0 && g0.src === "manual") localStorage.removeItem("ja_geo");
   toast("Finding " + q + "…");
   const g = await resolveLocation(true);
   if (!g) { toast("City not found. Check the spelling (e.g. Multan, Lahore).", "err"); return false; }
-  renderNamaz(); syncNativePrayers(); renderDash(); loadWeather(true);
+  renderDash(); loadWeather(true);
   toast("Location set: " + g.name + (g.src === "table" ? " (offline list)" : ""), "ok"); return true;
 }
-$("nzCitySave").onclick = () => setCity($("nzCity").value);
-$("nzCity").addEventListener("keydown", e => { if (e.key === "Enter") $("nzCitySave").click(); });
-$("nzLLSave").onclick = () => {
-  const la = parseFloat($("nzLat").value), ln = parseFloat($("nzLng").value);
-  if (!(la >= -66 && la <= 66) || !(ln >= -180 && ln <= 180)) { toast("Enter a valid latitude (-66..66) and longitude", "warn"); return; }
-  S("ja_geo", { q: cityName() || "Custom", name: (cityName() || "Custom location") + " (exact)", lat: la, lng: ln, src: "manual", ts: Date.now() });
-  renderNamaz(); syncNativePrayers(); renderDash(); toast("Exact location saved", "ok");
-};
-function tickPrayer() {
-  const np = nextPrayer(); if (!np) return;
-  const left = (np.at.getTime() - Date.now()) / 1000;
-  const name = JA.PNAME[np.key], when = fmtT(np.at);
-  if ($("nzNext")) $("nzNext").textContent = name + " · " + when;
-  if ($("nzCount")) $("nzCount").textContent = fmtClock(left);
-  if ($("npName")) $("npName").textContent = name;
-  if ($("npIn")) $("npIn").textContent = when + " · in " + (left >= 3600 ? Math.floor(left / 3600) + "h " + Math.floor((left % 3600) / 60) + "m" : Math.floor(left / 60) + "m " + pad(Math.floor(left % 60)) + "s");
-  if (left <= 1 && curTab === "s-namaz") setTimeout(renderNamaz, 1500);
-}
-setInterval(tickPrayer, 1000);
-$("npTile").onclick = () => go("s-namaz");
 
 /* ================= WEATHER (Open-Meteo, no key; cached for offline) ================= */
 const WCODE = { 0: ["Clear sky", "saaf aasman", "☀️"], 1: ["Mostly clear", "halke badal", "🌤️"], 2: ["Partly cloudy", "kuch badal", "⛅"], 3: ["Overcast", "ghane badal", "☁️"], 45: ["Fog", "dhund", "🌫️"], 48: ["Fog", "dhund", "🌫️"], 51: ["Light drizzle", "halki boonda-bandi", "🌦️"], 53: ["Drizzle", "boonda-bandi", "🌦️"], 55: ["Heavy drizzle", "tez boonda-bandi", "🌧️"], 61: ["Light rain", "halki barish", "🌦️"], 63: ["Rain", "barish", "🌧️"], 65: ["Heavy rain", "tez barish", "🌧️"], 71: ["Light snow", "halki barf", "🌨️"], 73: ["Snow", "barf", "🌨️"], 75: ["Heavy snow", "tez barf", "❄️"], 80: ["Rain showers", "barish ke chheente", "🌦️"], 81: ["Showers", "barish", "🌧️"], 82: ["Heavy showers", "tez barish", "⛈️"], 95: ["Thunderstorm", "garaj-chamak", "⛈️"], 96: ["Thunderstorm, hail", "aandhi aur ole", "⛈️"], 99: ["Thunderstorm, hail", "aandhi aur ole", "⛈️"] };
@@ -567,7 +489,7 @@ async function tellWeather(out) {
   const c = await loadWeather(true);
   const s = wxSentence(c, q);
   if (s) { out && out('<div class="card" style="margin:0"><b>' + (WCODE[c.code] ? WCODE[c.code][2] : "🌡️") + " " + esc(q) + '</b><div style="font-size:26px;font-weight:800;margin:4px 0">' + c.temp + '°C</div><div class="note">' + esc(wdesc(c.code)) + " · feels " + c.feels + "° · humidity " + c.hum + "%</div>" + (c._err ? '<div class="note" style="color:var(--org)">Offline — showing last saved weather</div>' : "") + "</div>"); nspeak(s); }
-  else { const m = c && c._err === "nocity" ? L("Sheher nahi mila — Settings mein sheher likhein", "City not found — set your city in Settings") : L("Internet nahi — mausam maloom nahi ho saka", "No internet — couldn't get the weather"); out && out('<div class="note">⚠️ ' + esc(m) + "</div>"); nspeak(m); }
+  else { const noc = c && c._err === "nocity"; const m = noc ? L("Sheher nahi mila — Settings mein sheher likhein", "City not found — set your city in Settings") : L("Internet nahi — mausam maloom nahi ho saka", "No internet — couldn't get the weather"); out && out('<div class="note">⚠️ ' + esc(noc ? "City not found — set your city in Settings" : "No internet — couldn't get the weather") + "</div>"); nspeak(m); }
 }
 $("wxTile").onclick = () => { $("wxDesc").innerHTML = '<span class="spin"></span> Updating…'; loadWeather(true).then(c => { renderWxTile(); if (c && c._err) toast(c._err === "offline" ? "Offline — showing last saved weather" : "Could not update weather", "warn"); else toast("Weather updated", "ok"); }); };
 
@@ -580,13 +502,9 @@ function renderDash() {
   $("stTasks").textContent = getTasks().filter(x => !x.done).length;
   $("stRems").textContent = todaysRems().length;
   $("stGoals").textContent = getGoals().filter(g => g.pct < 100).length;
-  renderWxTile(); tickPrayer(); renderPermAlert(); renderDaily();
+  renderWxTile(); renderPermAlert();
 }
-function renderDaily() {
-  const now = new Date(), doy = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 864e5);
-  const h = HADITH[doy % HADITH.length], v = QURAN[doy % QURAN.length];
-  $("dailyCard").innerHTML = '<h3>📜 Daily inspiration</h3><div dir="rtl" style="font-size:19px;line-height:2;text-align:right">' + esc(v.a) + '</div><div class="note" style="color:var(--txt);margin:4px 0">"' + esc(v.u) + '"</div><div class="note">📖 ' + esc(v.r) + '</div><div style="height:1px;background:var(--line);margin:12px 0"></div><div class="note" style="color:var(--txt)">"' + esc(h[0]) + '"</div><div class="note">— ' + esc(h[1]) + "</div>";
-}
+function renderDaily() {}
 async function buildBrief() {
   const ru = R(), lines = [], now = Date.now();
   lines.push({ i: "👋", t: ru ? "Assalam-o-Alaikum! Aaj " + new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + " hai." : "Assalam-o-Alaikum! Today is " + new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) + "." });
@@ -594,10 +512,6 @@ async function buildBrief() {
   const q = cityName() || "Multan"; let c = J("ja_wx", null);
   if (navigator.onLine && (!c || c.q !== q || now - c.ts > 30 * 60000)) { try { c = await Promise.race([loadWeather(true), new Promise(r => setTimeout(() => r(J("ja_wx", null)), 6000))]); } catch (e) {} }
   const ws = wxSentence(c, q); lines.push({ i: "🌤️", t: ws || (ru ? "Mausam: internet nahi, is liye maloom nahi ho saka." : "Weather: unavailable (no internet).") });
-  // prayers
-  const pt = todayPrayers(), np = nextPrayer();
-  const rest = JA.PRAYERS.filter(k => pt[k].getTime() > now);
-  if (np) lines.push({ i: "🕌", t: (ru ? "Agli namaz " + JA.PNAME[np.key] + " " + fmtT(np.at) + " baje, " + speakDur((np.at - now) / 1000) + " baad." : "Next prayer: " + JA.PNAME[np.key] + " at " + fmtT(np.at) + ", in " + speakDur((np.at - now) / 1000) + ".") + (rest.length > 1 ? (ru ? " Aaj ki baqi namazein: " : " Remaining today: ") + rest.map(k => JA.PNAME[k] + " " + fmtT(pt[k])).join(", ") + "." : "") });
   // tasks
   const tasks = getTasks().filter(x => !x.done), t = todayISO(), over = tasks.filter(x => x.due && x.due < t), dueT = tasks.filter(x => x.due === t);
   if (!tasks.length) lines.push({ i: "✅", t: ru ? "Koi baqi task nahi. Zabardast!" : "No pending tasks. Great!" });
@@ -734,13 +648,8 @@ async function contactAction(kind, name, msg, out) {
 /* ================= VOICE INPUT ================= */
 let voiceMode = "cmd"; // cmd | task | aichat | dictate
 let recog = null, listenTimer = null;
-let vLang = localStorage.getItem("ja_vlang") || "ur-PK";
-function updVLangBtns() { $("vlangUr").className = "btn sm" + (vLang === "ur-PK" ? "" : " ghost"); $("vlangEn").className = "btn sm" + (vLang === "en-US" ? "" : " ghost"); }
-function setVLang(l) {
-  vLang = l; Sraw("ja_vlang", l); updVLangBtns(); toast("Voice language: " + (l === "ur-PK" ? "Urdu" : "English"), "ok");
-  try { if (hfOn && hfSupported()) { Assistant.handsFreeStop(); setTimeout(() => { try { Assistant.handsFreeStart(l); } catch (e) {} }, 400); } } catch (e) {}
-}
-$("vlangUr").onclick = () => setVLang("ur-PK"); $("vlangEn").onclick = () => setVLang("en-US");
+let vLang = "en-IN"; // v2.0.1: set from Settings > Language by ja-v201.js
+function updVLangBtns() {}
 function vout(html) { const o = $("voiceOut"); if (o) o.innerHTML = html; const b = $("convoOut"); if (b && convo.on) b.innerHTML = html; }
 function resetVoiceUI() { listening = false; clearTimeout(listenTimer); listenTimer = null; $("micBig").classList.remove("lis"); if (!convo.on) orbState("idle"); $("micState").textContent = "Tap the mic…"; }
 function voiceFail(msg) {
@@ -791,7 +700,7 @@ function runVoiceAlts(alts, single) {
     vout(heard + '<div class="note" style="margin-top:6px"><span class="spin"></span> Asking AI…</div>');
     if (convo.on) convoAsk(alts[0]); else { $("aiInp").value = alts[0]; go("s-ai"); aiSend(true); }
   } else {
-    vout(heard + '<div class="note" style="margin-top:8px">❓ Not a known command. Try: “WhatsApp kholo” • “Ammi ko call karo” • “5 minute ka timer” • “mera din batao”. Add a Gemini key in AI chat to ask anything.</div>');
+    vout(heard + '<div class="note" style="margin-top:8px">❓ Not a known command. Try: “open WhatsApp” • “call Ammi” • “set a timer for 5 minutes” • “what’s my day”. Add a Gemini key in AI chat to ask anything.</div>');
     nspeak(L("Ye command nahi mili", "Command not recognised")); if (convo.on) convoAfterSpeak();
   }
   hfArmFinish();
@@ -826,12 +735,7 @@ function runIntent(it, raw, out) {
     case "taskList": { const a = getTasks().filter(x => !x.done); go("s-tasks"); say(out, "✅", a.length ? L("Aap ke " + a.length + " task baqi hain: ", "You have " + a.length + " pending tasks: ") + a.slice(0, 5).map(x => x.t).join(", ") : L("Koi baqi task nahi", "No pending tasks")); return true; }
     case "taskAdd": addTask(it.text, dueISO(it.due)); say(out, "✅", L("Task add ho gaya: ", "Task added: ") + it.text); return true;
     case "noteAdd": addNote(it.text); say(out, "📝", L("Note save ho gaya: ", "Note saved: ") + it.text); return true;
-    case "prayerNext": { const np = nextPrayer(); say(out, "🕌", L("Agli namaz " + JA.PNAME[np.key] + ", " + fmtT(np.at) + " baje, " + speakDur((np.at - Date.now()) / 1000) + " baad", "Next prayer is " + JA.PNAME[np.key] + " at " + fmtT(np.at) + ", in " + speakDur((np.at - Date.now()) / 1000))); return true; }
-    case "prayerOne": { const key = JA.PALIAS[it.name] || "dhuhr"; const pt = todayPrayers(); say(out, "🕌", JA.PNAME[key] + L(" aaj " + fmtT(pt[key]) + " baje hai", " today is at " + fmtT(pt[key]))); return true; }
-    case "prayerOpen": go("s-namaz"); { const np = nextPrayer(); say(out, "🕌", L("Agli namaz " + JA.PNAME[np.key] + " " + fmtT(np.at) + " baje", "Next prayer " + JA.PNAME[np.key] + " at " + fmtT(np.at))); } return true;
     case "weather": tellWeather(out).then(() => { if (convo.on) convoAfterSpeak(); }); return true;
-    case "hadith": tellHadith(out); return true;
-    case "quran": tellQuran(out); return true;
     case "battery": { const b = N.json("getBattery"); if (!b || b.pct < 0) say(out, "🔋", L("Battery Android app mein maloom hoti hai", "Battery works in the Android app")); else say(out, "🔋", "Battery " + b.pct + "%" + (b.charging ? L(", charge ho rahi hai", ", charging") : "")); return true; }
     case "date": say(out, "📅", L("Aaj ", "Today is ") + new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })); return true;
     case "time": say(out, "🕐", L("Is waqt " + fmtT(Date.now()) + " hain", "It is " + fmtT(Date.now()))); return true;
@@ -867,10 +771,6 @@ function runIntent(it, raw, out) {
     case "photo": N.call("takePhoto"); say(out, "📸", L("Camera khol raha hun", "Opening camera")); return true;
     case "currency": doCurrency(it.amt, it.from, it.to, out); return true;
     case "calc": say(out, "🧮", L("Jawab: ", "Answer: ") + it.result); return true;
-    case "tasbeeh": go("s-more:tasbeeh"); tsbSet(it.dhikr, it.target); say(out, "📿", it.dhikr ? (it.dhikr + " — " + L("target ", "target ") + (it.target || 33)) : L("Tasbeeh khol di", "Tasbeeh opened")); return true;
-    case "qibla": go("s-more:qibla"); say(out, "🕋", L("Qibla " + Math.round(qiblaDeg()) + " degree, shumaal se", "Qibla is " + Math.round(qiblaDeg()) + "° from North")); return true;
-    case "expense": addExpense(it.amt, it.cat); say(out, "💸", L("Kharcha likh liya: Rs " + it.amt + " " + it.cat + ". Is mahine kul Rs " + monthTotal().toLocaleString(), "Expense saved: Rs " + it.amt + " " + it.cat + ". This month: Rs " + monthTotal().toLocaleString())); return true;
-    case "udhaar": it.person = it.person.replace(/\b\w/g, c => c.toUpperCase()); addUdhaar(it.person, it.amt, it.dir, ""); say(out, "📒", it.dir === "given" ? L(it.person + " ko Rs " + it.amt + " udhaar diya — likh liya", "Saved: lent Rs " + it.amt + " to " + it.person) : L(it.person + " se Rs " + it.amt + " udhaar liya — likh liya", "Saved: borrowed Rs " + it.amt + " from " + it.person)); return true;
   }
   return false;
 }
@@ -880,10 +780,6 @@ async function doCurrency(amt, from, to, out) {
   catch (e) { say(out, "💱", L("Currency rate ke liye internet chahiye", "Internet needed for currency rates")); }
 }
 function dayIdx(n) { const now = new Date(); return Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 864e5) % n; }
-function tellHadith(out) { const h = HADITH[dayIdx(HADITH.length)]; out && out('<div class="card" style="margin:0"><b>📜 Hadith of the day</b><div style="margin:8px 0;line-height:1.8">“' + esc(h[0]) + '”</div><div class="note">— ' + esc(h[1]) + "</div></div>"); nspeak(L("Aaj ki hadees: ", "Today's hadith: ") + h[0]); if (convo.on) convoAfterSpeak(); }
-function tellQuran(out) { const v = QURAN[dayIdx(QURAN.length)]; out && out('<div class="card" style="margin:0"><b>📖 Verse of the day</b><div dir="rtl" style="margin:8px 0;line-height:2.1;font-size:1.25em;text-align:right">' + esc(v.a) + '</div><div style="line-height:1.8">“' + esc(v.u) + '”</div><div class="note">📖 ' + esc(v.r) + "</div></div>"); nspeak(L("Aaj ki ayat: ", "Today's verse: ") + v.u); if (convo.on) convoAfterSpeak(); }
-$("qaHadith").onclick = () => { go("s-voice:voice"); tellHadith(vout); };
-$("qaQuran").onclick = () => { go("s-voice:voice"); tellQuran(vout); };
 
 /* ================= ORB VOICE MODE (continuous conversation, like ChatGPT voice) ================= */
 const convo = { on: false, phase: "", fails: 0, hfWas: false, ttsT: null, gen: 0 };
@@ -1005,7 +901,7 @@ function hfExitNow() {
 const KEY_RE = /AIza[0-9A-Za-z_\-]{35}/;
 let keyOffer = null, keyDismissed = false;
 function keyCardHTML(where) {
-  if (keyOffer) return '<h3>🔑 Key mil gayi — lagayein?</h3><div class="note" style="margin-bottom:8px">A Gemini key was found in your clipboard: <b>' + esc(keyOffer.slice(0, 8)) + "…" + esc(keyOffer.slice(-4)) + '</b></div><div class="row"><button class="btn gold" data-k="use" style="flex:1">✓ Use this key</button><button class="btn ghost sm" data-k="no">Not now</button></div>';
+  if (keyOffer) return '<h3>🔑 Gemini key found — use it?</h3><div class="note" style="margin-bottom:8px">A Gemini key was found in your clipboard: <b>' + esc(keyOffer.slice(0, 8)) + "…" + esc(keyOffer.slice(-4)) + '</b></div><div class="row"><button class="btn gold" data-k="use" style="flex:1">✓ Use key</button><button class="btn ghost sm" data-k="no">Not now</button></div>';
   return '<h3>🔑 Turn on AI chat <span class="rt">' + (where === "home" ? '<button class="iconbtn" data-k="hide" aria-label="Hide">✕</button>' : "optional") + '</span></h3><div class="note" style="margin-bottom:10px">1) Tap <b>Get free key</b> → Create API key → Copy. 2) Come back — Jilan finds it automatically.</div>' +
     '<div class="row"><button class="btn gold" data-k="get" style="flex:1">Get free key ↗</button><button class="btn ghost" data-k="paste">📋 Paste</button></div>' +
     '<div class="row" style="margin-top:8px"><input data-k="inp" placeholder="…or paste key here (AIza…)" autocomplete="off" spellcheck="false"><button class="btn sm" data-k="save">Save</button></div>' +
@@ -1037,7 +933,7 @@ async function checkClipForKey() {
   if (localStorage.getItem(LS_KEY) || keyOffer) return;
   if (!N.fn("readClipboard")) return; // browsers ask permission for clipboard reads — only on button tap there
   const t = await readClip(); const m = (t || "").match(KEY_RE);
-  if (m && m[0] !== localStorage.getItem("ja_keyrej")) { keyOffer = m[0]; renderKeyCards(); toast("Key mil gayi — lagayein?", "ok", { label: "Use", fn: () => verifyAndSaveKey(keyOffer) }); }
+  if (m && m[0] !== localStorage.getItem("ja_keyrej")) { keyOffer = m[0]; renderKeyCards(); toast("Gemini key found — use it?", "ok", { label: "Use key", fn: () => verifyAndSaveKey(keyOffer) }); }
 }
 async function verifyAndSaveKey(k) {
   if (!k) return;
@@ -1060,7 +956,6 @@ function updToggles() { $("spkBtn").textContent = speakerOn ? "🔊 Voice: ON" :
 function speakReply(t) { if (!speakerOn || !t) return; orbSpeak(t); hfMarkSpoke(t); if (hasBridge() && N.fn("speakChat")) { try { Assistant.speakChat(t); return; } catch (e) {} } try { if ("speechSynthesis" in window) { const u = new SpeechSynthesisUtterance(t); u.onend = () => onTtsDone(); speechSynthesis.cancel(); speechSynthesis.speak(u); } } catch (e) {} }
 $("spkBtn").onclick = () => { speakerOn = !speakerOn; Sraw("ja_spk", speakerOn ? "1" : "0"); updToggles(); if (!speakerOn) stopSpeak(); toast("AI voice " + (speakerOn ? "ON" : "OFF"), "ok"); };
 $("autoBtn").onclick = () => { autoListen = !autoListen; Sraw("ja_auto", autoListen ? "1" : "0"); updToggles(); toast("Auto-listen " + (autoListen ? "ON" : "OFF"), "ok"); };
-document.querySelectorAll("#aiLangChips .chip").forEach(c => c.onclick = () => { aiLang = c.dataset.l; Sraw("ja_ailang", aiLang); updToggles(); toast("AI replies: " + c.textContent, "ok"); });
 $("aiMic").onclick = () => { stopSpeak(); voiceMode = "aichat"; startVoice(); };
 function sysPrompt() {
   const lang = aiLang === "ur" ? "Always reply in Urdu script." : aiLang === "ru" ? "Always reply in Roman Urdu (Urdu written in English letters)." : aiLang === "en" ? "Always reply in English." : "Reply in the same language/mix the user uses (Urdu, Roman Urdu or English).";
@@ -1173,7 +1068,7 @@ $("noteSearch").oninput = renderNotes;
 /* =====================================================================
    MORE / TOOLS
    ===================================================================== */
-const TOOLS = [["tasbeeh", "📿", "Tasbeeh"], ["qibla", "🕋", "Qibla"], ["expense", "💸", "Kharcha"], ["udhaar", "📒", "Udhaar"], ["dua", "🤲", "Dua & Hadees"], ["qalarm", "⏰", "Quran alarm"], ["bdays", "🎂", "Birthdays"], ["meds", "💊", "Medicine"], ["wa", "💬", "Voice → WhatsApp"], ["backup", "💾", "Backup"], ["guide", "📖", "Guide"], ["settings", "⚙️", "Settings"]];
+const TOOLS = [["memory", "🧠", "Memory"], ["bdays", "🎂", "Birthdays"], ["meds", "💊", "Medicine"], ["wa", "💬", "Voice → WhatsApp"], ["backup", "💾", "Backup"], ["guide", "📖", "Guide"], ["settings", "⚙️", "Settings"]];
 let curTool = "";
 function buildTools() {
   const g = $("toolGrid"); g.innerHTML = "";
@@ -1184,8 +1079,7 @@ function openTool(id) {
   document.querySelectorAll(".tool").forEach(x => x.classList.toggle("hidden", x.id !== "tool-" + id));
   $("toolHome").classList.toggle("hidden", !!id); $("toolBack").classList.toggle("hidden", !id);
   const t = TOOLS.find(x => x[0] === id); $("toolTitle").textContent = t ? t[1] + " " + t[2] : "🧰 Tools";
-  if (id !== "qibla") qiblaStop();
-  const R2 = { tasbeeh: renderTsb, qibla: renderQibla, expense: renderExp, udhaar: renderUd, dua: renderDua, qalarm: renderQA, bdays: renderBd, meds: renderMeds, wa: () => {}, backup: renderBackup };
+  const R2 = { memory: () => window.renderMemory && renderMemory(), bdays: renderBd, meds: renderMeds, wa: () => {}, backup: renderBackup };
   if (R2[id]) R2[id]();
   window.scrollTo(0, 0);
 }
@@ -1195,17 +1089,10 @@ $("toolBack").onclick = () => openTool("");
 function hm2ms(hm, base) { const [h, m] = String(hm || "09:00").split(":").map(Number); const d = base ? new Date(base) : new Date(); d.setHours(h || 0, m || 0, 0, 0); return d.getTime(); }
 function sysRems() {
   const out = [], now = Date.now();
-  // morning dua notification
-  const dc = J("ja_duacfg", { on: false, time: "07:00" });
-  if (dc.on) out.push({ id: "sys-dua", t: "Today's dua & hadith — tap to read", title: "🤲 Daily dua", when: nextRepJS("daily", hm2ms(dc.time), now), rep: "daily" });
-  // quran alarms
-  J("ja_qalarms", []).forEach(a => { if (!a.on) return; let w = hm2ms(a.time); if (a.rep === "daily") w = nextRepJS("daily", w, now); else if (w <= now) w += 864e5; const v = QURAN[dayIdx(QURAN.length)]; out.push({ id: "qa-" + a.id, t: (a.label ? a.label + " — " : "") + v.u + " (" + v.r + ")", title: "⏰ Wake up — Quran alarm", when: w, rep: a.rep === "daily" ? "daily" : "" }); });
   // birthdays / anniversaries (yearly)
   J("ja_bdays", []).forEach(b => { const [mm, dd] = b.md.split("-").map(Number); const d = new Date(); d.setMonth(mm - 1, dd); const w = nextRepJS("yearly", hm2ms(b.time || "09:00", d.getTime()), now - 864e5 + 1); out.push({ id: "bd-" + b.id, t: (b.type === "anniversary" ? "Today is " + b.name + "'s anniversary" : "Today is " + b.name + "'s birthday") + (b.year ? " (" + (new Date(w).getFullYear() - b.year) + ")" : ""), title: b.type === "anniversary" ? "💍 Anniversary" : "🎂 Birthday", when: w <= now ? nextRepJS("yearly", w, now) : w, rep: "yearly" }); });
   // medicine doses (daily)
   J("ja_meds", []).forEach(m => { if (m.paused) return; (m.times || []).forEach((tm, i) => out.push({ id: "md-" + m.id + "-" + i, t: "Take " + m.name + (m.dose ? " (" + m.dose + ")" : "") + (m.stock != null && m.stock !== "" ? " — " + m.stock + " left" : ""), title: "💊 Medicine time", when: nextRepJS("daily", hm2ms(tm), now), rep: "daily" })); });
-  // udhaar due dates (once, 10:00 on the due date)
-  J("ja_udhaar", []).forEach(u => { if (u.settled || !u.due) return; const w = new Date(u.due + "T10:00:00").getTime(); if (w > now) out.push({ id: "ud-" + u.id, t: (u.dir === "given" ? u.person + " owes you Rs " : "You owe " + u.person + " Rs ") + u.amt.toLocaleString() + " — due today", title: "📒 Udhaar due", when: w, rep: "" }); });
   return out;
 }
 const _syncNativeRems = syncNativeRems;
@@ -1220,146 +1107,7 @@ function sysEvent(e) { // native events for tool reminders
   if ((e.act === "fired" || e.act === "fired-next") && document.visibilityState === "visible" && Date.now() - (e.at || 0) < 60000) { const s = sysRems().find(x => x.id === e.id); if (s) ringInApp("rem", e.id, s.t, s.title); }
 }
 
-/* ---------- 1. Tasbeeh ---------- */
-function tsb() { return J("ja_tsb", { dhikr: "Subhan Allah", count: 0, target: 33, total: 0, rounds: 0 }); }
-function tsbSet(dhikr, target) { const t = tsb(); if (dhikr) t.dhikr = dhikr; if (target) t.target = target; t.count = 0; S("ja_tsb", t); renderTsb(); }
-function vib(ms) { if (N.fn("vibrate")) N.call("vibrate", ms); else try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
-function renderTsb() {
-  const t = tsb(); $("tsbDhikr").textContent = t.dhikr; $("tsbCount").textContent = t.count; $("tsbTarget").textContent = t.target ? "/ " + t.target : "∞";
-  $("tsbStats").textContent = "Today's total: " + t.total + " · Rounds completed: " + t.rounds;
-  const pct = t.target ? Math.min(100, t.count / t.target * 100) : 0; $("tsbRing").style.background = "conic-gradient(var(--gold) " + pct + "%, #23284d 0)";
-  document.querySelectorAll("#tsbPresets .chip").forEach(c => c.classList.toggle("on", c.dataset.d === t.dhikr));
-  document.querySelectorAll("#tsbTargets .chip").forEach(c => c.classList.toggle("on", +c.dataset.t === t.target));
-}
-$("tsbTap").onclick = () => {
-  const t = tsb(); if (t.day !== todayISO()) { t.day = todayISO(); t.total = 0; t.rounds = 0; }
-  t.count++; t.total++;
-  if (t.target && t.count >= t.target) { t.rounds++; vib(600); toast(t.dhikr + " × " + t.target + " — complete! MashaAllah", "ok"); nspeak(L("Mukammal, " + t.target + " martaba", "Done, " + t.target + " times")); t.count = 0; }
-  else vib(25);
-  S("ja_tsb", t); renderTsb();
-};
-document.querySelectorAll("#tsbPresets .chip").forEach(c => c.onclick = () => { tsbSet(c.dataset.d, 0); toast(c.dataset.d, "ok"); });
-document.querySelectorAll("#tsbTargets .chip").forEach(c => c.onclick = () => { const t = tsb(); t.target = +c.dataset.t; S("ja_tsb", t); renderTsb(); });
-$("tsbReset").onclick = async () => { if (!(await dialog("Reset counter?", "", [{ label: "Cancel", cls: "ghost", v: false }, { label: "Reset", cls: "danger", v: true }]))) return; const t = tsb(); t.count = 0; S("ja_tsb", t); renderTsb(); toast("Counter reset", "ok"); };
-
-/* ---------- 2. Qibla ---------- */
-function qiblaDeg(lat, lng) { const g = geoNow(); lat = (lat != null ? lat : g.lat) * Math.PI / 180; lng = (lng != null ? lng : g.lng) * Math.PI / 180; const kl = 21.4225 * Math.PI / 180, kg = 39.8262 * Math.PI / 180; const y = Math.sin(kg - lng), x = Math.cos(lat) * Math.tan(kl) - Math.sin(lat) * Math.cos(kg - lng); return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360; }
-function kmToKaaba() { const g = geoNow(), R = 6371, toR = d => d * Math.PI / 180; const dLat = toR(21.4225 - g.lat), dLng = toR(39.8262 - g.lng); const a = Math.sin(dLat / 2) ** 2 + Math.cos(toR(g.lat)) * Math.cos(toR(21.4225)) * Math.sin(dLng / 2) ** 2; return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))); }
-let qiblaOn = false, webCompassH = null, lastHead = null;
-function renderQibla() {
-  const q = qiblaDeg(), g = geoNow();
-  $("qbDeg").textContent = Math.round(q) + "° from North"; $("qbLoc").textContent = "📍 " + (g.name || g.q) + " · " + kmToKaaba().toLocaleString() + " km to the Kaaba";
-  $("qbNeedle").style.transform = "rotate(" + q + "deg)"; $("qbDial").style.transform = "rotate(0deg)";
-  qiblaStart();
-}
-function onCompass(deg, acc) {
-  lastHead = deg; const q = qiblaDeg();
-  $("qbDial").style.transform = "rotate(" + (-deg) + "deg)";
-  const diff = ((q - deg + 540) % 360) - 180;
-  $("qbHint").innerHTML = Math.abs(diff) < 5 ? '<b style="color:var(--grn)">✓ You are facing the Qibla</b>' : "Turn " + (diff > 0 ? "right ↻ " : "left ↺ ") + Math.abs(Math.round(diff)) + "°";
-  if (Math.abs(diff) < 5 && !$("qbHint").dataset.v) { vib(80); $("qbHint").dataset.v = "1"; } else if (Math.abs(diff) >= 8) $("qbHint").dataset.v = "";
-  $("qbAcc").textContent = acc <= 1 ? "Compass accuracy is LOW — move the phone in a figure-8 a few times, away from metal and magnets." : "Hold the phone flat. Keep away from metal, magnets and phone covers with magnets.";
-}
-function qiblaStart() {
-  if (qiblaOn) return; qiblaOn = true;
-  if (N.fn("compassStart")) { if (!Assistant.compassStart()) { qiblaOn = false; $("qbHint").textContent = "This phone has no compass sensor. Use the angle above: " + Math.round(qiblaDeg()) + "° clockwise from North (e.g. using the sun or a fixed landmark)."; } else $("qbHint").textContent = "Reading compass…"; return; }
-  const h = e => { let d = null; if (e.webkitCompassHeading != null) d = e.webkitCompassHeading; else if (e.absolute && e.alpha != null) d = 360 - e.alpha; if (d != null) onCompass(d, 2); };
-  webCompassH = h;
-  if ("ondeviceorientationabsolute" in window) window.addEventListener("deviceorientationabsolute", h); else window.addEventListener("deviceorientation", h);
-  $("qbHint").textContent = "Compass needs the Android app or a phone browser with motion sensors. Angle: " + Math.round(qiblaDeg()) + "° from North.";
-}
-function qiblaStop() { if (!qiblaOn) return; qiblaOn = false; N.call("compassStop"); if (webCompassH) { window.removeEventListener("deviceorientationabsolute", webCompassH); window.removeEventListener("deviceorientation", webCompassH); webCompassH = null; } }
-$("qbGps").onclick = () => {
-  if (!hasBridge()) { toast("GPS works in the Android app", "warn"); return; }
-  const r = N.json("lastLocation");
-  if (r && r.lat) { S("ja_geo", { q: cityName() || "GPS", name: "GPS location", lat: r.lat, lng: r.lng, src: "manual", ts: Date.now() }); renderQibla(); renderNamaz(); syncNativePrayers(); toast("Using GPS location", "ok"); return; }
-  N.call("requestPerm", "location"); permWaitKind = "location"; toast("Allow location, then tap again (turn on Location in quick settings)", "warn");
-};
-function onLocation(lat, lng) { S("ja_geo", { q: cityName() || "GPS", name: "GPS location", lat: lat, lng: lng, src: "manual", ts: Date.now() }); if (curTool === "qibla") renderQibla(); syncNativePrayers(); toast("GPS location found", "ok"); }
-
-/* ---------- 3. Expenses (kharcha) ---------- */
-const EXP_CATS = { sabzi: "Groceries", grocery: "Groceries", groceries: "Groceries", ration: "Groceries", doodh: "Groceries", milk: "Groceries", atta: "Groceries", fruit: "Groceries", petrol: "Fuel", fuel: "Fuel", diesel: "Fuel", bijli: "Bills", bill: "Bills", gas: "Bills", internet: "Bills", mobile: "Bills", load: "Bills", balance: "Bills", dawai: "Health", medicine: "Health", doctor: "Health", kiraya: "Rent/Transport", rent: "Rent/Transport", rickshaw: "Rent/Transport", bus: "Rent/Transport", khana: "Food", food: "Food", chai: "Food", hotel: "Food", school: "Education", fees: "Education", fee: "Education", kapre: "Shopping", kapray: "Shopping", shopping: "Shopping" };
-function expCatOf(t) { t = (t || "").toLowerCase(); for (const k in EXP_CATS) if (new RegExp("\\b" + k).test(t)) return EXP_CATS[k]; return "Other"; }
-function getExp() { return J("ja_exp", []).filter(x => x && x.id); }
-function addExpense(amt, note) { amt = +amt; if (!(amt > 0)) return false; const a = getExp(); a.unshift({ id: uid(), amt: amt, note: (note || "").slice(0, 60), cat: expCatOf(note), ts: Date.now() }); S("ja_exp", a); if (curTool === "expense") renderExp(); return true; }
-let expMonth = 0; // 0 = this month, -1 = last month …
-function monthRange(off) { const d = new Date(); const s = new Date(d.getFullYear(), d.getMonth() + off, 1), e = new Date(d.getFullYear(), d.getMonth() + off + 1, 1); return [s.getTime(), e.getTime(), s]; }
-function monthTotal(off) { const [s, e] = monthRange(off || 0); return getExp().filter(x => x.ts >= s && x.ts < e).reduce((p, x) => p + x.amt, 0); }
-function renderExp() {
-  const [s, e, d0] = monthRange(expMonth); const list = getExp().filter(x => x.ts >= s && x.ts < e);
-  const tot = list.reduce((p, x) => p + x.amt, 0);
-  $("expMonth").textContent = d0.toLocaleDateString([], { month: "long", year: "numeric" }); $("expTotal").textContent = "Rs " + tot.toLocaleString();
-  const prev = monthTotal(expMonth - 1); $("expCmp").textContent = prev ? (tot >= prev ? "▲ " : "▼ ") + "Rs " + Math.abs(tot - prev).toLocaleString() + " vs previous month" : "";
-  const cats = {}; list.forEach(x => cats[x.cat] = (cats[x.cat] || 0) + x.amt);
-  $("expCats").innerHTML = Object.keys(cats).sort((a, b) => cats[b] - cats[a]).map(c => '<div class="row" style="margin-bottom:6px"><span style="flex:1">' + esc(c) + '</span><b>Rs ' + cats[c].toLocaleString() + '</b></div><div class="bar" style="margin:0 0 10px"><i style="width:' + Math.round(cats[c] / tot * 100) + '%"></i></div>').join("") || "";
-  const el = $("expList"); el.innerHTML = "";
-  if (!list.length) { el.innerHTML = '<div class="empty"><span class="e">💸</span>No expenses this month. Type above or say <b>"500 sabzi"</b>.</div>'; return; }
-  list.forEach(x => { const r = document.createElement("div"); r.className = "item"; r.innerHTML = '<span class="ic">💸</span><div class="t"><span>Rs ' + x.amt.toLocaleString() + " · " + esc(x.note || x.cat) + '</span><small><span class="tag">' + esc(x.cat) + "</span>" + esc(fmtWhen(x.ts)) + '</small></div><button class="iconbtn del" aria-label="Delete">🗑</button>'; r.querySelector(".del").onclick = async () => { if (!(await confirmDel("this expense"))) return; S("ja_exp", getExp().filter(z => z.id !== x.id)); renderExp(); toast("Expense deleted", "ok"); }; el.appendChild(r); });
-}
-$("expAdd").onclick = () => { const a = parseFloat($("expAmt").value); if (!(a > 0)) { toast("Enter an amount", "warn"); return; } addExpense(a, $("expNote").value.trim()); $("expAmt").value = ""; $("expNote").value = ""; expMonth = 0; renderExp(); toast("Expense saved · this month Rs " + monthTotal().toLocaleString(), "ok"); };
-$("expPrev").onclick = () => { expMonth--; renderExp(); }; $("expNext").onclick = () => { if (expMonth < 0) { expMonth++; renderExp(); } };
-
-/* ---------- 4. Udhaar register ---------- */
-function getUd() { return J("ja_udhaar", []).filter(x => x && x.id); }
-function addUdhaar(person, amt, dir, due, note) { amt = +amt; if (!person || !(amt > 0)) return false; const a = getUd(); a.unshift({ id: uid(), person: person.replace(/\b\w/g, c => c.toUpperCase()).slice(0, 40), amt: amt, dir: dir === "taken" ? "taken" : "given", due: due || "", note: note || "", settled: false, ts: Date.now() }); S("ja_udhaar", a); syncNativeRems(); if (curTool === "udhaar") renderUd(); return true; }
-function renderUd() {
-  const a = getUd(), open = a.filter(x => !x.settled);
-  const g = open.filter(x => x.dir === "given").reduce((p, x) => p + x.amt, 0), t = open.filter(x => x.dir === "taken").reduce((p, x) => p + x.amt, 0);
-  $("udGiven").textContent = "Rs " + g.toLocaleString(); $("udTaken").textContent = "Rs " + t.toLocaleString();
-  const el = $("udList"); el.innerHTML = "";
-  if (!a.length) { el.innerHTML = '<div class="empty"><span class="e">📒</span>No entries. Add above or say <b>"Ali ko 2000 udhaar diya"</b>.</div>'; return; }
-  a.sort((p, q) => p.settled - q.settled || q.ts - p.ts).forEach(x => {
-    const r = document.createElement("div"); r.className = "item" + (x.settled ? " done" : "");
-    const od = !x.settled && x.due && x.due < todayISO();
-    r.innerHTML = '<span class="ic">' + (x.dir === "given" ? "➡️" : "⬅️") + '</span><div class="t"><span>' + esc(x.person) + " · Rs " + x.amt.toLocaleString() + "</span><small>" + '<span class="tag ' + (x.dir === "given" ? "grn" : "red") + '">' + (x.dir === "given" ? "They owe you" : "You owe") + "</span>" + (x.due ? '<span class="tag ' + (od ? "red" : "") + '">' + (od ? "Overdue " : "Due ") + esc(x.due) + "</span>" : "") + (x.settled ? '<span class="tag">Settled</span>' : "") + esc(x.note || "") + "</small></div>" + (x.settled ? "" : '<button class="iconbtn" data-a="ok" aria-label="Mark settled">✓</button>') + '<button class="iconbtn del" data-a="del" aria-label="Delete">🗑</button>';
-    const ok = r.querySelector('[data-a="ok"]'); if (ok) ok.onclick = async () => { if (!(await dialog("Mark as settled?", esc(x.person) + " · Rs " + x.amt.toLocaleString(), [{ label: "Cancel", cls: "ghost", v: false }, { label: "Settled", v: true }]))) return; const a2 = getUd(); const it = a2.find(z => z.id === x.id); if (it) { it.settled = true; it.settledAt = Date.now(); } S("ja_udhaar", a2); syncNativeRems(); renderUd(); toast("Marked settled", "ok"); };
-    r.querySelector('[data-a="del"]').onclick = async () => { if (!(await confirmDel("this entry"))) return; S("ja_udhaar", getUd().filter(z => z.id !== x.id)); syncNativeRems(); renderUd(); toast("Entry deleted", "ok"); };
-    el.appendChild(r);
-  });
-}
-$("udAdd").onclick = () => { const p = $("udPerson").value.trim(), a = parseFloat($("udAmt").value); if (!p || !(a > 0)) { toast("Enter name and amount", "warn"); return; } const due = $("udDue").value; addUdhaar(p, a, $("udDir").value, due, $("udNote").value.trim()); ["udPerson", "udAmt", "udDue", "udNote"].forEach(i => $(i).value = ""); toast("Saved" + (due ? " · reminder on " + due : ""), "ok"); };
-
-/* ---------- 5. Daily dua + hadees (verified, referenced only) ---------- */
-// Every entry carries its source. Quranic duas cite surah:ayah; hadith duas cite book + number.
-const DUAS = [
-  { a: "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ", m: "Our Lord, give us good in this world and good in the Hereafter, and save us from the punishment of the Fire.", r: "Quran 2:201" },
-  { a: "رَبِّ زِدْنِي عِلْمًا", m: "My Lord, increase me in knowledge.", r: "Quran 20:114" },
-  { a: "رَبِّ اشْرَحْ لِي صَدْرِي ۝ وَيَسِّرْ لِي أَمْرِي", m: "My Lord, open my chest for me and make my task easy for me.", r: "Quran 20:25-26" },
-  { a: "رَبَّنَا لَا تُزِغْ قُلُوبَنَا بَعْدَ إِذْ هَدَيْتَنَا وَهَبْ لَنَا مِن لَّدُنكَ رَحْمَةً ۚ إِنَّكَ أَنتَ الْوَهَّابُ", m: "Our Lord, do not let our hearts deviate after You have guided us, and grant us mercy from Yourself. You are the Bestower.", r: "Quran 3:8" },
-  { a: "لَّا إِلَٰهَ إِلَّا أَنتَ سُبْحَانَكَ إِنِّي كُنتُ مِنَ الظَّالِمِينَ", m: "There is no god but You, glory be to You; indeed I was among the wrongdoers.", r: "Quran 21:87" },
-  { a: "حَسْبُنَا اللَّهُ وَنِعْمَ الْوَكِيلُ", m: "Allah is sufficient for us, and He is the best Disposer of affairs.", r: "Quran 3:173" },
-  { a: "رَّبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا", m: "My Lord, have mercy on them (my parents) as they raised me when I was small.", r: "Quran 17:24" },
-  { a: "رَبَّنَا هَبْ لَنَا مِنْ أَزْوَاجِنَا وَذُرِّيَّاتِنَا قُرَّةَ أَعْيُنٍ وَاجْعَلْنَا لِلْمُتَّقِينَ إِمَامًا", m: "Our Lord, grant us from our spouses and children comfort to our eyes, and make us leaders of the righteous.", r: "Quran 25:74" },
-  { a: "اللَّهُمَّ بِكَ أَصْبَحْنَا وَبِكَ أَمْسَيْنَا وَبِكَ نَحْيَا وَبِكَ نَمُوتُ وَإِلَيْكَ النُّشُورُ", m: "O Allah, by You we enter the morning and by You we enter the evening, by You we live and by You we die, and to You is the resurrection. (Morning dua)", r: "Sunan Abi Dawud 5068; Jami at-Tirmidhi 3391" },
-  { a: "بِسْمِ اللَّهِ تَوَكَّلْتُ عَلَى اللَّهِ وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ", m: "In the name of Allah, I trust in Allah; there is no power and no strength except with Allah. (Leaving home)", r: "Sunan Abi Dawud 5095; Jami at-Tirmidhi 3426" },
-  { a: "الْحَمْدُ لِلَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا وَإِلَيْهِ النُّشُورُ", m: "All praise is for Allah who gave us life after causing us to die, and to Him is the return. (On waking)", r: "Sahih al-Bukhari 6324" },
-  { a: "بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا", m: "In Your name, O Allah, I die and I live. (Before sleeping)", r: "Sahih al-Bukhari 6324" },
-  { a: "اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ لَكَ بِذَنْبِي فَاغْفِرْ لِي، فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ", m: "Sayyid al-Istighfar — the best way of asking forgiveness.", r: "Sahih al-Bukhari 6306" }
-];
-function todaysDua() { return DUAS[dayIdx(DUAS.length)]; }
-function renderDua() {
-  const d = todaysDua(), h = HADITH[dayIdx(HADITH.length)];
-  $("duaCard").innerHTML = '<div class="note">Dua of the day</div><div dir="rtl" style="font-size:21px;line-height:2.1;text-align:right;margin:6px 0">' + esc(d.a) + '</div><div class="note" style="color:var(--txt)">' + esc(d.m) + '</div><div class="note">📖 ' + esc(d.r) + '</div><div style="height:1px;background:var(--line);margin:12px 0"></div><div class="note">Hadith of the day</div><div class="note" style="color:var(--txt);margin:4px 0">“' + esc(h[0]) + '”</div><div class="note">— ' + esc(h[1]) + "</div>";
-  const c = J("ja_duacfg", { on: false, time: "07:00" }); $("duaOn").checked = !!c.on; $("duaTime").value = c.time || "07:00";
-}
-function saveDuaCfg() { S("ja_duacfg", { on: $("duaOn").checked, time: $("duaTime").value || "07:00" }); syncNativeRems(); toast($("duaOn").checked ? "Morning notification at " + ($("duaTime").value || "07:00") : "Morning notification off", "ok"); if ($("duaOn").checked && !N.v2()) toast("Notifications need the v2 Android app", "warn"); }
-$("duaOn").onchange = saveDuaCfg; $("duaTime").onchange = () => { if ($("duaOn").checked) saveDuaCfg(); };
-$("duaSpeak").onclick = () => { const d = todaysDua(), h = HADITH[dayIdx(HADITH.length)]; nspeak(d.m + ". " + h[0]); };
-$("duaShare").onclick = () => { const d = todaysDua(); const t = d.a + "\n\n" + d.m + "\n(" + d.r + ")"; if (N.fn("shareText")) N.call("shareText", t, "Share dua"); else if (navigator.share) navigator.share({ text: t }).catch(() => {}); else { try { navigator.clipboard.writeText(t); toast("Copied", "ok"); } catch (e) {} } };
-
-/* ---------- 6. Quran alarm ---------- */
-function renderQA() {
-  const a = J("ja_qalarms", []), el = $("qaList"); el.innerHTML = "";
-  if (!a.length) el.innerHTML = '<div class="empty"><span class="e">⏰</span>No Quran alarms. The alarm rings with your alarm tone and shows an ayat with its translation.</div>';
-  a.forEach(x => { const r = document.createElement("div"); r.className = "item"; r.innerHTML = '<span class="ic">⏰</span><div class="t"><span style="font-size:18px;font-weight:800">' + esc(fmtT(hm2ms(x.time))) + "</span><small>" + (x.rep === "daily" ? "Every day" : "Once") + (x.label ? " · " + esc(x.label) : "") + '</small></div><label class="sw"><input type="checkbox" ' + (x.on ? "checked" : "") + '><span></span></label><button class="iconbtn del" aria-label="Delete">🗑</button>';
-    r.querySelector("input").onchange = ev => { const b = J("ja_qalarms", []); const it = b.find(z => z.id === x.id); if (it) it.on = ev.target.checked; S("ja_qalarms", b); syncNativeRems(); toast("Alarm " + (ev.target.checked ? "ON" : "OFF"), "ok"); };
-    r.querySelector(".del").onclick = async () => { if (!(await confirmDel("this alarm"))) return; S("ja_qalarms", J("ja_qalarms", []).filter(z => z.id !== x.id)); syncNativeRems(); renderQA(); toast("Alarm deleted", "ok"); };
-    el.appendChild(r); });
-  const v = QURAN[dayIdx(QURAN.length)]; $("qaPreview").innerHTML = '<div dir="rtl" style="font-size:20px;line-height:2;text-align:right">' + esc(v.a) + '</div><div class="note" style="color:var(--txt)">“' + esc(v.u) + '”</div><div class="note">📖 ' + esc(v.r) + "</div>";
-}
-$("qaAdd").onclick = () => { const t = $("qaTime").value; if (!t) { toast("Pick a time", "warn"); return; } const a = J("ja_qalarms", []); a.push({ id: uid(), time: t, rep: $("qaRep").value, label: $("qaLabel").value.trim(), on: true }); S("ja_qalarms", a); syncNativeRems(); renderQA(); $("qaLabel").value = ""; toast("Quran alarm set for " + fmtT(hm2ms(t)) + (N.v2() ? "" : " (needs v2 app to ring when closed)"), "ok"); };
-function showAyatAlarm() { const v = QURAN[dayIdx(QURAN.length)]; return '<div dir="rtl" style="font-size:22px;line-height:2.1;text-align:right;color:var(--txt);margin:8px 0">' + esc(v.a) + '</div><div style="color:var(--txt)">“' + esc(v.u) + '”</div><div class="note">📖 ' + esc(v.r) + "</div>"; }
-
+function qiblaStop() {} function onLocation() {}
 /* ---------- 7. Birthdays & anniversaries ---------- */
 function renderBd() {
   const a = J("ja_bdays", []), el = $("bdList"); el.innerHTML = "";
@@ -1420,10 +1168,10 @@ $("waSend").onclick = () => {
 $("waContact").onclick = async () => { const n = $("waNum").value.trim(); if (!n || /^\+?\d/.test(n)) { toast("Type a contact name in the box first", "warn"); return; } const c = await pickContact(n); if (c) { $("waNum").value = c.phone; toast("Using " + c.name, "ok"); } };
 
 /* ---------- 10. Backup & restore ---------- */
-const DATA_KEYS = ["ja_tasks", "ja_rems", "ja_goals", "ja_notes", "ja_city", "ja_home", "ja_lang", "ja_vlang", "ja_spk", "ja_auto", "ja_snooze", "ja_nz", "ja_geo", "ja_tsb", "ja_exp", "ja_udhaar", "ja_duacfg", "ja_qalarms", "ja_bdays", "ja_meds", "ja_chat", "ja_ailang", "ja_autoopen"];
+const DATA_KEYS = ["ja_tasks", "ja_rems", "ja_goals", "ja_notes", "ja_city", "ja_home", "ja_spk", "ja_auto", "ja_snooze", "ja_geo", "ja_bdays", "ja_meds", "ja_chat", "ja_autoopen", "ja_uilang", "ja_replylang", "ja_name", "ja_mem", "ja_memon", "ja_hist", "ja_events", "ja_early", "ja_voice", "ja_vname"]; // v2.0.1: removed tools are ignored on restore
 function renderBackup() {
   const c = k => (J(k, []) || []).length;
-  $("bkInfo").innerHTML = "Tasks " + c("ja_tasks") + " · Reminders " + c("ja_rems") + " · Goals " + c("ja_goals") + " · Notes " + c("ja_notes") + " · Expenses " + c("ja_exp") + " · Udhaar " + c("ja_udhaar") + " · Medicines " + c("ja_meds") + " · Dates " + c("ja_bdays") + "<br>Your Gemini key is NOT included in the file (for safety).";
+  $("bkInfo").innerHTML = "Tasks " + c("ja_tasks") + " · Reminders " + c("ja_rems") + " · Goals " + c("ja_goals") + " · Notes " + c("ja_notes") + " · Events " + c("ja_events") + " · Memories " + c("ja_mem") + " · Medicines " + c("ja_meds") + " · Dates " + c("ja_bdays") + "<br>Your Gemini key is NOT included in the file (for safety).";
 }
 function exportData() {
   const o = { app: "jilan-assistant", v: 2, exported: new Date().toISOString(), data: {} };
@@ -1445,7 +1193,7 @@ $("bkImport").onchange = async e => {
   if (!ok) return;
   DATA_KEYS.forEach(k => { if (o.data[k] != null) localStorage.setItem(k, o.data[k]); });
   localStorage.setItem("ja__rev", String(Date.now())); scheduleBackup();
-  LANG = localStorage.getItem("ja_lang") || LANG; updLangBtn();
+  if (window.v201AfterRestore) v201AfterRestore();
   syncNativeRems(); syncNativePrayers(); renderAll(); toast("Data restored", "ok");
 };
 
@@ -1454,7 +1202,7 @@ let permCache = null, permWaitKind = null;
 function refreshPerms() { permCache = N.json("permStatus"); return permCache; }
 const PERMS = [
   { k: "mic", n: "Microphone", d: "Voice commands and voice mode", fix: () => N.call("requestPerm", "mic"), essential: true },
-  { k: "notif", n: "Notifications", d: "Reminders, timers, prayer alerts", fix: () => { if (permCache && permCache.notif === false && N.fn("openSettings")) { N.call("requestPerm", "notif"); setTimeout(() => { refreshPerms(); if (permCache && !permCache.notif) N.call("openSettings", "notif"); }, 1500); } }, essential: true },
+  { k: "notif", n: "Notifications", d: "Reminders, timers, event alerts", fix: () => { if (permCache && permCache.notif === false && N.fn("openSettings")) { N.call("requestPerm", "notif"); setTimeout(() => { refreshPerms(); if (permCache && !permCache.notif) N.call("openSettings", "notif"); }, 1500); } }, essential: true },
   { k: "exact", n: "Alarms & reminders", d: "Ring exactly on time", fix: () => N.call("openSettings", "exact"), essential: true },
   { k: "battery", n: "No battery restriction", d: "Stops Infinix/Tecno/Oppo from killing alarms and hands-free", fix: () => batteryGuide() },
   { k: "fullscreen", n: "Full-screen alerts", d: "Show alarms over the lock screen", fix: () => N.call("openSettings", "fullscreen") },
@@ -1502,7 +1250,7 @@ $("permRefresh").onclick = () => { renderPermList(); toast("Permission status up
 
 /* setup wizard: only shows steps that are actually missing */
 let wzSteps = [], wzIx = 0, wzActive = false;
-const WZ_INFO = { mic: ["🎙️", "Microphone", "For voice commands and voice mode."], notif: ["🔔", "Notifications", "So reminders, timers and prayer times can alert you."], exact: ["⏰", "Alarms & reminders", "So reminders ring exactly on time, even when the phone sleeps."], contacts: ["👥", "Contacts", "To call or WhatsApp people by name."], phone: ["📞", "Phone", "To place calls when you ask."], battery: ["🔋", "Battery", "So Infinix/Tecno don't stop alarms. Choose “Allow”."], a11y: ["♿", "Call End Service (optional)", "Only needed for “call band karo”. Settings will open — turn on Jilan Assistant."] };
+const WZ_INFO = { mic: ["🎙️", "Microphone", "For voice commands and voice mode."], notif: ["🔔", "Notifications", "So reminders, timers and events can alert you."], exact: ["⏰", "Alarms & reminders", "So reminders ring exactly on time, even when the phone sleeps."], contacts: ["👥", "Contacts", "To call or WhatsApp people by name."], phone: ["📞", "Phone", "To place calls when you ask."], battery: ["🔋", "Battery", "So Infinix/Tecno don't stop alarms. Choose “Allow”."], a11y: ["♿", "Call End Service (optional)", "Only needed for “call band karo”. Settings will open — turn on Jilan Assistant."] };
 function showWizard(onlyMissing) {
   const p = refreshPerms();
   const order = ["mic", "notif", "exact", "contacts", "phone", "battery", "a11y"];
@@ -1519,10 +1267,10 @@ $("wzSkip").onclick = wzNext;
 function renderSettings() {
   if (document.activeElement !== $("cityInp")) $("cityInp").value = cityName();
   if (document.activeElement !== $("homeInp")) $("homeInp").value = localStorage.getItem("ja_home") || "";
-  $("snoozeSel").value = String(snoozeMin()); $("replySel").value = LANG;
+  $("snoozeSel").value = String(snoozeMin());
   $("autoOpen").checked = localStorage.getItem("ja_autoopen") !== "0";
-  const on = !!N.call("isCallEndReady"); $("a11yState").textContent = !hasBridge() ? "Android app only." : on ? "✅ ON — “call band karo” will work." : "❌ OFF";
-  $("keyState").textContent = localStorage.getItem(LS_KEY) ? "✅ A Gemini key is saved on this phone." : "No key saved — AI chat is off. Commands, reminders and namaz still work.";
+  const on = !!N.call("isCallEndReady"); $("a11yState").textContent = !hasBridge() ? "Android app only." : on ? "✅ ON — “end call” will work." : "❌ OFF";
+  $("keyState").textContent = localStorage.getItem(LS_KEY) ? "✅ A Gemini key is saved on this phone." : "No key saved — AI chat is off. Commands and reminders still work.";
   const lb = +(localStorage.getItem("ja_lastbk") || 0);
   $("dataState").innerHTML = "Saved on this phone" + (N.fn("backupPut") ? " (with an automatic in-app copy)" : "") + ". Tasks " + getTasks().length + " · Reminders " + getRems().length + " · Notes " + getNotes().length + ".<br>" + (lb ? "Last file backup: " + fmtWhen(lb) : "No file backup yet — use More → Backup.");
   const nv = N.v2() ? N.json("nativeInfo") : null;
@@ -1532,7 +1280,7 @@ function renderSettings() {
 $("setSave").onclick = async () => {
   const c = $("cityInp").value.trim(), changed = c && c.toLowerCase() !== cityName().toLowerCase();
   Sraw("ja_home", $("homeInp").value.trim()); Sraw("ja_snooze", $("snoozeSel").value); Sraw("ja_autoopen", $("autoOpen").checked ? "1" : "0");
-  if ($("replySel").value !== LANG) { LANG = $("replySel").value; Sraw("ja_lang", LANG); updLangBtn(); }
+  if (window.v201SaveSettings) v201SaveSettings();
   syncNativeRems();
   if (changed) await setCity(c, true); else toast("Settings saved", "ok");
   renderSettings();
@@ -1541,7 +1289,7 @@ $("a11yBtn").onclick = () => { N.call("openAccessibilitySettings"); setTimeout(r
 $("keyManage").onclick = () => { go("s-ai"); renderKeyCards(); };
 $("wzRedo").onclick = () => showWizard(false);
 $("wipeAll").onclick = async () => {
-  const ok = await dialog("Erase ALL data?", "Tasks, reminders, notes, goals, expenses, udhaar, medicines, settings and AI key will be deleted from this phone. Make a backup first if you need it.", [{ label: "Cancel", cls: "ghost", v: false }, { label: "Erase everything", cls: "danger", v: true }]);
+  const ok = await dialog("Erase ALL data?", "Tasks, reminders, events, notes, goals, memories, medicines, settings and AI key will be deleted from this phone. Make a backup first if you need it.", [{ label: "Cancel", cls: "ghost", v: false }, { label: "Erase everything", cls: "danger", v: true }]);
   if (!ok) return;
   Object.keys(localStorage).filter(k => k.startsWith("ja")).forEach(k => localStorage.removeItem(k));
   localStorage.setItem("ja__rev", String(Date.now())); localStorage.setItem("ja_setup_done", "1");
@@ -1558,7 +1306,7 @@ async function checkUpdate(manual) {
     const v = await fetchJSON("version.json?t=" + Date.now(), 8000);
     if (nativeVc != null && v && v.versionCode > nativeVc) {
       card.classList.remove("hidden");
-      card.innerHTML = '<div class="alert blue"><b>🎉 Update available — v' + esc(v.versionName) + '</b><div class="note" style="color:var(--txt);margin:4px 0 8px">' + (nativeVc < 7 ? "Background alarms, prayer notifications, voice mode, tools and more." : esc(v.notes || "")) + '</div><button class="btn sm gold" id="updGo">Update now</button></div>';
+      card.innerHTML = '<div class="alert blue"><b>🎉 Update available — v' + esc(v.versionName) + '</b><div class="note" style="color:var(--txt);margin:4px 0 8px">' + (nativeVc < 7 ? "Background alarms, voice mode, tools and more." : esc(v.notes || "")) + '</div><button class="btn sm gold" id="updGo">Update now</button></div>';
       $("updGo").onclick = () => { if (N.fn("checkUpdate") || (window.JilanUpdater && JilanUpdater.checkUpdate)) { try { JilanUpdater.checkUpdate(); } catch (e) { location.href = APK_URL; } } else location.href = APK_URL; };
     } else { card.classList.add("hidden"); if (manual) toast("You have the latest version", "ok"); }
   } catch (e) { if (manual) toast("Could not check for updates (offline?)", "warn"); }
@@ -1571,34 +1319,35 @@ window.addEventListener("online", () => { updNet(); loadWeather(false); toast("B
 window.addEventListener("offline", () => { updNet(); toast("You are offline — commands still work", "warn"); });
 
 /* ================= RENDER + INIT ================= */
-function renderAll() { renderTasks(); renderGoals(); renderRems(); renderNotes(); renderDash(); tickTimer(); if (curTab === "s-namaz") renderNamaz(); if (curTab === "s-settings") renderSettings(); if (curTab === "s-more" && curTool) openTool(curTool); }
+function renderAll() { renderTasks(); renderGoals(); renderRems(); renderNotes(); renderDash(); tickTimer(); if (curTab === "s-settings") renderSettings(); if (curTab === "s-more" && curTool) openTool(curTool); }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { onNativeEvents(); renderDash(); } else { qiblaStop(); } });
 const GUIDE = [
-  ["🎙️ Voice mode", "Tap the orb once and talk. It listens, answers, then listens again. Tap again or say <i>“so jao”</i> / <i>“bas”</i> to stop.", ""],
-  ["📋 My day", "<i>“mera din batao”</i> · <i>“what's my day”</i>", "Weather, prayers, tasks, reminders, goals — read aloud"],
-  ["✅ Tasks", "<i>“task add karo doodh lena hai”</i> · <i>“kal ka task bank jana”</i> · <i>“mere tasks dikhao”</i>", ""],
-  ["⏰ Reminders", "<i>“kal subah 8 baje yaad dilao dawai leni hai”</i> · <i>“10 minute baad yaad dilao”</i> · <i>“roz raat 10 baje yaad dilao”</i> · <i>“remind me to call Ali at 5 pm”</i>", "Rings even when the app is closed (v2 app)"],
-  ["⏱️ Timer / alarm", "<i>“5 minute ka timer lagao”</i> · <i>“timer band karo”</i> · <i>“subah 6 baje alarm lagao”</i>", ""],
-  ["🕌 Namaz", "<i>“agli namaz kab hai”</i> · <i>“asr kab hai”</i> · <i>“qibla kidhar hai”</i>", ""],
-  ["📞 People", "<i>“Falah ko call karo”</i> · <i>“Falah ko WhatsApp call karo”</i> · <i>“Falah ko WhatsApp video call karo”</i> · <i>“Falah ko WhatsApp msg karo ke main aa raha hoon”</i> · <i>“Falah ko SMS karo”</i>", "Messages are only prefilled — you tap Send"],
-  ["📱 Apps", "<i>“WhatsApp kholo”</i> · <i>“JazzCash kholo”</i> · <i>“open calculator”</i>", "Any installed app by name"],
-  ["🔍 Search & maps", "<i>“YouTube par naat search karo”</i> · <i>“biryani google karo”</i> · <i>“ghar ka rasta dikhao”</i> · <i>“hospital kahan hai”</i>", ""],
-  ["🔊 Phone", "<i>“volume kam karo”</i> · <i>“volume 50 percent”</i> · <i>“light jalao”</i> · <i>“battery kitni hai”</i> · <i>“call band karo”</i>", ""],
-  ["📿 Tools", "<i>“subhan allah 33”</i> · <i>“500 sabzi”</i> · <i>“Ali ko 2000 udhaar diya”</i> · <i>“whatsapp par likho main aa raha hun”</i>", ""],
-  ["🌤️ Info", "<i>“mausam kaisa hai”</i> · <i>“aaj ki hadees sunao”</i> · <i>“aaj ki ayat”</i> · <i>“100 dollar kitne rupees”</i> · <i>“12 x 8 kitna hota hai”</i>", ""],
+  ["🎙️ Voice mode", "Tap the orb once and talk. It listens, answers, then listens again. Tap again or say <i>“go to sleep”</i> to stop.", "Replies come in the language you speak"],
+  ["📋 My day", "<i>“what’s my day”</i>", "Weather, events, tasks, reminders, birthdays, medicine — read aloud"],
+  ["📅 Events", "<i>“I have a meeting at 2 pm”</i> · <i>“doctor appointment tomorrow at 11”</i>", "Saved with a heads-up before the event (Settings → Event heads-up)"],
+  ["✅ Tasks", "<i>“add task buy milk”</i> · <i>“show my tasks”</i>", ""],
+  ["⏰ Reminders", "<i>“remind me to call Ali at 5 pm”</i> · <i>“remind me in 10 minutes”</i> · <i>“remind me every day at 10 pm”</i>", "Rings even when the app is closed"],
+  ["⏱️ Timer / alarm", "<i>“set a timer for 5 minutes”</i> · <i>“cancel the timer”</i> · <i>“set an alarm for 6 am”</i>", ""],
+  ["📞 People", "<i>“call Falah”</i> · <i>“WhatsApp call Falah”</i> · <i>“WhatsApp video call Falah”</i> · <i>“SMS Falah”</i>", "Messages are only prefilled — you tap Send"],
+  ["📱 Apps", "<i>“open WhatsApp”</i> · <i>“open calculator”</i>", "Any installed app by name"],
+  ["🔍 Search & maps", "<i>“search YouTube for naat”</i> · <i>“google biryani”</i> · <i>“navigate home”</i>", ""],
+  ["🔊 Phone", "<i>“volume down”</i> · <i>“volume 50 percent”</i> · <i>“torch on”</i> · <i>“battery level”</i> · <i>“end call”</i>", ""],
+  ["🧠 Memory", "<i>“remember that my son's name is Jilan”</i> · <i>“forget my son's name”</i>", "On-phone memory used in AI replies (More → Memory). Not connected to Muse."],
+  ["🎨 Images", "<i>“create an image of a sunset over Multan”</i>", "Needs a Gemini key that allows image creation"],
+  ["🌤️ Info", "<i>“what's the weather”</i> · <i>“100 dollars in rupees”</i> · <i>“12 x 8”</i> · <i>“latest news”</i>", "Live answers use Google Search through your Gemini key when allowed"],
   ["🤖 Anything else", "Goes to AI chat if you added a Gemini key. AI can also read a photo, summarise and translate text.", "AI cannot see your screen or other apps"]
 ];
 function renderGuide() { $("guideList").innerHTML = GUIDE.map(g => '<div class="cmd"><b>' + g[0] + '</b><div class="ex">' + g[1] + (g[2] ? "<br>" + esc(g[2]) : "") + "</div></div>").join(""); }
 
 (function init() {
   const restored = restoreBackupIfNewer();
-  LANG = localStorage.getItem("ja_lang") || "ru";
   buildNav(); buildTools(); updLangBtn(); updVLangBtns(); updToggles(); renderGuide();
   // migrate v1 reminders: keep everything, add new fields
   const rm = getRems(); if (rm.some(r => r.rep == null || r.done == null)) S("ja_rems", rm);
   refreshPerms();
   renderAll(); renderChat(); updNet(); initHandsFree();
   syncNativeRems(); syncNativePrayers();
+  try { localStorage.removeItem("ja_nz"); localStorage.removeItem("ja_duacfg"); localStorage.removeItem("ja_qalarms"); } catch (e) {}
   loadWeather(false);
   if (restored) toast("Your data was restored from the app's safe copy", "ok");
   keyDismissed = localStorage.getItem("ja_keyhide") === "1"; renderKeyCards();
@@ -1609,6 +1358,7 @@ function renderGuide() { $("guideList").innerHTML = GUIDE.map(g => '<div class="
     if (N.fn("takeShared")) { const before = curTab; onShared(); handled = curTab !== before; }
     if (N.fn("takePendingVoice")) onPendingVoice();
     const launchV = N.fn("takeLaunchVoice") ? Assistant.takeLaunchVoice() : false;
+    if (window.v201FirstRun && v201FirstRun()) return;
     if (!localStorage.getItem("ja_setup_done") && hasBridge()) { showWizard(false); return; }
     if (curTab !== "s-home" || handled) return;
     const auto = localStorage.getItem("ja_autoopen") !== "0";

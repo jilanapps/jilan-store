@@ -1,0 +1,523 @@
+/* ===== Jilan Assistant v2.0.1 — language, smart events, memory, live search, images, natural voice =====
+   Loaded after ja-app.js; it re-defines a few functions from there (function declarations are global). */
+"use strict";
+const V201 = { tts: ["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"], img: ["gemini-3.1-flash-image", "gemini-3.1-flash-lite-image"], imagen: "imagen-4.0-fast-generate-001" };
+const VOICES = [["Kore", "Firm"], ["Puck", "Upbeat"], ["Charon", "Informative"], ["Aoede", "Breezy"], ["Leda", "Youthful"], ["Orus", "Firm"], ["Zephyr", "Bright"], ["Fenrir", "Excitable"], ["Achird", "Friendly"], ["Sulafat", "Warm"], ["Gacrux", "Mature"], ["Despina", "Smooth"], ["Iapetus", "Clear"], ["Vindemiatrix", "Gentle"], ["Algieba", "Smooth"]];
+const STT_LOC = { en: "en-IN", ur: "ur-PK", ru: "ur-PK", hi: "hi-IN", ar: "ar-SA" };
+const LANG_NAME = { en: "English", ur: "Urdu", ru: "Roman Urdu", hi: "Hindi", ar: "Arabic" };
+const T_ = s => (window.I18N ? I18N.t(s) : s);
+
+/* ---------------- settings ---------------- */
+const uiLang = () => localStorage.getItem("ja_uilang") || "en";
+const replyMode = () => localStorage.getItem("ja_replylang") || "auto";
+const userName = () => (localStorage.getItem("ja_name") || "").trim();
+const earlyMin = () => +(localStorage.getItem("ja_early") || 15);
+const vMode = () => localStorage.getItem("ja_voice") || "natural";
+const voiceName = () => localStorage.getItem("ja_vname") || "Kore";
+let curReply = "en"; // language of the current reply
+function setReplyFor(text) {
+  curReply = replyMode() === "auto" && text ? JA.detectLang(text) : uiLang();
+  LANG = (curReply === "ru" || curReply === "ur" || curReply === "hi") ? "ru" : "en"; // local command replies: Roman Urdu or English
+}
+function applyLanguage() {
+  const l = uiLang();
+  vLang = STT_LOC[l] || "en-IN";
+  if (window.I18N) I18N.set(l);
+  setReplyFor("");
+  try { if (hfOn && hfSupported()) { Assistant.handsFreeStop(); setTimeout(() => { try { Assistant.handsFreeStart(vLang); } catch (e) {} }, 400); } } catch (e) {}
+}
+function renderHeaderUser() {
+  const n = userName(), b = $("hdrUser"); if (!b) return;
+  if (!n) { b.classList.add("hidden"); return; }
+  b.classList.remove("hidden"); b.textContent = n.replace(/^(dr|mr|mrs|ms)\.?\s+/i, "").charAt(0).toUpperCase(); b.title = n;
+}
+
+/* ---------------- speech output: natural (Gemini TTS) with phone fallback ---------------- */
+let natAudio = null, natGen = 0, natDownUntil = 0, natPending = false, curTtsLoc = "", ttsWarned = {}, suppressSpeak = false;
+const natCache = new Map();
+function naturalReady() { return vMode() === "natural" && !!localStorage.getItem(LS_KEY) && navigator.onLine && Date.now() > natDownUntil; }
+function b64ToBytes(b) { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+function bytesToB64(u) { let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
+function pcmToWavB64(b64, rate) {
+  const pcm = b64ToBytes(b64), h = new ArrayBuffer(44), v = new DataView(h);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, "RIFF"); v.setUint32(4, 36 + pcm.length, true); w(8, "WAVE"); w(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, pcm.length, true);
+  const out = new Uint8Array(44 + pcm.length); out.set(new Uint8Array(h), 0); out.set(pcm, 44); return bytesToB64(out);
+}
+/** Gemini TTS → base64 WAV, or throws {quota|http|net} */
+async function natTTS(text, vname, ms) {
+  const key = localStorage.getItem(LS_KEY); if (!key) throw { kind: "nokey" };
+  const ck = (vname || voiceName()) + "|" + text; if (natCache.has(ck)) return natCache.get(ck);
+  let last = null;
+  for (const model of V201.tts) {
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), ms || 15000);
+    try {
+      const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + encodeURIComponent(key), { method: "POST", signal: ctl.signal, headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents: [{ parts: [{ text: text }] }], generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: vname || voiceName() } } } } }) });
+      let j = null; try { j = await r.json(); } catch (e) {}
+      if (r.status === 404) { last = { kind: "http", status: 404 }; continue; }
+      if (r.status === 429) throw { kind: "quota", status: 429, msg: j && j.error && j.error.message };
+      if (!r.ok) throw { kind: "http", status: r.status, msg: j && j.error && j.error.message };
+      const parts = (((j || {}).candidates || [])[0] || {}).content; const p = parts && parts.parts && parts.parts.find(x => x.inlineData || x.inline_data);
+      const d = p && (p.inlineData || p.inline_data); if (!d || !d.data) throw { kind: "http", status: 200, msg: "no audio" };
+      const mime = d.mimeType || d.mime_type || "";
+      const wav = /wav/i.test(mime) ? d.data : pcmToWavB64(d.data, +((mime.match(/rate=(\d+)/) || [])[1] || 24000));
+      natCache.set(ck, wav); if (natCache.size > 40) natCache.delete(natCache.keys().next().value);
+      return wav;
+    } catch (e) { if (e && e.kind) throw e; throw { kind: "net" }; }
+    finally { clearTimeout(tm); }
+  }
+  throw last || { kind: "http" };
+}
+function natStop() { natGen++; natPending = false; try { if (natAudio) { natAudio.pause(); natAudio = null; N.call("ttsBusy", false); } } catch (e) {} }
+function speakDone(ch) { if (ch === "chat") onTtsDone(); else onNspeakDone(); }
+function phoneSpeak(t, ch) {
+  const loc = JA.ttsLocale(t);
+  if (hasBridge()) {
+    if (loc !== curTtsLoc && N.fn("setTtsLang")) {
+      const r = N.call("setTtsLang", loc); curTtsLoc = loc;
+      if (r === "fallback" && !ttsWarned[loc]) { ttsWarned[loc] = 1; toast("This phone has no " + ({ "ur-PK": "Urdu", "hi-IN": "Hindi", "ar-SA": "Arabic" }[loc] || loc) + " voice — speaking in English. Add it in phone Settings → Text-to-speech.", "warn"); }
+    }
+    try { if (ch === "chat" && N.fn("speakChat")) { Assistant.speakChat(t); return true; } Assistant.speak(t); return true; } catch (e) {}
+  }
+  try { if ("speechSynthesis" in window) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = loc; if (ch === "chat") u.onend = () => onTtsDone(); speechSynthesis.speak(u); return true; } } catch (e) {}
+  return false;
+}
+function speakAny(t, ch) {
+  t = String(t || "").replace(/[*#_`>]/g, "").trim(); if (!t || suppressSpeak) return false;
+  orbSpeak(t); hfMarkSpoke(t); lastSpokenLen = t.length;
+  if (!naturalReady()) return phoneSpeak(t, ch);
+  natStop(); const g = natGen; natPending = true;
+  natTTS(t.slice(0, 900), null, ch === "chat" ? 15000 : 8000).then(wav => {
+    if (g !== natGen) return;
+    natPending = false;
+    const a = new Audio("data:audio/wav;base64," + wav); natAudio = a; N.call("ttsBusy", true);
+    if (convo.on) { clearTimeout(convo.ttsT); orbPhase("speak"); }
+    a.onended = a.onerror = () => { if (natAudio === a) { natAudio = null; N.call("ttsBusy", false); speakDone(ch); } };
+    a.play().catch(() => { if (natAudio === a) { natAudio = null; N.call("ttsBusy", false); phoneSpeak(t, ch); } });
+  }).catch(e => {
+    if (g !== natGen) return; natPending = false;
+    if (e && (e.kind === "quota" || e.status === 403 || e.status === 400)) natDownUntil = Date.now() + 10 * 60000;
+    phoneSpeak(t, ch);
+  });
+  if (convo.on) setTimeout(() => { if (natPending && convo.on) { clearTimeout(convo.ttsT); const cg = convo.gen; convo.ttsT = setTimeout(() => { if (convo.on && cg === convo.gen && !natAudio) convoListen(); }, 20000); } }, 0);
+  return true;
+}
+nspeak = function (t) { return speakAny(t, convo.on ? "chat" : "cmd"); };
+speakReply = function (t) { if (!speakerOn || !t) return; speakAny(t, "chat"); };
+const _stopSpeak = stopSpeak;
+stopSpeak = function () { natStop(); _stopSpeak(); };
+
+/* ---------------- memory ---------------- */
+const getMem = () => J("ja_mem", []) || [];
+const memOn = () => localStorage.getItem("ja_memon") !== "0";
+function memNorm(s) { return String(s || "").toLowerCase().replace(/[^\p{L}\p{N} ]/gu, " ").replace(/\s+/g, " ").trim(); }
+function memAdd(t, src) {
+  t = String(t || "").trim().replace(/\s+/g, " ").slice(0, 220); if (t.length < 3) return false;
+  const a = getMem(), n = memNorm(t);
+  if (a.some(m => { const o = memNorm(m.t); return o === n || o.includes(n) || n.includes(o) && o.length > 12; })) return false;
+  a.push({ id: uid(), t: t, ts: Date.now(), src: src || "you" }); S("ja_mem", a.slice(-150)); return true;
+}
+const STOPW = new Set("the a an my of is are was to that this about and me i you your ke ki ka ko hai hain mera meri mere wali wala baat se par me mein".split(" "));
+function memForget(q) {
+  const words = memNorm(q).split(" ").filter(w => w.length > 2 && !STOPW.has(w)); const a = getMem();
+  if (!words.length) return 0;
+  const keep = a.filter(m => { const n = memNorm(m.t); const hit = words.filter(w => n.includes(w)).length; return !(hit >= Math.max(1, Math.ceil(words.length / 2))); });
+  S("ja_mem", keep); return a.length - keep.length;
+}
+function memForPrompt(q) {
+  if (!memOn()) return [];
+  const a = getMem(); if (a.length <= 40) return a.map(m => m.t);
+  const w = memNorm(q).split(" ").filter(x => x.length > 2 && !STOPW.has(x));
+  return a.map(m => ({ m, s: w.filter(x => memNorm(m.t).includes(x)).length + (Date.now() - m.ts < 7 * 864e5 ? 0.5 : 0) })).sort((x, y) => y.s - x.s).slice(0, 40).map(x => x.m.t);
+}
+let memLastExtract = 0;
+async function memExtract(userText, answer) {
+  if (!memOn() || !localStorage.getItem(LS_KEY) || !navigator.onLine) return;
+  if (String(userText || "").length < 8 || Date.now() - memLastExtract < 15000) return;
+  memLastExtract = Date.now();
+  const known = getMem().slice(-60).map(m => "- " + m.t).join("\n") || "(none)";
+  const prompt = "You maintain a personal memory for a phone assistant. From the USER message below, list NEW durable facts about the user worth remembering for months (their name, family members and names, work, likes/dislikes, routines, important dates, health conditions they mention, preferences, places). Ignore questions, one-off requests, small talk and anything already known. Write each fact as one short sentence in English, third person (e.g. \"User's son is named Jilan.\"). Return JSON {\"facts\":[...]} — an empty list if nothing new.\n\nKNOWN:\n" + known + "\n\nUSER: " + String(userText).slice(0, 1200) + "\nASSISTANT REPLY: " + String(answer || "").slice(0, 400);
+  try {
+    const key = localStorage.getItem(LS_KEY);
+    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + GEMINI_FALLBACK + ":generateContent?key=" + encodeURIComponent(key), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.1 } }) });
+    if (!r.ok) return; const j = await r.json();
+    const txt = (((j.candidates || [])[0] || {}).content || {}).parts; const s = txt ? txt.map(p => p.text || "").join("") : "";
+    const o = JSON.parse(s.replace(/^```json|```$/g, "").trim()); let n = 0;
+    (o.facts || []).slice(0, 5).forEach(f => { if (typeof f === "string" && memAdd(f, "auto")) n++; });
+    if (n) { toast("🧠 Remembered " + n + " new thing" + (n > 1 ? "s" : "") + " (More → Memory)", "ok"); if (curTool === "memory") renderMemory(); }
+  } catch (e) {}
+}
+/* conversation history per day (30 days) */
+function histPush(r, t) {
+  if (!t) return; const h = J("ja_hist", {}) || {}, d = todayISO();
+  (h[d] = h[d] || []).push({ r: r, t: String(t).slice(0, 600), ts: Date.now() }); if (h[d].length > 200) h[d] = h[d].slice(-200);
+  const cut = new Date(); cut.setDate(cut.getDate() - 30); const ci = cut.toISOString().slice(0, 10);
+  Object.keys(h).forEach(k => { if (k < ci) delete h[k]; }); S("ja_hist", h);
+}
+function renderMemory() {
+  $("memOn").checked = memOn();
+  const a = getMem().slice().reverse(), el = $("memList"); el.innerHTML = "";
+  if (!a.length) el.innerHTML = '<div class="empty"><span class="e">🧠</span>' + esc(T_("Nothing remembered yet. Tell Jilan about yourself, or say “remember that …”.")) + "</div>";
+  a.forEach(m => {
+    const r = document.createElement("div"); r.className = "item";
+    r.innerHTML = '<span class="ic">' + (m.src === "auto" ? "✨" : "📌") + '</span><div class="t">' + esc(m.t) + "<small>" + esc(fmtWhen(m.ts)) + (m.src === "auto" ? " · learned from chat" : "") + '</small></div><button class="iconbtn ed" aria-label="Edit">✎</button><button class="iconbtn del" aria-label="Delete">✕</button>';
+    r.querySelector(".ed").onclick = async () => { const v = await dialog("Edit memory", "", [{ label: "Cancel", cls: "ghost", v: false }, { label: "Save", v: true }], '<textarea id="memEd" rows="3" maxlength="220">' + esc(m.t) + "</textarea>"); if (!v) return; const t = $("memEd").value.trim(); const b = getMem(); const it = b.find(x => x.id === m.id); if (it && t) { it.t = t; it.ts = Date.now(); S("ja_mem", b); } renderMemory(); };
+    r.querySelector(".del").onclick = async () => { if (!(await confirmDel("this memory"))) return; S("ja_mem", getMem().filter(x => x.id !== m.id)); renderMemory(); toast("Deleted", "ok"); };
+    el.appendChild(r);
+  });
+  renderHist();
+}
+function renderHist() {
+  const q = memNorm($("histSearch").value), h = J("ja_hist", {}) || {}, el = $("histList"); el.innerHTML = ""; let n = 0;
+  Object.keys(h).sort().reverse().forEach(d => {
+    const rows = h[d].filter(m => !q || memNorm(m.t).includes(q)); if (!rows.length || n > 120) return;
+    const g = document.createElement("div"); g.innerHTML = '<div class="note" style="margin:8px 0 4px;font-weight:700">' + esc(new Date(d + "T12:00:00").toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" })) + "</div>";
+    rows.slice(-40).forEach(m => { n++; const x = document.createElement("div"); x.className = "msg " + (m.r === "u" ? "u" : "a"); x.style.maxWidth = "100%"; x.textContent = m.t; g.appendChild(x); });
+    el.appendChild(g);
+  });
+  if (!n) el.innerHTML = '<div class="note">' + esc(q ? "No matches." : "No conversations saved yet.") + "</div>";
+}
+$("memOn").onchange = () => { Sraw("ja_memon", $("memOn").checked ? "1" : "0"); toast($("memOn").checked ? "Memory ON" : "Memory OFF — nothing new is saved or sent", "ok"); };
+$("memAdd").onclick = () => { const t = $("memInp").value.trim(); if (!t) return; if (memAdd(t, "you")) { $("memInp").value = ""; toast("Saved to memory", "ok"); } else toast("Already remembered", "warn"); renderMemory(); };
+$("memClear").onclick = async () => { if (!(await dialog("Delete all memories?", "Jilan will forget everything it learned about you. Conversation history is deleted too.", [{ label: "Cancel", cls: "ghost", v: false }, { label: "Delete all", cls: "danger", v: true }]))) return; S("ja_mem", []); S("ja_hist", {}); renderMemory(); toast("All memories deleted", "ok"); };
+$("histSearch").oninput = () => renderHist();
+
+/* ---------------- Gemini: personal prompt, same-language replies, Google Search grounding ---------------- */
+sysPrompt = function (q) {
+  const l = replyMode() === "auto" ? "Reply in the same language and script the user used in their latest message (English, Urdu script, Roman Urdu, Hindi, Arabic or a mix)."
+    : "Always reply in " + ({ en: "English", ur: "Urdu script", ru: "Roman Urdu (Urdu written in English letters)", hi: "Hindi (Devanagari)", ar: "Arabic" }[uiLang()]) + ".";
+  const nm = userName(), mem = memForPrompt(q || "");
+  return "You are Jilan Assistant, a helpful personal assistant on the user's Android phone, made by Jilan Apps Official. " + l +
+    (nm ? " The user's name is " + nm + "; address them respectfully by name when natural." : "") +
+    " Keep answers short, clear and useful (2-5 sentences unless asked for more). Never invent Quran verses, hadith or references; if unsure, say so. You cannot see the user's screen or other apps." +
+    (mem.length ? "\n\nThings the user told you earlier (on-phone memory — use them when relevant, e.g. \"you told me…\"; never claim to remember anything else):\n- " + mem.join("\n- ") : "");
+};
+const LIVE_RE = /\b(news|khabar|khabrein|headlines?|latest|today|tonight|aaj|abhi|current(ly)?|price|prices|rate|rates|qeemat|keemat|score|match|weather|mausam|forecast|dollar|gold|sona|petrol|diesel|election|won|winner|stock|bitcoin|crypto|result|results|2026|2027|this week|yesterday|kal ka|live)\b|خبر|قیمت|ریٹ|आज|खबर|اخبار|سعر/i;
+async function geminiCall2(contents, model, live, q) {
+  const key = localStorage.getItem(LS_KEY);
+  const body = { system_instruction: { parts: [{ text: sysPrompt(q) }] }, contents: contents };
+  if (live) body.tools = [{ google_search: {} }];
+  const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + encodeURIComponent(key), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  let j = null; try { j = await res.json(); } catch (e) {}
+  return { status: res.status, ok: res.ok, j: j };
+}
+geminiCall = function (contents, model) { return geminiCall2(contents, model, false, ""); };
+aiAsk = async function (text, img) {
+  setReplyFor(text);
+  const key = localStorage.getItem(LS_KEY);
+  if (!key) { renderKeyCards(); return { text: L("Pehle AI chat mein apni Gemini key lagayein.", "Please add your Gemini key in AI chat first."), err: true }; }
+  if (!navigator.onLine) return { text: L("Internet nahi hai — AI ke liye net chahiye. Commands offline chalti hain.", "No internet — AI needs a connection. Commands still work offline."), err: true };
+  const ch = getChat(); ch.push({ r: "u", t: text, img: !!img }); saveChat(ch); histPush("u", text);
+  const hist = getChat().filter(m => !m.gimg).slice(-12).map(m => ({ role: m.r === "u" ? "user" : "model", parts: [{ text: m.t }] }));
+  if (img) hist[hist.length - 1].parts.unshift({ inline_data: { mime_type: img.mime || "image/jpeg", data: img.data } });
+  let live = !img && LIVE_RE.test(text), note = "", r;
+  const call = async lv => { let x = await geminiCall2(hist, GEMINI_MODEL, lv, text); if (x.status === 404 || (x.j && x.j.error && /not found|not supported/i.test(x.j.error.message || "") && !/tool|search|ground/i.test(x.j.error.message || ""))) x = await geminiCall2(hist, GEMINI_FALLBACK, lv, text); return x; };
+  try {
+    r = await call(live);
+    if (live && !r.ok && (r.status === 429 || r.status === 400 || r.status === 403)) { const r2 = await call(false); if (r2.ok) { r = r2; note = L("(Live Google search is not available on this key right now — answer is from the AI's own knowledge.)", "(Live Google search is not available on this key right now — answer is from the AI's own knowledge.)"); live = false; } }
+  } catch (e) { return pushErr(L("🌐 Internet check karein", "🌐 Check your internet")); }
+  const det = r.j && r.j.error && r.j.error.message ? " [" + r.status + "] " + r.j.error.message : (r.ok ? "" : " [" + r.status + "]");
+  if (r.status === 400 || r.status === 403) { setTimeout(() => renderKeyCards(), 800); return pushErr("⚠️ " + L("Key ghalat lagti hai.", "The key looks invalid.") + det); }
+  if (r.status === 429) return pushErr("⏳ " + L("Limit khatam, thori der baad try karein.", "Rate limit reached, try again later.") + det);
+  if (!r.ok) return pushErr("⚠️ " + L("Kuch garbar hui.", "Something went wrong.") + det);
+  const c0 = r.j && r.j.candidates && r.j.candidates[0];
+  const ans = c0 && c0.content && c0.content.parts ? c0.content.parts.map(p => p.text || "").join("").trim() : "";
+  const out = (ans || L("Jawab nahi mila.", "No answer.")) + (note ? "\n" + note : "");
+  const gm = c0 && (c0.groundingMetadata || c0.grounding_metadata);
+  const src = gm && (gm.groundingChunks || gm.grounding_chunks) ? (gm.groundingChunks || gm.grounding_chunks).map(g => g.web).filter(Boolean).slice(0, 4).map(w => ({ u: w.uri, t: w.title || w.uri })) : [];
+  const ch2 = getChat(); ch2.push({ r: "a", t: out, src: src.length ? src : undefined }); saveChat(ch2); histPush("a", out);
+  setTimeout(() => memExtract(text, ans), 300);
+  return { text: out, speak: (ans || out).replace(/[*#_`>]/g, "").slice(0, 900) };
+  function pushErr(m) { const c3 = getChat(); c3.push({ r: "a", t: m, err: true }); saveChat(c3); return { text: m, err: true }; }
+};
+/* chat render: sources, generated images, smart suggestions */
+const genImgs = {}; // session only (images are big)
+renderChat = function () {
+  const c = $("chat"); c.innerHTML = ""; const a = getChat();
+  if (!a.length) c.innerHTML = '<div class="empty" style="margin:auto 0"><span class="e">🤖</span>' + esc(T_("Ask anything — or attach a photo, paste text to summarise/translate, tap Create image, or share text/images to Jilan from other apps.")) + "</div>";
+  a.forEach((m, i) => {
+    const d = document.createElement("div"); d.className = "msg " + (m.r === "u" ? "u" : "a") + (m.err ? " err" : "");
+    if (m.gimg) {
+      const g = genImgs[m.gimg];
+      d.innerHTML = "🎨 " + esc(m.t) + (g ? '<img class="gimg" alt="" src="data:' + g.mime + ";base64," + g.data + '"><div class="row" style="gap:6px"><button class="btn sm" data-gs="' + m.gimg + '">💾 Save to Gallery</button><button class="btn ghost sm" data-gh="' + m.gimg + '">Share</button></div>' : '<div class="note">(Image was shown earlier — not kept after closing the app.)</div>');
+    } else d.textContent = (m.img ? "🖼️ " : "") + m.t;
+    if (m.src && m.src.length) { const s = document.createElement("div"); s.className = "srcs"; s.innerHTML = "🔎 " + m.src.map((x, k) => '<a href="#" data-u="' + esc(x.u) + '">' + (k + 1) + ". " + esc(String(x.t).slice(0, 40)) + "</a>").join(" · "); d.appendChild(s); }
+    if (m.r === "u" && !m.gimg && i === a.length - 2 || (m.r === "u" && i === a.length - 1)) { const sg = suggestFor(m.t); if (sg) { const b = document.createElement("div"); b.className = "sugg"; b.innerHTML = '<button class="chip" data-sug="' + i + '">⏰ Save as reminder: ' + esc(sg.label) + "</button>"; d.appendChild(b); } }
+    c.appendChild(d);
+  });
+  c.querySelectorAll("[data-u]").forEach(x => x.onclick = e => { e.preventDefault(); const u = x.dataset.u; if (hasBridge()) N.call("openUrl", u); else window.open(u, "_blank"); });
+  c.querySelectorAll("[data-gs]").forEach(x => x.onclick = () => imgSave(x.dataset.gs));
+  c.querySelectorAll("[data-gh]").forEach(x => x.onclick = () => imgShare(x.dataset.gh));
+  c.querySelectorAll("[data-sug]").forEach(x => x.onclick = () => { const m = getChat()[+x.dataset.sug]; const sg = m && suggestFor(m.t); if (sg) { if (sg.ev) saveEvent(sg.ev, null); else { addRem(sg.text, sg.when, ""); toast("Reminder set for " + fmtWhen(sg.when), "ok"); } x.parentElement.remove(); } });
+  c.scrollTop = c.scrollHeight;
+  $("aiState").textContent = navigator.onLine ? (localStorage.getItem(LS_KEY) ? "" : "no key") : "offline";
+};
+function suggestFor(t) {
+  if (!t || t.length > 300) return null;
+  const ev = JA.parseEvent(t, Date.now()); if (ev) return { ev: ev, label: ev.title + " · " + fmtWhen(ev.when) };
+  const s = JA.norm(t); if (!/\b(?:karna hai|karni hai|jana hai|lena hai|dena hai|need to|have to|must|deadline|due|bill)\b/.test(s)) return null;
+  const w = JA.parseWhen(s, Date.now()); if (!w || !w.hasTime) return null;
+  const txt = JA._cleanText(s, w.spans, null) || t; return { text: txt.slice(0, 80), when: w.ms, label: txt.slice(0, 30) + " · " + fmtWhen(w.ms) };
+}
+
+/* ---------------- image creation ---------------- */
+async function imgGenerate(prompt, out) {
+  prompt = String(prompt || "").trim();
+  if (!prompt) { go("s-ai"); $("aiInp").focus(); toast("Type what the image should show, then tap Create image", "warn"); return; }
+  if (!localStorage.getItem(LS_KEY)) { go("s-ai"); renderKeyCards(); toast("Add your Gemini key first", "warn"); return; }
+  if (!navigator.onLine) { toast("No internet — image creation needs a connection", "warn"); return; }
+  go("s-ai"); setReplyFor(prompt);
+  const ch = getChat(); ch.push({ r: "u", t: "🎨 " + prompt }); saveChat(ch); renderChatPending("🎨 " + prompt, null);
+  const NOQ = "Your free Gemini key does not allow image creation right now — try later or enable billing in Google AI Studio.";
+  const key = localStorage.getItem(LS_KEY); let res = null, quota = false, lastErr = "";
+  for (const model of V201.img) {
+    try {
+      const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + encodeURIComponent(key), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "Create an image: " + prompt }] }], generationConfig: { responseModalities: ["TEXT", "IMAGE"] } }) });
+      let j = null; try { j = await r.json(); } catch (e) {}
+      if (r.ok) { const ps = (((j.candidates || [])[0] || {}).content || {}).parts || []; const p = ps.find(x => x.inlineData || x.inline_data); if (p) { const d = p.inlineData || p.inline_data; res = { data: d.data, mime: d.mimeType || d.mime_type || "image/png", model: model }; break; } lastErr = "The model returned no image (it may have refused this prompt)."; continue; }
+      const msg = (j && j.error && j.error.message) || ""; lastErr = "[" + r.status + "] " + msg;
+      if (r.status === 429 || /quota|limit: ?0|billing|free tier|RESOURCE_EXHAUSTED/i.test(msg)) quota = true;
+    } catch (e) { lastErr = "Check your internet"; }
+  }
+  if (!res) {
+    try { // Imagen fallback (works only on keys with Imagen access)
+      const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + V201.imagen + ":predict?key=" + encodeURIComponent(key), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ instances: [{ prompt: prompt }], parameters: { sampleCount: 1 } }) });
+      const j = await r.json().catch(() => null); const p = j && j.predictions && j.predictions[0];
+      if (r.ok && p && p.bytesBase64Encoded) res = { data: p.bytesBase64Encoded, mime: p.mimeType || "image/png", model: V201.imagen };
+      else if (r.status === 429 || r.status === 400 || r.status === 403) quota = true;
+    } catch (e) {}
+  }
+  const c2 = getChat();
+  if (res) { const id = uid(); genImgs[id] = res; c2.push({ r: "a", t: prompt, gimg: id }); saveChat(c2); histPush("a", "🎨 image: " + prompt); renderChat(); const m = L("Tasveer tayyar hai", "Your image is ready"); out && out("🎨 " + esc(m)); nspeak(m); }
+  else { const m = quota ? NOQ : "⚠️ Could not create the image. " + lastErr; c2.push({ r: "a", t: m, err: true }); saveChat(c2); renderChat(); out && out(esc(m)); nspeak(quota ? L("Aap ki free key abhi tasveer nahi bana sakti", "Your free key can't create images right now") : L("Tasveer nahi ban saki", "Could not create the image")); }
+  hfArmFinish();
+}
+function imgSave(id) {
+  const g = genImgs[id]; if (!g) return;
+  if (N.fn("saveImage")) { const u = N.call("saveImage", g.data, g.mime); toast(u ? "Saved to Gallery (Pictures/Jilan Assistant)" : "Could not save — allow storage and try again", u ? "ok" : "err"); return; }
+  try { const a = document.createElement("a"); a.href = "data:" + g.mime + ";base64," + g.data; a.download = "jilan-image.png"; document.body.appendChild(a); a.click(); a.remove(); } catch (e) { toast("Download not supported here", "err"); }
+}
+function imgShare(id) {
+  const g = genImgs[id]; if (!g) return;
+  if (N.fn("shareImage")) { if (!N.call("shareImage", g.data, g.mime)) toast("Could not share the image", "err"); return; }
+  try { fetch("data:" + g.mime + ";base64," + g.data).then(r => r.blob()).then(b => navigator.share({ files: [new File([b], "jilan-image.png", { type: g.mime })] })).catch(() => toast("Sharing not supported here", "warn")); } catch (e) { toast("Sharing not supported here", "warn"); }
+}
+$("aiImgGen").onclick = () => { const t = $("aiInp").value.trim(); $("aiInp").value = ""; imgGenerate(t); };
+$("qaImage").onclick = () => { go("s-ai"); $("aiInp").placeholder = T_("Describe the image… then tap Create image"); $("aiInp").focus(); };
+
+/* ---------------- smart events (meeting at 2 → heads-up + spoken line with the user's name) ---------------- */
+const getEvents = () => J("ja_events", []) || [];
+const EV_TR = { Meeting: ["میٹنگ", "मीटिंग", "الاجتماع"], "Doctor appointment": ["ڈاکٹر کی اپائنٹمنٹ", "डॉक्टर की अपॉइंटमेंट", "موعد الطبيب"], Interview: ["انٹرویو", "इंटरव्यू", "المقابلة"], Class: ["کلاس", "क्लास", "الحصة"], Exam: ["امتحان", "परीक्षा", "الامتحان"], Wedding: ["شادی", "शादी", "الزفاف"], Party: ["پارٹی", "पार्टी", "الحفلة"], Dawat: ["دعوت", "दावत", "الدعوة"], Appointment: ["اپائنٹمنٹ", "अपॉइंटमेंट", "الموعد"] };
+function evLang(ev) { return replyMode() === "auto" ? (ev.lang || "en") : uiLang(); }
+function evTime(ms, lg) { const d = new Date(ms), h = d.getHours() % 12 || 12, m = d.getMinutes(); const hm = h + (m ? ":" + pad(m) : ""); if (lg === "en") return hm + " " + (d.getHours() < 12 ? "AM" : "PM"); return hm; }
+function evLine(ev, kind) {
+  const lg = evLang(ev), nm = userName(), tm = evTime(ev.when, lg), base = ev.label || ev.title;
+  const tr = i => (EV_TR[base] || [])[i] || ev.title;
+  const day = sameDay(ev.when, Date.now() + 864e5) && !sameDay(ev.when, Date.now()) ? 1 : 0;
+  if (lg === "ru") { const t = ev.title.toLowerCase(), who = nm ? nm + " sahab" : "Sir"; return kind === "pre" ? who + ", kya aap " + t + " ke liye ready hain? Aap ki " + t + " " + tm + " baje hai." : who + ", aap ki " + t + " ka waqt ho gaya hai — " + tm + " baje."; }
+  if (lg === "ur") { const t = tr(0), who = nm ? nm + " صاحب" : "سر"; return kind === "pre" ? who + "، کیا آپ " + t + " کے لیے تیار ہیں؟ آپ کی " + t + " " + tm + " بجے ہے۔" : who + "، آپ کی " + t + " کا وقت ہو گیا ہے — " + tm + " بجے۔"; }
+  if (lg === "hi") { const t = tr(1), who = nm ? nm + " साहब" : "सर"; return kind === "pre" ? who + ", क्या आप " + t + " के लिए तैयार हैं? आपकी " + t + " " + tm + " बजे है।" : who + ", आपकी " + t + " का समय हो गया है — " + tm + " बजे।"; }
+  if (lg === "ar") { const t = tr(2), who = nm || "سيدي"; return kind === "pre" ? who + "، هل أنت مستعد لـ" + t + "؟ الموعد الساعة " + tm + "." : who + "، حان وقت " + t + " — الساعة " + tm + "."; }
+  const t = ev.title.charAt(0).toLowerCase() + ev.title.slice(1), who = nm || "Sir";
+  return kind === "pre" ? who + ", are you ready for your " + t + "? It starts at " + tm + (day ? " tomorrow" : "") + "." : who + ", it's time for your " + t + " — " + tm + ".";
+}
+function evRems() {
+  const out = [], now = Date.now();
+  getEvents().forEach(ev => {
+    if (ev.when < now - 60000) return; const e = ev.early != null ? ev.early : earlyMin(), pre = ev.when - e * 60000;
+    if (pre > now) { const say = evLine(ev, "pre"); out.push({ id: "ev-" + ev.id + "-p", t: say, title: "📅 " + ev.title + " at " + fmtT(ev.when) + " (in " + e + " min)", when: pre, rep: "", say: say, lang: JA.ttsLocale(say) }); }
+    const say2 = evLine(ev, "at"); out.push({ id: "ev-" + ev.id + "-t", t: say2, title: "📅 " + ev.title + " — now", when: Math.max(ev.when, now + 2000), rep: "", say: say2, lang: JA.ttsLocale(say2) });
+  });
+  return out;
+}
+const _sysRems = sysRems;
+sysRems = function () { return _sysRems().concat(evRems()); };
+function cacheEventVoice() {
+  const list = evRems();
+  if (N.fn("clearVoiceClips")) N.call("clearVoiceClips", list.map(x => x.id).join(","));
+  if (!N.fn("saveVoiceClip") || !naturalReady()) return;
+  (async () => { for (const r of list) { try { const wav = await natTTS(r.say, null, 20000); N.call("saveVoiceClip", r.id, wav); } catch (e) { if (e && e.kind === "quota") break; } } })();
+}
+function saveEvent(ev, out) {
+  const a = getEvents().filter(x => x.when > Date.now() - 864e5);
+  const it = { id: uid(), title: ev.title, label: ev.label, when: ev.when, lang: ev.lang || curReply, early: earlyMin(), text: ev.text || "", ts: Date.now() };
+  a.push(it); S("ja_events", a); syncNativeRems(); renderEvents(); cacheEventVoice();
+  const e = it.early, at = it.when - e * 60000, lg = evLang(it);
+  const msg = lg === "ru" || lg === "ur" || lg === "hi"
+    ? it.title + " " + fmtWhen(it.when) + " save ho gayi — main aap ko " + (at > Date.now() ? fmtT(at) + " par" : "waqt par") + " yaad dilaunga."
+    : it.title + " at " + fmtWhen(it.when) + " saved — I'll remind you at " + (at > Date.now() ? fmtT(at) : fmtT(it.when)) + ".";
+  const html = "📅 " + esc(msg) + (ev.ambiguous ? '<div class="note">' + esc(T_("I picked the next upcoming time — tap Edit if that's wrong.")) + "</div>" : "") + '<div class="row" style="gap:6px;margin-top:6px"><button class="btn ghost sm" data-eved="' + it.id + '">✎ ' + esc(T_("Edit")) + '</button><button class="btn danger sm" data-evx="' + it.id + '">✕ ' + esc(T_("Cancel")) + "</button></div>";
+  if (out) out(html); else toast(msg, "ok");
+  nspeak(msg);
+  setTimeout(() => bindEvButtons(document), 50);
+  return it;
+}
+function bindEvButtons(root) {
+  root.querySelectorAll("[data-eved]").forEach(b => b.onclick = () => editEvent(b.dataset.eved));
+  root.querySelectorAll("[data-evx]").forEach(b => b.onclick = () => cancelEvent(b.dataset.evx, b));
+}
+async function editEvent(id) {
+  const ev = getEvents().find(x => x.id === id); if (!ev) { toast("This event was already removed", "warn"); return; }
+  const v = await dialog("Edit event", "", [{ label: "Cancel", cls: "ghost", v: false }, { label: "Save", v: true }], '<input id="evT" maxlength="80" value="' + esc(ev.title) + '"><input type="datetime-local" id="evW" style="margin-top:8px" value="' + toLocalInput(ev.when) + '"><select id="evE" style="margin-top:8px">' + [5, 10, 15, 30, 60].map(m => '<option value="' + m + '"' + (m === ev.early ? " selected" : "") + ">" + (m === 60 ? "1 hour" : m + " minutes") + " before</option>").join("") + "</select>");
+  if (!v) return; const w = new Date($("evW").value).getTime(); if (!(w > Date.now())) { toast("That time has already passed", "warn"); return; }
+  const a = getEvents(); const it = a.find(x => x.id === id); it.title = $("evT").value.trim() || it.title; it.when = w; it.early = +$("evE").value; S("ja_events", a);
+  syncNativeRems(); renderEvents(); cacheEventVoice(); toast("Event updated — " + fmtWhen(w), "ok");
+}
+function cancelEvent(id, btn) {
+  S("ja_events", getEvents().filter(x => x.id !== id)); syncNativeRems(); renderEvents(); cacheEventVoice(); toast("Event cancelled", "ok");
+  if (btn && btn.parentElement) btn.parentElement.innerHTML = '<span class="note">' + esc(T_("Cancelled")) + "</span>";
+}
+function renderEvents() {
+  let card = $("evCard");
+  if (!card) { card = document.createElement("div"); card.className = "card"; card.id = "evCard"; $("remList").parentElement.insertBefore(card, $("remList")); }
+  const a = getEvents().filter(x => x.when > Date.now() - 60000).sort((x, y) => x.when - y.when);
+  if (!a.length) { card.innerHTML = '<h3>📅 Upcoming events</h3><div class="note">' + esc(T_("Say or type e.g. “I have a meeting at 2 pm” — Jilan saves it and reminds you before it starts.")) + "</div>"; return; }
+  card.innerHTML = '<h3>📅 Upcoming events</h3><div id="evList"></div>';
+  a.forEach(ev => { const r = document.createElement("div"); r.className = "item"; r.innerHTML = '<span class="ic">📅</span><div class="t">' + esc(ev.title) + "<small>" + esc(fmtWhen(ev.when)) + " · heads-up " + (ev.early != null ? ev.early : earlyMin()) + ' min before</small></div><button class="iconbtn" data-eved="' + ev.id + '" aria-label="Edit">✎</button><button class="iconbtn del" data-evx="' + ev.id + '" aria-label="Cancel">✕</button>'; $("evList").appendChild(r); });
+  bindEvButtons(card);
+}
+const _renderRems = renderRems;
+renderRems = function () { _renderRems(); try { renderEvents(); } catch (e) {} };
+const _ringInApp = ringInApp;
+ringInApp = function (kind, id, text, title) {
+  if (String(id).startsWith("ev-")) { suppressSpeak = hasBridge(); try { return _ringInApp(kind, id, text, title); } finally { setTimeout(() => { suppressSpeak = false; }, 50); } } // native already speaks the line
+  return _ringInApp(kind, id, text, title);
+};
+
+/* ---------------- command routing: memory / image / event before the normal parser ---------------- */
+let preLast = "", preAt = 0;
+function v201Pre(text, out) {
+  setReplyFor(text);
+  const im = JA.parseImageCmd(text); if (im) { imgGenerate(im.prompt, out); return true; }
+  const mc = JA.parseMemCmd(text);
+  if (mc) {
+    if (mc.k === "memAdd") { const ok = memAdd(mc.text, "you"); say(out, "🧠", ok ? L("Theek hai, yaad rakh liya: ", "OK, I'll remember: ") + mc.text : L("Ye pehle se yaad hai", "I already remember that")); }
+    else if (mc.k === "memForget") { const n = memForget(mc.text); say(out, "🧠", n ? L(n + " baat bhula di", "Forgotten " + n + " item" + (n > 1 ? "s" : "")) : L("Is baare mein kuch yaad nahi tha", "I had nothing saved about that")); }
+    else { const m = getMem(); say(out, "🧠", m.length ? L("Mujhe yaad hai: ", "I remember: ") + m.slice(-5).map(x => x.t).join("; ") : L("Abhi kuch yaad nahi", "Nothing saved yet")); }
+    if (curTool === "memory") renderMemory(); return true;
+  }
+  const ev = JA.parseEvent(text, Date.now());
+  if (ev) { const it = JA.parseIntent(text, { hfOn: hfOn || convo.on, now: Date.now() }); if (!it || ["navTo", "mapSearch", "gSearch", "openApp"].includes(it.k)) { saveEvent(ev, out); if (convo.on) convoAfterSpeak(); return true; } }
+  return false;
+}
+const _runVoiceAlts = runVoiceAlts;
+runVoiceAlts = function (alts, single) {
+  alts = (alts || []).map(a => String(a || "").trim()).filter(Boolean); if (!alts.length) return;
+  if (voiceMode === "cmd" || voiceMode == null) {
+    const a0 = alts[0];
+    if (a0 === preLast && Date.now() - preAt < 2500) return;
+    const heard = '<div class="note">🎧 Heard: “' + esc(a0) + "”</div>";
+    const out = h => { vout(heard + '<div style="margin-top:8px">' + h + "</div>"); bindEvButtons($("voiceOut")); if ($("convoOut")) bindEvButtons($("convoOut")); };
+    for (const a of alts) { if (JA.parseImageCmd(a) || JA.parseMemCmd(a) || JA.parseEvent(a, Date.now())) { preLast = a0; preAt = Date.now(); resetVoiceUI(); vout(heard); if (v201Pre(a, out)) { hfArmFinish(); return; } } }
+    setReplyFor(a0);
+  } else setReplyFor(alts[0]);
+  return _runVoiceAlts(alts, single);
+};
+const _aiSend = aiSend;
+aiSend = async function (fromVoice, override) {
+  const txt = (override || $("aiInp").value).trim();
+  if (txt && !aiImage && !override) {
+    const im = JA.parseImageCmd(txt); if (im) { $("aiInp").value = ""; return imgGenerate(im.prompt); }
+    const mc = JA.parseMemCmd(txt);
+    const ev = !mc && JA.parseEvent(txt, Date.now());
+    if (mc || ev) {
+      $("aiInp").value = ""; const ch = getChat(); ch.push({ r: "u", t: txt }); saveChat(ch); histPush("u", txt);
+      let html = ""; v201Pre(txt, h => { html = h; });
+      const c2 = getChat(); c2.push({ r: "a", t: html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").replace(/✎ Edit ✕ Cancel/, "").trim() }); saveChat(c2); renderChat();
+      return;
+    }
+  }
+  return _aiSend(fromVoice, override);
+};
+
+/* ---------------- briefing: events, birthdays, medicine, name ---------------- */
+const _buildBrief = buildBrief;
+buildBrief = async function () {
+  setReplyFor(""); const ru = R(), lines = await _buildBrief(), now = Date.now();
+  const nm = userName(); if (nm && lines[0]) lines[0].t = lines[0].t.replace("Assalam-o-Alaikum!", "Assalam-o-Alaikum " + nm + "!");
+  const ev = getEvents().filter(e => e.when > now && sameDay(e.when, now)).sort((a, b) => a.when - b.when);
+  const add = [];
+  add.push({ i: "📅", t: ev.length ? (ru ? "Aaj ke events: " : "Today's events: ") + ev.map(e => e.title + " " + fmtT(e.when)).join(", ") + "." : (ru ? "Aaj koi event nahi." : "No events today.") });
+  try { const md = new Date(), k = pad(md.getMonth() + 1) + "-" + pad(md.getDate()); const bd = (J("ja_bdays", []) || []).filter(b => b.md === k); if (bd.length) add.push({ i: "🎂", t: (ru ? "Aaj " : "Today: ") + bd.map(b => b.name + (b.type === "anniversary" ? (ru ? " ki anniversary" : "'s anniversary") : (ru ? " ki salgirah" : "'s birthday"))).join(", ") + "." }); } catch (e) {}
+  try { const meds = (J("ja_meds", []) || []).filter(m => !m.paused); const left = []; meds.forEach(m => (m.times || []).forEach(t => { if (hm2ms(t) > now) left.push(m.name + " " + fmtT(hm2ms(t))); })); if (left.length) add.push({ i: "💊", t: (ru ? "Dawai: " : "Medicine: ") + left.slice(0, 4).join(", ") + "." }); } catch (e) {}
+  lines.splice(Math.min(2, lines.length), 0, ...add);
+  return lines;
+};
+const _renderDash = renderDash;
+const DATE_LOC = { en: "en-GB", ur: "ur-PK", ru: "en-GB", hi: "hi-IN", ar: "ar" };
+renderDash = function () {
+  _renderDash(); const nm = userName(), g = greeting(), m = g.match(/^(\S+)\s(.+)$/);
+  $("greet").textContent = (m ? m[1] + " " + T_(m[2]) : g) + (nm ? ", " + nm.split(" ").slice(0, 2).join(" ") : "") + "!";
+  try { $("dateLine").textContent = new Date().toLocaleDateString(DATE_LOC[uiLang()] || "en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }); } catch (e) {}
+};
+
+/* ---------------- settings, account, first run ---------------- */
+function fillVoiceSel() { const s = $("voiceName"); if (s.options.length) return; VOICES.forEach(v => { const o = document.createElement("option"); o.value = v[0]; o.textContent = v[0] + " — " + v[1]; s.appendChild(o); }); }
+const _renderSettings = renderSettings;
+renderSettings = function () {
+  _renderSettings(); fillVoiceSel();
+  if (document.activeElement !== $("nameInp")) $("nameInp").value = userName();
+  $("uiLangSel").value = uiLang(); $("replyLangSel").value = replyMode(); $("earlySel").value = String(earlyMin());
+  $("voiceMode").value = vMode(); $("voiceName").value = voiceName();
+  const em = localStorage.getItem("ja_acct"); $("acctNote").textContent = em ? "Google account: " + em + " — used only to fill your name (stays on this phone)." : "Optional. Used in reminders, e.g. \"Dr Asif, are you ready for your meeting?\"";
+  $("voiceNote").textContent = !localStorage.getItem(LS_KEY) ? "Natural voice needs your Gemini key — using the phone voice." : (Date.now() < natDownUntil ? "Natural voice paused (quota/error) — using the phone voice for a few minutes." : "Natural voice falls back to the phone voice automatically when there is no internet, no key or no quota.");
+};
+function v201SaveSettings() {
+  const nm = $("nameInp").value.trim().slice(0, 40); Sraw("ja_name", nm); N.call("setUserName", nm);
+  const ul = $("uiLangSel").value, ch = ul !== uiLang(); Sraw("ja_uilang", ul); Sraw("ja_replylang", $("replyLangSel").value);
+  const eo = earlyMin(); Sraw("ja_early", $("earlySel").value); Sraw("ja_voice", $("voiceMode").value); Sraw("ja_vname", $("voiceName").value);
+  if (ch) applyLanguage(); renderHeaderUser(); renderDash(); syncNativeRems(); cacheEventVoice();
+  if (eo !== earlyMin()) toast("New events get a heads-up " + earlyMin() + " min before", "ok");
+}
+window.v201SaveSettings = v201SaveSettings;
+$("uiLangSel").onchange = () => { Sraw("ja_uilang", $("uiLangSel").value); applyLanguage(); toast("Language: " + LANG_NAME[uiLang()], "ok"); };
+$("voiceTry").onclick = async () => {
+  const vn = $("voiceName").value, line = L("Assalam-o-Alaikum! Main Jilan hun, aap ka assistant.", "Assalam-o-Alaikum! I'm Jilan, your assistant.");
+  if (!localStorage.getItem(LS_KEY)) { toast("Add your Gemini key first (AI chat)", "warn"); return; }
+  if (!navigator.onLine) { toast("No internet — natural voice needs a connection", "warn"); return; }
+  toast("Loading " + vn + "…");
+  try { const wav = await natTTS(line, vn, 15000); natStop(); const a = new Audio("data:audio/wav;base64," + wav); natAudio = a; a.onended = () => { natAudio = null; }; a.play(); }
+  catch (e) { toast(e && e.kind === "quota" ? "Your free Gemini key has no voice quota right now — phone voice will be used." : "Natural voice failed" + (e && e.status ? " [" + e.status + "]" : "") + " — phone voice will be used.", "warn"); }
+};
+function pickAccount(cb) {
+  if (!N.fn("pickAccount")) { toast("Google account picker works in the Android app", "warn"); return; }
+  window.__acctCb = cb; N.call("pickAccount");
+}
+window.onAccountPicked = function (email) {
+  const cb = window.__acctCb; window.__acctCb = null;
+  if (!email) { toast("No account chosen", "warn"); if (cb) cb(""); return; }
+  Sraw("ja_acct", email);
+  const guess = email.split("@")[0].replace(/[0-9]+/g, " ").replace(/[._-]+/g, " ").trim().split(/\s+/).filter(Boolean).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+  if (cb) cb(guess); else { if (!$("nameInp").value.trim()) $("nameInp").value = guess; $("acctNote").textContent = "Google account: " + email + " — check the name above and tap Save settings."; }
+};
+$("acctBtn").onclick = () => pickAccount(null);
+window.v201AfterRestore = () => { applyLanguage(); renderHeaderUser(); syncNativeRems(); };
+window.v201FirstRun = function () {
+  if (localStorage.getItem("ja_v201_setup")) return false;
+  const opts = [["en", "English"], ["ur", "اردو"], ["ru", "Roman Urdu"], ["hi", "हिन्दी"], ["ar", "العربية"]].map(o => '<option value="' + o[0] + '"' + (o[0] === uiLang() ? " selected" : "") + ">" + o[1] + "</option>").join("");
+  dialog("👋 Welcome to Jilan Assistant", '<div class="note" style="color:var(--txt)">Choose your language and tell me your name (optional).</div>', [{ label: "Skip", cls: "ghost", v: "skip" }, { label: "Continue", v: "ok" }],
+    '<label class="lb" for="frLang">Language</label><select id="frLang">' + opts + '</select><label class="lb" for="frName">Your name</label><input id="frName" maxlength="40" placeholder="e.g. Dr Asif" value="' + esc(userName()) + '"><button class="btn ghost sm full" id="frAcct" style="margin-top:8px">Use my Google account (optional)</button><div class="note" id="frNote" style="margin-top:6px">Sign-in is optional — the app works fully without it.</div>'
+  ).then(v => {
+    Sraw("ja_v201_setup", "1");
+    if (v === "ok") { Sraw("ja_uilang", $("frLang").value); const nm = $("frName").value.trim().slice(0, 40); if (nm) { Sraw("ja_name", nm); N.call("setUserName", nm); } }
+    applyLanguage(); renderHeaderUser(); renderDash();
+    if (!localStorage.getItem("ja_setup_done") && hasBridge()) showWizard(false);
+  });
+  setTimeout(() => {
+    $("frLang").onchange = () => { Sraw("ja_uilang", $("frLang").value); applyLanguage(); };
+    $("frAcct").onclick = () => pickAccount(g => { if (g && !$("frName").value.trim()) $("frName").value = g; $("frNote").textContent = g ? "Name filled from your Google account — edit it if needed." : "No account chosen — you can type your name."; });
+    if (!N.fn("pickAccount")) $("frAcct").classList.add("hidden");
+  }, 60);
+  return true;
+};
+
+/* ---------------- start ---------------- */
+(function v201Init() {
+  if (window.I18N) I18N.observe();
+  applyLanguage(); renderHeaderUser(); renderDash(); renderChat();
+  if (userName()) N.call("setUserName", userName());
+  syncNativeRems(); setTimeout(cacheEventVoice, 4000);
+  ["ja_lang", "ja_vlang", "ja_ailang", "ja_tsb", "ja_exp", "ja_udhaar"].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+})();

@@ -11,6 +11,7 @@ header{position:sticky;top:0;z-index:30;background:linear-gradient(135deg,#1d174
 header .logo{width:36px;height:36px;border-radius:11px;background:radial-gradient(circle at 35% 30%,#a5f3fc,#22d3ee 45%,#0e7490);box-shadow:0 0 14px #22d3ee66;flex:0 0 auto}
 header h1{font-size:17px;font-weight:800;letter-spacing:.2px}
 header .sub{font-size:11px;color:var(--dim)}
+#hdrUser{margin-left:auto;width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--gold),#e0a019);color:#1d1748;font-weight:800;font-size:15px;border:0;flex:0 0 auto}
 #langBtn{margin-left:auto;background:#ffffff18;border:1px solid #ffffff33;color:#fff;border-radius:20px;padding:6px 11px;font-size:11.5px;white-space:nowrap}
 main{padding:12px}
 .sec{display:none}.sec.on{display:block;animation:fade .22s}
@@ -156,13 +157,19 @@ footer a{color:var(--dim)}
 .alert.blue{background:linear-gradient(135deg,#102f45,#0d2233);border-color:#1f5d80}
 label.lb{display:block;font-size:12px;color:var(--dim);margin:10px 0 5px}
 #offBar{background:#5a3a06;color:#ffe9c4;text-align:center;font-size:12.5px;padding:7px 10px;font-weight:700}
+@font-face{font-family:"JNaskh";src:url("NotoNaskhArabic-Regular.ttf") format("truetype");font-display:swap}
+html[dir=rtl] body{font-family:"JNaskh","Noto Naskh Arabic",system-ui,sans-serif}
+html[dir=rtl] .card h3 .rt{margin-left:0;margin-right:auto}
+.gimg{max-width:100%;border-radius:12px;display:block;margin:6px 0}
+.srcs{font-size:11.5px;margin-top:6px;line-height:1.6}.srcs a{color:var(--cy)}
+.sugg{margin-top:6px}
 </style><link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1d1748">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 </head>
 <body>
-<header><div class="logo" aria-hidden="true"></div><div><h1>Jilan Assistant</h1><div class="sub">Your personal AI assistant</div></div><button id="langBtn" title="Reply language">Replies: Roman Urdu</button></header>
+<header><div class="logo" aria-hidden="true"></div><div><h1>Jilan Assistant</h1><div class="sub">Your personal AI assistant</div></div><button id="hdrUser" class="hidden" aria-label="Profile" data-go="s-settings"></button></header>
 <div id="offBar" class="hidden">Offline — AI chat, weather and currency need internet. Everything else works.</div>
 <main>
 <!-- ================= HOME ================= -->
@@ -176,16 +183,15 @@ label.lb{display:block;font-size:12px;color:var(--dim);margin:10px 0 5px}
   <div id="permAlert" class="hidden"></div>
   <div class="card hidden" id="keyCardHome"></div>
   <div id="updateCard" class="hidden"></div>
-  <div class="grid2">
+  <div class="grid2" style="grid-template-columns:1fr">
     <div class="tile cy" id="wxTile" role="button"><div class="k">Weather</div><div class="v" id="wxTemp">—</div><div class="s" id="wxDesc">Loading…</div></div>
-    <div class="tile gd" id="npTile" role="button"><div class="k">Next prayer</div><div class="v" id="npName">—</div><div class="s" id="npIn">—</div></div>
   </div>
   <div class="grid3" style="margin-bottom:var(--gap)">
     <div class="stat" role="button" data-go="s-tasks"><b id="stTasks">0</b><span>Pending tasks</span></div>
     <div class="stat" role="button" data-go="s-rems"><b id="stRems">0</b><span>Today's reminders</span></div>
     <div class="stat" role="button" data-go="s-tasks:goals"><b id="stGoals">0</b><span>Goals</span></div>
   </div>
-  <div class="card"><h3>📋 My Day <span class="rt">"Mera din batao"</span></h3>
+  <div class="card"><h3>📋 My Day <span class="rt">"What's my day"</span></h3>
     <button class="btn gold full" id="briefBtn">Tell me my day  🔊</button>
     <div id="briefOut" style="margin-top:10px"></div>
   </div>
@@ -194,15 +200,13 @@ label.lb{display:block;font-size:12px;color:var(--dim);margin:10px 0 5px}
       <button data-go="s-tasks"><span class="e">✅</span>Add task</button>
       <button data-go="s-rems"><span class="e">⏰</span>Reminder</button>
       <button id="qaTimer"><span class="e">⏱️</span>5-min timer</button>
-      <button data-go="s-more:tasbeeh"><span class="e">📿</span>Tasbeeh</button>
+      <button id="qaImage"><span class="e">🎨</span>Create image</button>
       <button data-go="s-ai"><span class="e">🤖</span>AI chat</button>
       <button data-go="s-notes"><span class="e">📝</span>Note</button>
-      <button data-go="s-more:expense"><span class="e">💸</span>Kharcha</button>
+      <button data-go="s-more:memory"><span class="e">🧠</span>Memory</button>
       <button data-go="s-more"><span class="e">🧰</span>All tools</button>
     </div>
   </div>
-  <div class="card" id="dailyCard"></div>
-  <div class="row" style="justify-content:center;margin-bottom:10px"><button class="btn ghost sm" id="qaHadith">📜 Hear hadith</button><button class="btn ghost sm" id="qaQuran">📖 Hear ayat</button></div>
 </section>
 
 <!-- ================= TASKS + GOALS ================= -->
@@ -249,41 +253,14 @@ label.lb{display:block;font-size:12px;color:var(--dim);margin:10px 0 5px}
   </div>
 </section>
 
-<!-- ================= NAMAZ ================= -->
-<section class="sec" id="s-namaz">
-  <div class="card" style="text-align:center">
-    <div class="note" id="nzLoc">—</div>
-    <div class="note" style="margin-top:10px">Next prayer</div>
-    <div style="font-size:22px;font-weight:800;color:var(--gold)" id="nzNext">—</div>
-    <div class="big" id="nzCount">--:--:--</div>
-    <div class="note" id="nzDate"></div>
-  </div>
-  <div class="card"><h3>🕌 Today's prayer times <span class="rt">Notify</span></h3><div id="nzRows"></div>
-    <div class="note" id="nzNotifyNote" style="margin-top:8px"></div></div>
-  <div class="card"><h3>⚙️ Calculation</h3>
-    <label class="lb" for="nzCity">City</label>
-    <div class="row"><input id="nzCity" placeholder="e.g. Multan" maxlength="60"><button class="btn" id="nzCitySave">Set</button></div>
-    <div class="note" id="nzCityNote" style="margin-top:6px"></div>
-    <label class="lb" for="nzMethod">Method</label>
-    <select id="nzMethod"></select>
-    <label class="lb" for="nzAsr">Asr</label>
-    <select id="nzAsr"><option value="hanafi">Hanafi (later Asr)</option><option value="shafi">Shafi / Maliki / Hanbali</option></select>
-    <details style="margin-top:12px"><summary class="note" style="cursor:pointer">Adjust minutes (match your local masjid)</summary><div id="nzAdj" style="margin-top:8px"></div></details>
-    <details style="margin-top:8px"><summary class="note" style="cursor:pointer">Exact location (optional)</summary>
-      <div class="row" style="margin-top:8px"><input id="nzLat" placeholder="Latitude" inputmode="decimal"><input id="nzLng" placeholder="Longitude" inputmode="decimal"><button class="btn sm" id="nzLLSave">Use</button></div></details>
-    <div class="note" style="margin-top:10px">Times are calculated on your phone (works offline). Small differences from your masjid's timetable are normal — use the minute adjustments.</div>
-  </div>
-</section>
-
 <!-- ================= AI CHAT ================= -->
 <section class="sec" id="s-ai">
   <div class="card hidden" id="aiSetup"></div>
   <div class="card"><h3>🤖 AI Chat <span class="rt" id="aiState"></span></h3><div id="chat"></div>
     <div id="aiImgBox" class="hidden" style="margin-bottom:8px"></div>
     <div class="row"><textarea id="aiInp" rows="1" placeholder="Ask anything… or paste text"></textarea><button class="btn" id="aiMic" title="Speak" aria-label="Speak">🎙️</button><button class="btn" id="aiSend" aria-label="Send">➤</button></div>
-    <div class="row wrap" style="margin-top:8px"><button class="btn ghost sm" id="aiCamBtn">📷 Photo</button><button class="btn ghost sm" id="aiGalBtn">🖼️ Gallery</button><button class="btn ghost sm" data-tt="sum">Summarize</button><button class="btn ghost sm" data-tt="ur">→ اردو</button><button class="btn ghost sm" data-tt="ru">→ Roman</button><button class="btn ghost sm" data-tt="en">→ English</button><button class="btn ghost sm" data-tt="reply">Quick reply</button></div>
+    <div class="row wrap" style="margin-top:8px"><button class="btn gold sm" id="aiImgGen">🎨 Create image</button><button class="btn ghost sm" id="aiCamBtn">📷 Photo</button><button class="btn ghost sm" id="aiGalBtn">🖼️ Gallery</button><button class="btn ghost sm" data-tt="sum">Summarize</button><button class="btn ghost sm" data-tt="ur">→ اردو</button><button class="btn ghost sm" data-tt="ru">→ Roman</button><button class="btn ghost sm" data-tt="en">→ English</button><button class="btn ghost sm" data-tt="reply">Quick reply</button></div>
     <input type="file" id="aiCam" accept="image/*" capture="environment" class="hidden"><input type="file" id="aiGal" accept="image/*" class="hidden">
-    <div class="chips" id="aiLangChips" style="margin:10px 0 0"><span class="note" style="align-self:center">AI replies in:</span><button class="chip" data-l="auto">Auto</button><button class="chip" data-l="ur">اردو</button><button class="chip" data-l="ru">Roman Urdu</button><button class="chip" data-l="en">English</button></div>
     <div class="row wrap" style="margin-top:8px"><button class="btn ghost sm" id="spkBtn">🔊 Voice: ON</button><button class="btn ghost sm" id="autoBtn">🔁 Auto-listen: OFF</button><button class="btn ghost sm" id="aiClear">Clear chat</button><button class="btn ghost sm" id="keyChg">Change key</button></div>
     <div class="note" style="margin-top:8px">The AI remembers this conversation (last messages) until you clear it. It can read photos you attach and text you share to Jilan from other apps — it cannot see your screen or other apps. Replies are read aloud with the phone's TTS voice.</div>
   </div>
@@ -304,15 +281,14 @@ label.lb{display:block;font-size:12px;color:var(--dim);margin:10px 0 5px}
   <div class="seg" id="segVoice"><button data-sub="voice" class="on">🎙️ Voice</button><button data-sub="guide">📖 Guide</button></div>
   <div id="sub-voice">
     <div class="card" style="text-align:center"><h3 style="justify-content:center">Voice commands</h3>
-      <div class="note">Tap the mic and speak — Urdu, Roman Urdu or English. e.g. "WhatsApp kholo", "5 minute ka timer lagao".</div>
+      <div class="note">Tap the mic and speak. e.g. "open WhatsApp", "set a timer for 5 minutes", "I have a meeting at 2 pm".</div>
       <button class="micbig" id="micBig" aria-label="Tap to speak">🎙️</button>
       <div class="note" id="micState">Tap the mic…</div>
-      <div class="row" style="justify-content:center;margin-top:10px"><span class="note">Voice language:</span><button class="btn ghost sm" id="vlangUr">اردو</button><button class="btn ghost sm" id="vlangEn">English</button></div>
       <div class="row" style="margin-top:10px"><input id="cmdInp" placeholder="…or type a command"><button class="btn" id="cmdGo">Go</button></div>
       <div id="voiceOut"><div class="note">Results appear here.</div></div>
     </div>
     <div class="card"><h3>🎧 Hands-free mode</h3>
-      <div class="note" style="margin-bottom:8px">Say <b>"Jilan"</b> to wake the assistant, then your command. For 20 seconds after a reply you can keep giving commands without "Jilan". Say <b>"so jao"</b> to stop listening.</div>
+      <div class="note" style="margin-bottom:8px">Say <b>"Jilan"</b> to wake the assistant, then your command. For 20 seconds after a reply you can keep giving commands without "Jilan". Say <b>"go to sleep"</b> to stop listening.</div>
       <button class="btn full" id="hfToggle">▶ Turn hands-free ON</button>
       <div class="note" id="hfStatus" style="margin-top:8px">Off</div>
       <div class="perm hidden" id="hfBgRow" style="margin-top:6px"><div class="n"><b>Keep listening when I leave the app</b><small>Works with screen off too. A notification with Talk/Stop stays visible.</small></div><label class="sw"><input type="checkbox" id="hfBg"><span></span></label></div>
@@ -324,7 +300,7 @@ label.lb{display:block;font-size:12px;color:var(--dim);margin:10px 0 5px}
       <div class="note" style="margin-bottom:10px">The assistant understands the commands below — not everything. Unknown questions go to AI chat if you added a key.</div>
       <div id="guideList"></div>
     </div>
-    <div class="card"><h3>📴 Offline</h3><div class="note" style="line-height:1.8">Voice commands, tasks, reminders, timers and namaz times work without internet if your phone has the offline speech pack (Google app → Settings → Voice → Offline speech recognition → Urdu + English). AI chat, weather and currency need internet.</div></div>
+    <div class="card"><h3>📴 Offline</h3><div class="note" style="line-height:1.8">Voice commands, tasks, reminders, events and timers work without internet if your phone has the offline speech pack (Google app → Settings → Voice → Offline speech recognition → your language). AI chat, weather and currency need internet.</div></div>
   </div>
 </section>
 
@@ -332,65 +308,6 @@ label.lb{display:block;font-size:12px;color:var(--dim);margin:10px 0 5px}
 <section class="sec" id="s-more">
   <div class="row" style="margin-bottom:10px"><button class="btn ghost sm hidden" id="toolBack">← Tools</button><h3 id="toolTitle" style="font-size:16px">🧰 Tools</h3></div>
   <div id="toolHome"><div class="toolgrid" id="toolGrid"></div></div>
-
-  <div class="tool hidden" id="tool-tasbeeh">
-    <div class="card" style="text-align:center">
-      <div style="font-size:20px;font-weight:800" id="tsbDhikr">Subhan Allah</div>
-      <div class="tsbring" id="tsbRing"><button id="tsbTap" aria-label="Count"><span class="big" id="tsbCount" style="font-size:56px">0</span><span class="note" id="tsbTarget">/ 33</span></button></div>
-      <div class="note" id="tsbStats"></div>
-      <div class="note" style="margin-top:6px">Tap the circle to count. Vibrates on each count and longer at the target. Voice: “subhan allah 33”.</div>
-    </div>
-    <div class="card"><h3>Dhikr</h3><div class="chips" id="tsbPresets"><button class="chip" data-d="Subhan Allah">Subhan Allah</button><button class="chip" data-d="Alhamdulillah">Alhamdulillah</button><button class="chip" data-d="Allahu Akbar">Allahu Akbar</button><button class="chip" data-d="Astaghfirullah">Astaghfirullah</button><button class="chip" data-d="La ilaha illallah">La ilaha illallah</button><button class="chip" data-d="Durood">Durood</button></div>
-      <h3>Target</h3><div class="chips" id="tsbTargets"><button class="chip" data-t="33">33</button><button class="chip" data-t="34">34</button><button class="chip" data-t="99">99</button><button class="chip" data-t="100">100</button><button class="chip" data-t="1000">1000</button><button class="chip" data-t="0">No limit</button></div>
-      <button class="btn danger sm" id="tsbReset">Reset counter</button></div>
-  </div>
-
-  <div class="tool hidden" id="tool-qibla">
-    <div class="card" style="text-align:center">
-      <div class="note" id="qbLoc"></div>
-      <div class="compass"><div class="dial" id="qbDial"><span style="top:6px;left:50%;transform:translateX(-50%);color:var(--red)">N</span><span style="bottom:6px;left:50%;transform:translateX(-50%)">S</span><span style="left:8px;top:50%;transform:translateY(-50%)">W</span><span style="right:8px;top:50%;transform:translateY(-50%)">E</span><div class="needle" id="qbNeedle"></div></div></div>
-      <div style="font-size:20px;font-weight:800;color:var(--gold)" id="qbDeg">—</div>
-      <div style="margin-top:6px" id="qbHint">—</div>
-      <div class="note" id="qbAcc" style="margin-top:8px">Hold the phone flat, away from metal and magnets.</div>
-      <button class="btn ghost sm" id="qbGps" style="margin-top:10px">📍 Use GPS location</button>
-    </div>
-  </div>
-
-  <div class="tool hidden" id="tool-expense">
-    <div class="card"><h3>Add expense</h3><div class="row"><input id="expAmt" type="number" inputmode="decimal" placeholder="Rs" style="flex:0 0 100px"><input id="expNote" placeholder="What for? e.g. sabzi, petrol"><button class="btn" id="expAdd">Add</button></div><div class="note" style="margin-top:6px">Voice: “500 sabzi” · “kharcha 1200 bijli bill”.</div></div>
-    <div class="card"><div class="row"><button class="iconbtn" id="expPrev" aria-label="Previous month">‹</button><b style="flex:1;text-align:center" id="expMonth"></b><button class="iconbtn" id="expNext" aria-label="Next month">›</button></div>
-      <div class="big" style="text-align:center;margin:8px 0" id="expTotal">Rs 0</div><div class="note" style="text-align:center;margin-bottom:10px" id="expCmp"></div><div id="expCats"></div></div>
-    <div id="expList"></div>
-  </div>
-
-  <div class="tool hidden" id="tool-udhaar">
-    <div class="grid2"><div class="tile" style="min-height:80px"><div class="k">They owe you</div><div class="v" style="color:var(--grn)" id="udGiven">Rs 0</div></div><div class="tile" style="min-height:80px"><div class="k">You owe</div><div class="v" style="color:var(--red)" id="udTaken">Rs 0</div></div></div>
-    <div class="card"><h3>New entry</h3>
-      <div class="row"><input id="udPerson" placeholder="Person"><input id="udAmt" type="number" inputmode="decimal" placeholder="Rs" style="flex:0 0 100px"></div>
-      <div class="row" style="margin-top:8px"><select id="udDir"><option value="given">I gave (they owe me)</option><option value="taken">I took (I owe)</option></select></div>
-      <label class="lb" for="udDue">Due date (optional — you get a reminder)</label>
-      <div class="row"><input id="udDue" type="date"><input id="udNote" placeholder="Note (optional)"></div>
-      <button class="btn full" id="udAdd" style="margin-top:10px">Save</button>
-      <div class="note" style="margin-top:6px">Voice: “Ali ko 2000 udhaar diya” · “Ali se 500 udhaar liya”.</div></div>
-    <div id="udList"></div>
-  </div>
-
-  <div class="tool hidden" id="tool-dua">
-    <div class="card" id="duaCard"></div>
-    <div class="row" style="margin-bottom:12px"><button class="btn ghost sm" id="duaSpeak" style="flex:1">🔊 Listen (translation)</button><button class="btn ghost sm" id="duaShare" style="flex:1">Share</button></div>
-    <div class="card"><div class="perm"><div class="n"><b>Morning notification</b><small>Daily reminder to read the dua &amp; hadith</small></div><input type="time" id="duaTime" value="07:00" style="flex:0 0 110px"><label class="sw"><input type="checkbox" id="duaOn"><span></span></label></div>
-      <div class="note" style="margin-top:8px">Only referenced texts are shown: Quranic duas with surah:ayah and hadith with book and number.</div></div>
-  </div>
-
-  <div class="tool hidden" id="tool-qalarm">
-    <div class="card"><h3>New wake-up alarm</h3>
-      <div class="row"><input type="time" id="qaTime" value="05:00" style="flex:0 0 120px"><select id="qaRep"><option value="daily">Every day</option><option value="">Once</option></select></div>
-      <input id="qaLabel" placeholder="Label (optional), e.g. Tahajjud" style="margin-top:8px">
-      <button class="btn full" id="qaAdd" style="margin-top:10px">Add alarm</button>
-      <div class="note" style="margin-top:6px">Rings with your phone's alarm tone and shows today's ayat with translation when you open it. No recitation audio is included.</div></div>
-    <div id="qaList"></div>
-    <div class="card"><h3>Today's ayat</h3><div id="qaPreview"></div></div>
-  </div>
 
   <div class="tool hidden" id="tool-bdays">
     <div class="card"><h3>Add a date</h3>
@@ -418,6 +335,17 @@ label.lb{display:block;font-size:12px;color:var(--dim);margin:10px 0 5px}
       <div class="note" style="margin-top:6px">WhatsApp opens with your text filled in — you check it and tap Send yourself. Nothing is sent automatically.</div></div>
   </div>
 
+  <div class="tool hidden" id="tool-memory">
+    <div class="card"><div class="perm"><div class="n"><b>Memory</b><small>Jilan remembers facts you share (name, family, routines, dates) to give personal replies.</small></div><label class="sw"><input type="checkbox" id="memOn" checked><span></span></label></div>
+      <div class="row" style="margin-top:10px"><input id="memInp" placeholder="Add a fact, e.g. My son's name is Jilan" maxlength="200"><button class="btn" id="memAdd">Add</button></div>
+      <div class="note" style="margin-top:8px">Voice: "remember that …" · "forget …". Stored only on this phone. It is sent to Google only inside your own Gemini questions. This is Jilan's own memory, it is not connected to Muse.</div></div>
+    <div id="memList"></div>
+    <div class="row" style="justify-content:center;margin-bottom:12px"><button class="btn danger sm" id="memClear">Delete all memories</button></div>
+    <div class="card"><h3>🗂️ Conversation history <span class="rt">last 30 days</span></h3>
+      <input id="histSearch" placeholder="Search conversations…">
+      <div id="histList" style="margin-top:10px"></div></div>
+  </div>
+
   <div class="tool hidden" id="tool-backup">
     <div class="card"><h3>Backup</h3><div class="note" id="bkInfo"></div>
       <div class="row" style="margin-top:10px"><button class="btn" id="bkExport" style="flex:1">💾 Save to Downloads</button><button class="btn ghost" id="bkShare" style="flex:1">Share</button></div>
@@ -431,20 +359,33 @@ label.lb{display:block;font-size:12px;color:var(--dim);margin:10px 0 5px}
 <section class="sec" id="s-settings">
   <button class="btn ghost sm" data-go="s-more" style="margin-bottom:10px">← More</button>
   <div class="card"><h3>⚙️ General</h3>
-    <label class="lb" for="cityInp">City (weather + prayer times)</label>
+    <label class="lb" for="nameInp">Your name</label>
+    <div class="row"><input id="nameInp" placeholder="e.g. Dr Asif" maxlength="40"><button class="btn ghost sm" id="acctBtn">Google account</button></div>
+    <div class="note" id="acctNote" style="margin-top:4px">Optional. Used in reminders, e.g. "Dr Asif, are you ready for your meeting?"</div>
+    <label class="lb" for="uiLangSel">Language</label>
+    <select id="uiLangSel"><option value="en">English</option><option value="ur">اردو (Urdu)</option><option value="ru">Roman Urdu</option><option value="hi">हिन्दी (Hindi)</option><option value="ar">العربية (Arabic)</option></select>
+    <label class="lb" for="replyLangSel">Reply language</label>
+    <select id="replyLangSel"><option value="auto">Auto (same as I speak)</option><option value="ui">Same as app language</option></select>
+    <label class="lb" for="earlySel">Event heads-up</label>
+    <select id="earlySel"><option value="5">5 minutes before</option><option value="10">10 minutes before</option><option value="15">15 minutes before</option><option value="30">30 minutes before</option><option value="60">1 hour before</option></select>
+    <label class="lb" for="cityInp">City (weather)</label>
     <input id="cityInp" placeholder="Multan" maxlength="60">
-    <label class="lb" for="homeInp">Home address (for "ghar ka rasta")</label>
+    <label class="lb" for="homeInp">Home address (for "navigate home")</label>
     <input id="homeInp" placeholder="Basti Malook, Multan" maxlength="120">
     <label class="lb" for="snoozeSel">Snooze length</label>
     <select id="snoozeSel"><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option></select>
-    <label class="lb" for="replySel">Spoken replies</label>
-    <select id="replySel"><option value="ru">Roman Urdu</option><option value="en">English</option></select>
     <div class="perm" style="margin-top:8px"><div class="n"><b>Start listening on open</b><small>Opening the app starts voice mode right away</small></div><label class="sw"><input type="checkbox" id="autoOpen" checked><span></span></label></div>
     <button class="btn full" id="setSave" style="margin-top:12px">Save settings</button>
   </div>
+  <div class="card"><h3>🔊 Voice</h3>
+    <select id="voiceMode"><option value="natural">Natural AI voice (Gemini, uses your key + internet)</option><option value="phone">Phone voice (works offline)</option></select>
+    <label class="lb" for="voiceName">Natural voice</label>
+    <div class="row"><select id="voiceName"></select><button class="btn ghost sm" id="voiceTry">▶ Sample</button></div>
+    <div class="note" id="voiceNote" style="margin-top:8px">Natural voice falls back to the phone voice automatically when there is no internet, no key or no quota.</div>
+  </div>
   <div class="card"><h3>🔐 Permissions <span class="rt"><button class="btn ghost sm" id="permRefresh">Refresh</button></span></h3><div id="permList"></div></div>
   <div class="card"><h3>📞 Call End Service</h3>
-    <div class="note" style="margin-bottom:8px">Needed only for the "call band karo" command. It presses the End button only when you ask — nothing else, no data collected.</div>
+    <div class="note" style="margin-bottom:8px">Needed only for the "end call" command. It presses the End button only when you ask — nothing else, no data collected.</div>
     <div class="note" id="a11yState" style="margin-bottom:8px"></div>
     <button class="btn ghost full" id="a11yBtn">Open accessibility settings</button>
   </div>
@@ -463,56 +404,8 @@ label.lb{display:block;font-size:12px;color:var(--dim);margin:10px 0 5px}
   <div class="note" id="wzDesc" style="margin:10px 0 16px;line-height:1.7"></div>
   <button class="btn full" id="wzAllow" style="padding:14px;font-size:15px">Allow</button>
   <button class="btn ghost sm" id="wzSkip" style="margin-top:10px">Later</button></div></div>
-<script src="ja-core.js?v=7"></script>
-<script>
-/* offline data (verified references) */
-const HADITH=[
-["Aamaal ka daromadar niyyaton par hai.","Sahih Bukhari 1"],
-["Tum me se koi momin nahi ho sakta jab tak apne bhai ke liye wohi pasand na kare jo apne liye pasand karta hai.","Sahih Bukhari 13"],
-["Tum me se behtar woh hai jo Quran seekhe aur sikhaye.","Sahih Bukhari 5027"],
-["Paki aadha iman hai.","Sahih Muslim 223"],
-["Jo Allah aur aakhirat par iman rakhta hai, use chahiye ke achhi baat kahe ya khamosh rahe.","Sahih Bukhari 6018"],
-["Asani paida karo, mushkil na banao.","Sahih Bukhari 69"],
-["Pehlewan woh nahi jo kushti me jeet jaye, pehlewan woh hai jo ghusse ke waqt apne nafs par qaboo paye.","Sahih Bukhari 6114"],
-["Narmi jis cheez me hoti hai, use khoobsurat bana deti hai.","Sahih Muslim 2594"],
-["Jis ne iman aur sawab ki niyyat se Ramzan ke roze rakhe, us ke pichle gunah maaf ho jate hain.","Sahih Bukhari 38"],
-["Allah ke nazdeek sab se mehboob amal woh hai jo hamesha kiya jaye, chahe thoda ho.","Sahih Bukhari 6464"],
-["Apne bhai se muskura kar milna bhi sadqa hai.","Tirmidhi 1956"],
-["Jo rehem nahi karta, us par rehem nahi kiya jata.","Sahih Bukhari 6013"],
-["Musalman woh hai jis ki zuban aur haath se doosre musalman mehfooz rahein.","Sahih Bukhari 10"],
-["Badgumani se bacho, kyun ke badgumani sab se jhooti baat hai.","Sahih Bukhari 6064"],
-["Dene wala haath lene wale haath se behtar hai.","Sahih Bukhari 1429"],
-["Jo Fajr ki namaz parhe, woh Allah ki hifazat me hai.","Sahih Muslim 657"],
-["Quran parho, kyun ke woh apne parhne walon ki sifarish karega.","Sahih Muslim 804"],
-["Behtareen zikr 'La ilaha illallah' hai.","Tirmidhi 3383"],
-["Do kalme zuban par halke, mizaan me bhari hain: SubhanAllahi wa bihamdihi, SubhanAllahil Azeem.","Sahih Bukhari 6406"],
-["Jo din me sau martaba 'SubhanAllahi wa bihamdihi' kahe, us ke gunah maaf ho jate hain chahe samandar ke jhag jitne hon.","Sahih Bukhari 6405"],
-["Allah narm hai aur narmi ko pasand karta hai.","Sahih Bukhari 6927"],
-["Tum me se behtar woh hai jo apne ghar walon ke saath behtar sulook kare.","Tirmidhi 3895"],
-["Ilm hasil karna har musalman par farz hai.","Ibn Majah 224"],
-["Duniya momin ke liye qaid khana hai.","Sahih Muslim 2956"],
-["Jo Allah aur aakhirat par iman rakhta hai, woh apne mehmaan ki izzat kare.","Sahih Bukhari 6018"],
-["Allah us shakhs par rehem farmaye jo narmi se bechta aur khareedta hai.","Sahih Bukhari 2076"],
-["Sach se wabasta raho, kyun ke sach neki ki taraf le jata hai.","Sahih Bukhari 6094"],
-["Woh shakhs jannat me nahi jayega jis ke sharr se us ka parosi mehfooz na ho.","Sahih Muslim 46"],
-["Deen asaan hai.","Sahih Bukhari 39"],
-["Jis ne jhoot bolna aur us par amal na chhoda, Allah ko us ke khana-peena chhorne ki koi hajat nahi.","Sahih Bukhari 1903"]];
-const QURAN=[
- {a:"إِنَّ مَعَ الْعُسْرِ يُسْرًا",u:"Beshak mushkil ke saath aasani hai.",r:"Surah Ash-Sharh 94:6"},
- {a:"أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ",u:"Khabardar! Allah ke zikr se hi dilon ko itminan milta hai.",r:"Surah Ar-Ra'd 13:28"},
- {a:"يَا أَيُّهَا الَّذِينَ آمَنُوا اسْتَعِينُوا بِالصَّبْرِ وَالصَّلَاةِ ۚ إِنَّ اللَّهَ مَعَ الصَّابِرِينَ",u:"Aey imaan walo! Sabr aur namaz se madad mango. Beshak Allah sabr karne walon ke saath hai.",r:"Surah Al-Baqarah 2:153"},
- {a:"قُلْ هُوَ اللَّهُ أَحَدٌ ۝ اللَّهُ الصَّمَدُ ۝ لَمْ يَلِدْ وَلَمْ يُولَدْ ۝ وَلَمْ يَكُن لَّهُ كُفُوًا أَحَدٌ",u:"Kaho: Woh Allah hai, Aik. Allah beniyaz hai. Na us ne kisi ko jana, na woh jana gaya. Aur us ka koi humsar nahi.",r:"Surah Al-Ikhlas 112:1-4"},
- {a:"رَّبِّ زِدْنِي عِلْمًا",u:"Aey mere Rab! Mere ilm mein izafa farma.",r:"Surah Ta-Ha 20:114"},
- {a:"لَا تَقْنَطُوا مِن رَّحْمَةِ اللَّهِ",u:"Allah ki rehmat se na-umeed na ho.",r:"Surah Az-Zumar 39:53"},
- {a:"فَاذْكُرُونِي أَذْكُرْكُمْ وَاشْكُرُوا لِي وَلَا تَكْفُرُونِ",u:"Tum Mera zikr karo, Main tumhein yaad karunga; Mera shukr ada karo aur na-shukri na karo.",r:"Surah Al-Baqarah 2:152"},
- {a:"وَمَن يَتَوَكَّلْ عَلَى اللَّهِ فَهُوَ حَسْبُهُ",u:"Aur jo Allah par bharosa kare, to Allah us ke liye kaafi hai.",r:"Surah At-Talaq 65:3"},
- {a:"فَإِنَّ مَعَ الْعُسْرِ يُسْرًا",u:"To beshak mushkil ke saath aasani hai.",r:"Surah Ash-Sharh 94:5"},
- {a:"وَلَا تَهِنُوا وَلَا تَحْزَنُوا وَأَنتُمُ الْأَعْلَوْنَ إِن كُنتُم مُّؤْمِنِينَ",u:"Aur na himmat haaro, na gham karo — tum hi ghalib rahoge agar tum momin ho.",r:"Surah Aal-e-Imran 3:139"},
- {a:"لَا يُكَلِّفُ اللَّهُ نَفْسًا إِلَّا وُسْعَهَا",u:"Allah kisi jaan ko us ki taqat se zyada takleef nahi deta.",r:"Surah Al-Baqarah 2:286"},
- {a:"وَقَالَ رَبُّكُمُ ادْعُونِي أَسْتَجِبْ لَكُمْ",u:"Aur tumhare Rab ne farmaya: Mujh se dua mango, Main tumhari dua qubool karunga.",r:"Surah Ghafir 40:60"},
- {a:"فَبِأَيِّ آلَاءِ رَبِّكُمَا تُكَذِّبَانِ",u:"To tum apne Rab ki kaun-kaun si nematon ko jhutlaoge?",r:"Surah Ar-Rahman 55:13"},
- {a:"الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ",u:"Sab taareefein Allah ke liye hain jo tamam jahanon ka Rab hai.",r:"Surah Al-Fatihah 1:2"}];
-
-</script>
-<script src="ja-app.js?v=7"></script>
+<script src="ja-core.js?v=8"></script>
+<script src="ja-app.js?v=8"></script>
+<script src="ja-i18n.js?v=8"></script>
+<script src="ja-v201.js?v=8"></script>
 </body></html>
