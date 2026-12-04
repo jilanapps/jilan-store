@@ -218,8 +218,7 @@ $('view').innerHTML=`<h2>🏆 ${t('progress')}</h2>
 <div class="card"><h2>📊 ${S.lang==='ur'?'کوئز اسکور':'Quiz Scores'}</h2>${['beginner','intermediate','advanced'].map(l=>`<p>${t(l)}: <b>${S.scores['test_'+l]!=null?S.scores['test_'+l]:'—'}</b></p>`).join('')||'<p class="mut">—</p>'}</div>
 <div class="card"><button class="btn sm ghost" onclick="if(confirm('${S.lang==='ur'?'سب ڈیٹا صاف کریں؟':'Clear all data?'}')){localStorage.removeItem(SKEY);location.reload();}">${S.lang==='ur'?'ڈیٹا صاف کریں':'Reset Data'}</button>
 <p class="mut" style="margin-top:8px">${S.lang==='ur'?'ڈیٹا اسی ڈیوائس کے براؤزر میں محفوظ ہے۔':'Data is stored in this device browser only.'}</p></div>`;}
-/* ============ INIT ============ */
-render();
+/* ============ INIT moved to end of script (data must be defined first) ============ */
 
 const LESSONS=[
 /* ---- BEGINNER ---- */
@@ -634,6 +633,8 @@ const CONVOS=[
 ['A','Now I understand. Thank you, sir!','اب سمجھ آ گیا۔ شکریہ سر!','naao aai anderstand. thenk yoo, sir!'],
 ['B','Good! Keep practicing!','شاباش! مشق جاری رکھو!','gud! keep practicing!']]}
 ];
+/* ============ INIT ============ */
+render();
 </script>
 <div style="text-align:center;font-size:12px;opacity:.6;padding:12px;">© 2026 Jilan Apps Official. All rights reserved.</div>
 </body>
