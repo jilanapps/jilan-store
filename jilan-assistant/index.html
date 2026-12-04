@@ -171,7 +171,7 @@ html[dir=rtl] .card h3 .rt{margin-left:0;margin-right:auto}
 .sugg{margin-top:6px}
 </style>
 <style id="v21css">
-/* ===== v2.1 calm UI (ChatGPT-style). Overrides only — every id/class above still works. ===== */
+/* ===== v2.1 calm UI. Overrides only — every id/class above still works. ===== */
 :root{--bg:#0D0D0F;--bg2:#171717;--card:#1b1b1e;--card2:#212121;--line:#2a2a2e;--txt:#ececec;--dim:#9b9ba3;--acc:#5eead4;--acc2:#2dd4bf;--cy:#5eead4;--gold:#5eead4;--grn:#34d399;--red:#f87171;--org:#fbbf24;--r:16px;--gap:14px}
 html,body{background:var(--bg)}
 body{font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:14.5px;letter-spacing:.05px;padding-bottom:calc(70px + env(safe-area-inset-bottom))}
@@ -278,7 +278,7 @@ footer{color:#6b6b73;font-size:11px}footer a{color:#8b8b93}
 .spin{border-top-color:var(--acc)}
 .sk{background:linear-gradient(90deg,#1b1b1e,#26262a,#1b1b1e);background-size:200% 100%}
 #offBar{background:#2a2414;color:#fde68a}
-/* AI chat — ChatGPT-like thread + sticky composer */
+/* AI chat — thread + sticky composer */
 #s-ai .card.aiCard{background:transparent;border:0;padding:0}
 #s-ai .card.aiCard>h3{padding:0 2px}
 #chat{height:auto;min-height:42vh;max-height:none;overflow:visible;gap:18px;padding:4px 2px 12px}
@@ -520,7 +520,7 @@ html[data-theme=light] #cropWrap canvas{box-shadow:0 0 0 1px var(--line)}
     <div class="composer">
       <div id="aiImgBox" class="hidden" style="margin-bottom:8px"></div>
       <div class="box"><textarea id="aiInp" rows="1" placeholder="Ask anything… or paste text"></textarea><button class="btn" id="aiMic" title="Speak" aria-label="Speak">🎙️</button><button class="btn" id="aiSend" aria-label="Send">➤</button></div>
-      <div class="chiprow"><button class="btn gold sm" id="aiImgGen">🎨 Create image</button><button class="btn ghost sm" id="aiCamBtn">📷 Photo</button><button class="btn ghost sm" id="aiGalBtn">🖼️ Gallery</button><button class="btn ghost sm" data-tt="sum">Summarize</button><button class="btn ghost sm" data-tt="ur">→ اردو</button><button class="btn ghost sm" data-tt="ru">→ Roman</button><button class="btn ghost sm" data-tt="en">→ English</button><button class="btn ghost sm" data-tt="reply">Quick reply</button><button class="btn ghost sm" id="spkBtn">🔊 Voice: ON</button><button class="btn ghost sm" id="autoBtn">🔁 Auto-listen: OFF</button><button class="btn ghost sm" id="aiClear">Clear chat</button><button class="btn ghost sm" id="keyChg">Change key</button></div>
+      <div class="chiprow"><button class="btn gold sm" id="aiImgGen">🎨 Create image</button><button class="btn ghost sm" id="aiVidGen">🎬 Picture video</button><button class="btn ghost sm" id="aiCamBtn">📷 Photo</button><button class="btn ghost sm" id="aiGalBtn">🖼️ Gallery</button><button class="btn ghost sm" data-tt="sum">Summarize</button><button class="btn ghost sm" data-tt="ur">→ اردو</button><button class="btn ghost sm" data-tt="ru">→ Roman</button><button class="btn ghost sm" data-tt="en">→ English</button><button class="btn ghost sm" data-tt="reply">Quick reply</button><button class="btn ghost sm" id="spkBtn">🔊 Voice: ON</button><button class="btn ghost sm" id="autoBtn">🔁 Auto-listen: OFF</button><button class="btn ghost sm" id="aiClear">Clear chat</button><button class="btn ghost sm" id="keyChg">Change key</button></div>
     </div>
     <input type="file" id="aiCam" accept="image/*" capture="environment" class="hidden"><input type="file" id="aiGal" accept="image/*" class="hidden">
     <div class="aiinfo">The AI remembers this conversation (last messages) until you clear it. It can read photos you attach and text you share to Jilan from other apps — it cannot see your screen or other apps. Replies are read aloud with the phone's TTS voice.</div>
@@ -599,7 +599,7 @@ html[data-theme=light] #cropWrap canvas{box-shadow:0 0 0 1px var(--line)}
   <div class="tool hidden" id="tool-memory">
     <div class="card"><div class="perm"><div class="n"><b>Memory</b><small>Jilan remembers facts you share (name, family, routines, dates) to give personal replies.</small></div><label class="sw"><input type="checkbox" id="memOn" checked><span></span></label></div>
       <div class="row" style="margin-top:10px"><input id="memInp" placeholder="Add a fact, e.g. My son's name is Jilan" maxlength="200"><button class="btn" id="memAdd">Add</button></div>
-      <div class="note" style="margin-top:8px">Voice: "remember that …" · "forget …". Stored only on this phone. It is sent to Google only inside your own Gemini questions. This is Jilan's own memory, it is not connected to Muse.</div></div>
+      <div class="note" style="margin-top:8px">Voice: "remember that …" · "forget …". Stored only on this phone. It is sent to Google only inside your own Gemini questions. This is Jilan's own memory.</div></div>
     <div id="memList"></div>
     <div class="row" style="justify-content:center;margin-bottom:12px"><button class="btn danger sm" id="memClear">Delete all memories</button></div>
     <div class="card"><h3>🗂️ Conversation history <span class="rt">last 30 days</span></h3>
@@ -743,8 +743,9 @@ html[data-theme=light] #cropWrap canvas{box-shadow:0 0 0 1px var(--line)}
 <script src="ja-core.js?v=16"></script>
 <script src="ja-app.js?v=13"></script>
 <script src="ja-i18n.js?v=13"></script>
-<script src="ja-v201.js?v=17"></script>
+<script src="ja-v201.js?v=18"></script>
 <script src="ja-v21.js?v=11"></script>
 <script src="ja-ui21.js?v=11"></script>
 <script src="ja-v214.js?v=1"></script>
+<script src="ja-v215.js?v=1"></script>
 </body></html>

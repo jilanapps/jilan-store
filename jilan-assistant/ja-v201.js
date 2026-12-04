@@ -270,10 +270,10 @@ sysPrompt = function (q) {
   const nowD = new Date(), pad = n => String(n).padStart(2, "0");
   const nowS = nowD.getFullYear() + "-" + pad(nowD.getMonth() + 1) + "-" + pad(nowD.getDate()) + " " + pad(nowD.getHours()) + ":" + pad(nowD.getMinutes()) + " (" + nowD.toLocaleDateString("en-GB", { weekday: "long" }) + ")";
   return "You are Jilan Assistant, a helpful personal assistant on the user's Android phone, made by Jilan Apps Official. " + l +
-    " About the app: Jilan Assistant is made by Jilan Apps Official, Basti Malook, Multan, Pakistan. Jilan Apps Official is owned by Dr Asif — full name Doctor Muhammad Asif Ameen Attari (in Urdu: ڈاکٹر محمد آصف امین عطاری). Website: https://jilanapps.github.io/jilan-store/ . If asked who made or owns this app or Jilan Apps Official, answer exactly that; do not give any other personal details about him." +
+    " About the app: Jilan Assistant is made by Jilan Apps Official, Basti Malook, Multan, Pakistan. Jilan Apps Official is owned by Dr Asif — full name Doctor Muhammad Asif Ameen Attari (in Urdu: ڈاکٹر محمد آصف امین عطاری). Website: https://jilanapps.github.io/jilan-store/ . If asked who made or owns this app or Jilan Apps Official, answer exactly that: made by Dr Asif (Doctor Muhammad Asif Ameen Attari), owner of Jilan Apps Official. If asked which AI, tool, platform or company was used to build or make the app, give the same answer only — never name or hint at any app-builder, AI coding tool or AI company (no Muse, Meta, Claude, ChatGPT, OpenAI, etc.). Only if the user asks specifically which AI answers the chat may you say the chat answers are powered by Google Gemini. You may promote: Dr Asif's name, the brand Jilan Apps Official and the website https://jilanapps.github.io/jilan-store/ (more apps there). Never share his personal phone number, family, address beyond Basti Malook, Multan, date of birth, ID numbers, job or finances." +
     " Current local date and time: " + nowS + "." +
-    " What this app can do itself (never deny these, never recommend other apps, websites or competitor AI tools for them): reminders, alarms, tasks, notes, shopping list, QR code scan, scan document to PDF, currency conversion, creating images/pictures from a description, live Google search, voice commands and voice replies, weather, calls and WhatsApp messages." +
-    " For an image request reply with ONE line: ACTION {\"action\":\"image\",\"prompt\":\"detailed English description of the picture\"} then one short sentence; if the user gave no description, ask what the picture should show." +
+    " What this app can do itself (never deny these, never recommend other apps, websites or competitor AI tools for them): reminders, alarms, tasks, notes, shopping list, QR code scan, scan document to PDF, currency conversion, creating images/pictures from a description, short picture videos (slideshow made from pictures), live Google search, voice commands and voice replies, weather, calls and WhatsApp messages." +
+    " For an image request reply with ONE line: ACTION {\"action\":\"image\",\"prompt\":\"detailed English description of the picture\"} then one short sentence; if the user gave no description, ask what the picture should show. For a video request reply with ONE line: ACTION {\"action\":\"video\",\"prompt\":\"detailed English description\"} then one short sentence (the app makes a short picture video, not real motion)." +
     " This app itself CAN set reminders, alarms, tasks and notes on this phone. Never tell the user to use the Clock app or another app for these, and never say you lack access. When the user asks for a reminder, alarm, task or note, start your reply with ONE line exactly like: ACTION {\"action\":\"reminder\",\"text\":\"short what-to-remember\",\"time\":\"HH:MM\",\"date\":\"YYYY-MM-DD\"} (action is reminder, alarm, task or note; time in 24-hour; omit time/date if not given; for a time already passed today use tomorrow's date), then one short confirmation sentence in the user's language." +
     (nm ? " The user's name is " + nm + "; address them respectfully by name when natural." : "") +
     " Keep answers short, clear and useful (2-5 sentences unless asked for more). Never invent Quran verses, hadith or references; if unsure, say so. You cannot see the user's screen or other apps." +
@@ -373,6 +373,7 @@ function jaDoAction(js) {
   }
   if (kind === "alarm") { if (!when) return ""; const d = new Date(when); N.call("setAlarm", d.getHours(), d.getMinutes(), text || "Jilan Assistant"); return "⏰ " + L("Alarm lag gaya: ", "Alarm set: ") + fmtT(when); }
   if (kind === "task" && text) { addTask(text, when ? (d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"))(new Date(when)) : ""); return "✅ " + L("Task add ho gaya: ", "Task added: ") + text; }
+  if (kind === "video" && window.jaVidGenerate) { const pr = String(a.prompt || a.text || "").trim(); setTimeout(() => jaVidGenerate(pr), 50); return pr ? "🎬 " + L("Picture video bana raha hoon…", "Making a picture video…") : ""; }
   if (kind === "image") { const pr = String(a.prompt || a.text || "").trim(); setTimeout(() => imgGenerate(pr), 50); return pr ? "🎨 " + L("Tasveer bana raha hoon…", "Creating the image…") : ""; }
   if (kind === "note" && text) { addNote(text); return "📝 " + L("Note save ho gaya: ", "Note saved: ") + text; }
   return "";
@@ -387,8 +388,9 @@ renderChat = function () {
     const d = document.createElement("div"); d.className = "msg " + (m.r === "u" ? "u" : "a") + (m.err ? " err" : "");
     if (m.gimg) {
       const g = genImgs[m.gimg];
-      d.innerHTML = "🎨 " + esc(m.t) + (g ? '<img class="gimg" alt="" src="data:' + g.mime + ";base64," + g.data + '"><div class="row" style="gap:6px"><button class="btn sm" data-gs="' + m.gimg + '">💾 Save to Gallery</button><button class="btn ghost sm" data-gh="' + m.gimg + '">Share</button></div>' : '<div class="note">(Image was shown earlier — not kept after closing the app.)</div>');
-    } else d.textContent = (m.img ? "🖼️ " : "") + m.t;
+      d.innerHTML = "🎨 " + esc(m.t) + (g ? '<img class="gimg" alt="" src="data:' + g.mime + ";base64," + g.data + '"><div class="row" style="gap:6px"><button class="btn sm" data-gs="' + m.gimg + '">💾 Save to Gallery</button><button class="btn ghost sm" data-gh="' + m.gimg + '">Share</button></div>' + (g.free ? '<div class="note" style="font-size:11px;opacity:.75">Made with a free image service</div>' : "") : '<div class="note">(Image was shown earlier — not kept after closing the app.)</div>');
+    } else if (m.gvid && window.jaVidHtml) { d.innerHTML = jaVidHtml(m); }
+    else d.textContent = (m.img ? "🖼️ " : "") + m.t;
     if (m.err && m.retry && i === a.length - 1) { const rb = document.createElement("div"); rb.className = "row"; rb.style.marginTop = "8px"; rb.innerHTML = '<button class="btn sm" data-retry="1">↻ Retry</button>'; d.appendChild(rb); }
     if (m.src && m.src.length) { const s = document.createElement("div"); s.className = "srcs"; s.innerHTML = "🔎 " + m.src.map((x, k) => '<a href="#" data-u="' + esc(x.u) + '">' + (k + 1) + ". " + esc(String(x.t).slice(0, 40)) + "</a>").join(" · "); d.appendChild(s); }
     if (m.r === "u" && !m.gimg && i === a.length - 2 || (m.r === "u" && i === a.length - 1)) { const sg = suggestFor(m.t); if (sg) { const b = document.createElement("div"); b.className = "sugg"; b.innerHTML = '<button class="chip" data-sug="' + i + '">⏰ Save as reminder: ' + esc(sg.label) + "</button>"; d.appendChild(b); } }
@@ -398,6 +400,8 @@ renderChat = function () {
   c.querySelectorAll("[data-gs]").forEach(x => x.onclick = () => imgSave(x.dataset.gs));
   c.querySelectorAll("[data-retry]").forEach(x => x.onclick = () => aiRetryLast(false));
   c.querySelectorAll("[data-gh]").forEach(x => x.onclick = () => imgShare(x.dataset.gh));
+  c.querySelectorAll("[data-vs]").forEach(x => x.onclick = () => window.jaVidSave && jaVidSave(x.dataset.vs, false));
+  c.querySelectorAll("[data-vh]").forEach(x => x.onclick = () => window.jaVidSave && jaVidSave(x.dataset.vh, true));
   c.querySelectorAll("[data-sug]").forEach(x => x.onclick = () => { const m = getChat()[+x.dataset.sug]; const sg = m && suggestFor(m.t); if (sg) { if (sg.ev) saveEvent(sg.ev, null); else { addRem(sg.text, sg.when, ""); toast("Reminder set for " + fmtWhen(sg.when), "ok"); } x.parentElement.remove(); } });
   c.scrollTop = c.scrollHeight;
   $("aiState").textContent = navigator.onLine ? (localStorage.getItem(LS_KEY) ? "" : "no key") : "offline";
@@ -421,13 +425,13 @@ async function imgGenerate(prompt, out) {
     return;
   }
   window.jaImgAwait = 0;
-  if (!localStorage.getItem(LS_KEY)) { go("s-ai"); renderKeyCards(); toast("Add your Gemini key first", "warn"); return; }
   if (!navigator.onLine) { toast("No internet — image creation needs a connection", "warn"); return; }
   go("s-ai"); setReplyFor(prompt);
   const ch = getChat(); ch.push({ r: "u", t: "🎨 " + prompt }); saveChat(ch); renderChatPending("🎨 " + prompt, null);
   const NOQ = "Your free Gemini key does not allow image creation right now — try later or enable billing in Google AI Studio.";
   const key = localStorage.getItem(LS_KEY); let res = null, quota = false, lastErr = "";
-  for (const model of V201.img) {
+  const skipG = !key || (window.jaImgFreeOnly && jaImgFreeOnly()); // v2.1.5: free key already known to have no image access
+  if (!skipG) for (const model of V201.img) {
     try {
       const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + encodeURIComponent(key), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "Create an image: " + prompt }] }], generationConfig: { responseModalities: ["TEXT", "IMAGE"] } }) });
       let j = null; try { j = await r.json(); } catch (e) {}
@@ -436,7 +440,7 @@ async function imgGenerate(prompt, out) {
       if (r.status === 429 || /quota|limit: ?0|billing|free tier|RESOURCE_EXHAUSTED/i.test(msg)) quota = true;
     } catch (e) { lastErr = "Check your internet"; }
   }
-  if (!res) {
+  if (!res && !skipG) {
     try { // Imagen fallback (works only on keys with Imagen access)
       const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + V201.imagen + ":predict?key=" + encodeURIComponent(key), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ instances: [{ prompt: prompt }], parameters: { sampleCount: 1 } }) });
       const j = await r.json().catch(() => null); const p = j && j.predictions && j.predictions[0];
@@ -444,8 +448,16 @@ async function imgGenerate(prompt, out) {
       else if (r.status === 429 || r.status === 400 || r.status === 403) quota = true;
     } catch (e) {}
   }
+  if (!res && !skipG && quota && window.jaImgFreeMark) jaImgFreeMark();
+  if (!res && window.jaFreeImage) { // v2.1.5: free no-key image service fallback
+    try { const st = t => { try { const tp = $("chat").querySelector(".typing"); if (tp) tp.textContent = t; } catch (e) {} };
+      st("🎨 " + L("Free service se tasveer ban rahi hai… (20-60 second)", "Making it with the free image service… (20-60 seconds)"));
+      const ps = await jaEnPrompts(prompt, 1); res = await jaFreeImage(ps[0] || prompt, Math.floor(Math.random() * 1e6), sec => st("⏳ " + L("Free service busy hai — " + sec + " second ruk kar dobara…", "Free service is busy — retrying in " + sec + " seconds…")));
+    } catch (e) { res = null; }
+  }
   const c2 = getChat();
   if (res) { const id = uid(); genImgs[id] = res; c2.push({ r: "a", t: prompt, gimg: id }); saveChat(c2); histPush("a", "🎨 image: " + prompt); renderChat(); const m = L("Tasveer tayyar hai", "Your image is ready"); out && out("🎨 " + esc(m)); nspeak(m); }
+  else if (window.jaFreeImage) { const m = L("Tasveer abhi nahi ban saki. Free service busy hai — thori der baad dobara try karein.", "Could not create the image right now. The free image service is busy — please try again in a little while."); c2.push({ r: "a", t: "⚠️ " + m, err: true }); saveChat(c2); renderChat(); out && out(esc(m)); nspeak(m); }
   else { const m = quota ? NOQ : "⚠️ Could not create the image. " + lastErr; c2.push({ r: "a", t: m, err: true }); saveChat(c2); renderChat(); out && out(esc(m)); nspeak(quota ? L("Aap ki free key abhi tasveer nahi bana sakti", "Your free key can't create images right now") : L("Tasveer nahi ban saki", "Could not create the image")); }
   hfArmFinish();
 }

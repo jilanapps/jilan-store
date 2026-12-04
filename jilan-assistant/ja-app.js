@@ -794,7 +794,7 @@ async function doCurrency(amt, from, to, out) {
 }
 function dayIdx(n) { const now = new Date(); return Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 864e5) % n; }
 
-/* ================= ORB VOICE MODE (continuous conversation, like ChatGPT voice) ================= */
+/* ================= ORB VOICE MODE (continuous conversation) ================= */
 const convo = { on: false, phase: "", fails: 0, hfWas: false, ttsT: null, gen: 0 };
 const LEAVE_APP = new Set(["call", "whatsapp", "waCall", "sms", "openApp", "navHome", "navTo", "mapSearch", "photo", "email", "ytSearch", "psSearch", "gSearch", "waShare", "endCall"]);
 function orbPhase(p) {
@@ -1383,7 +1383,7 @@ const GUIDE = [
   ["🔍 Search & maps", "<i>“search YouTube for naat”</i> · <i>“google biryani”</i> · <i>“navigate home”</i>", ""],
   ["🔊 Phone", "<i>“volume down”</i> · <i>“volume 50 percent”</i> · <i>“torch on”</i> · <i>“battery level”</i>", ""],
   ["🎛️ Device controls", "<i>“torch on / off”</i> · <i>“torch jalao / bujhao”</i> · <i>“volume up / down / full / mute”</i> · <i>“awaz barhao / kam karo / band karo”</i> · <i>“wifi on / off”</i> · <i>“bluetooth on / off”</i>", "On Android 10 and newer, apps may not switch Wi-Fi or Bluetooth themselves — Jilan opens the settings panel and you tap the switch"],
-  ["🧠 Memory", "<i>“remember that my son's name is Jilan”</i> · <i>“forget my son's name”</i>", "On-phone memory used in AI replies (More → Memory). Not connected to Muse."],
+  ["🧠 Memory", "<i>“remember that my son's name is Jilan”</i> · <i>“forget my son's name”</i>", "On-phone memory used in AI replies (More → Memory). Stored only on this phone."],
   ["🎨 Images", "<i>“create an image of a sunset over Multan”</i>", "Needs a Gemini key that allows image creation"],
   ["🌤️ Info", "<i>“what's the weather”</i> · <i>“100 dollars in rupees”</i> · <i>“12 x 8”</i> · <i>“latest news”</i>", "Live answers use Google Search through your Gemini key when allowed"],
   ["🤖 Anything else", "Goes to AI chat if you added a Gemini key. AI can also read a photo, summarise and translate text.", "AI cannot see your screen or other apps"]
