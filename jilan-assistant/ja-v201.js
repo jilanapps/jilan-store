@@ -268,6 +268,8 @@ sysPrompt = function (q) {
   return "You are Jilan Assistant, a helpful personal assistant on the user's Android phone, made by Jilan Apps Official. " + l +
     " About the app: Jilan Assistant is made by Jilan Apps Official, Basti Malook, Multan, Pakistan. Jilan Apps Official is owned by Dr Asif — full name Doctor Muhammad Asif Ameen Attari (in Urdu: ڈاکٹر محمد آصف امین عطاری). Website: https://jilanapps.github.io/jilan-store/ . If asked who made or owns this app or Jilan Apps Official, answer exactly that; do not give any other personal details about him." +
     " Current local date and time: " + nowS + "." +
+    " What this app can do itself (never deny these, never recommend other apps, websites or competitor AI tools for them): reminders, alarms, tasks, notes, shopping list, QR code scan, scan document to PDF, currency conversion, creating images/pictures from a description, live Google search, voice commands and voice replies, weather, calls and WhatsApp messages." +
+    " For an image request reply with ONE line: ACTION {\"action\":\"image\",\"prompt\":\"detailed English description of the picture\"} then one short sentence; if the user gave no description, ask what the picture should show." +
     " This app itself CAN set reminders, alarms, tasks and notes on this phone. Never tell the user to use the Clock app or another app for these, and never say you lack access. When the user asks for a reminder, alarm, task or note, start your reply with ONE line exactly like: ACTION {\"action\":\"reminder\",\"text\":\"short what-to-remember\",\"time\":\"HH:MM\",\"date\":\"YYYY-MM-DD\"} (action is reminder, alarm, task or note; time in 24-hour; omit time/date if not given; for a time already passed today use tomorrow's date), then one short confirmation sentence in the user's language." +
     (nm ? " The user's name is " + nm + "; address them respectfully by name when natural." : "") +
     " Keep answers short, clear and useful (2-5 sentences unless asked for more). Never invent Quran verses, hadith or references; if unsure, say so. You cannot see the user's screen or other apps." +
@@ -367,6 +369,7 @@ function jaDoAction(js) {
   }
   if (kind === "alarm") { if (!when) return ""; const d = new Date(when); N.call("setAlarm", d.getHours(), d.getMinutes(), text || "Jilan Assistant"); return "⏰ " + L("Alarm lag gaya: ", "Alarm set: ") + fmtT(when); }
   if (kind === "task" && text) { addTask(text, when ? (d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"))(new Date(when)) : ""); return "✅ " + L("Task add ho gaya: ", "Task added: ") + text; }
+  if (kind === "image") { const pr = String(a.prompt || a.text || "").trim(); setTimeout(() => imgGenerate(pr), 50); return pr ? "🎨 " + L("Tasveer bana raha hoon…", "Creating the image…") : ""; }
   if (kind === "note" && text) { addNote(text); return "📝 " + L("Note save ho gaya: ", "Note saved: ") + text; }
   return "";
 }
@@ -406,7 +409,14 @@ function suggestFor(t) {
 /* ---------------- image creation ---------------- */
 async function imgGenerate(prompt, out) {
   prompt = String(prompt || "").trim();
-  if (!prompt) { go("s-ai"); $("aiInp").focus(); toast("Type what the image should show, then tap Create image", "warn"); return; }
+  if (!prompt) {
+    go("s-ai"); window.jaImgAwait = Date.now();
+    const q = L("Kaunsi tasveer banaun? Thora sa bata dein ke tasveer mein kya ho.", "What picture should I make? Tell me what it should show.");
+    const chq = getChat(); chq.push({ r: "a", t: "🎨 " + q }); saveChat(chq); renderChat(); try { $("aiInp").focus(); } catch (e) {}
+    try { if (typeof out === "function") { out('<div class="note">🎨 ' + esc(q) + "</div>"); nspeak(q); } } catch (e) {}
+    return;
+  }
+  window.jaImgAwait = 0;
   if (!localStorage.getItem(LS_KEY)) { go("s-ai"); renderKeyCards(); toast("Add your Gemini key first", "warn"); return; }
   if (!navigator.onLine) { toast("No internet — image creation needs a connection", "warn"); return; }
   go("s-ai"); setReplyFor(prompt);
@@ -560,6 +570,7 @@ const _aiSend = aiSend;
 aiSend = async function (fromVoice, override) {
   const txt = (override || $("aiInp").value).trim();
   if (txt && !aiImage && !override) {
+    if (window.jaImgAwait && Date.now() - window.jaImgAwait < 600000 && !JA.parseIntent(txt, { now: Date.now() })) { $("aiInp").value = ""; return imgGenerate(txt); }
     const im = JA.parseImageCmd(txt); if (im) { $("aiInp").value = ""; return imgGenerate(im.prompt); }
     const mc = JA.parseMemCmd(txt);
     const ev = !mc && JA.parseEvent(txt, Date.now());

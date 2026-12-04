@@ -598,6 +598,17 @@
     if ((m = u.match(/^(.{2,}?)\s*(?:کی|کا)\s*(?:ایک\s*)?تصویر\s*(?:بناؤ|بناو|بنا\s*دو|بنائیں)$/)) || (m = u.match(/^(?:ایک\s*)?تصویر\s*(?:بناؤ|بناو|بنا\s*دو|بنائیں)\s*(.{2,})$/))) return { k: "imgGen", prompt: m[1].trim() };
     if ((m = u.match(/^(.{2,}?)\s+(?:की|का)\s+(?:एक\s+)?(?:तस्वीर|फोटो|चित्र)\s+(?:बनाओ|बना दो)$/))) return { k: "imgGen", prompt: m[1].trim() };
     if (/^(?:create|make|generate)\s+(?:an?\s+)?(?:image|picture)$|^(?:ek\s+)?(?:tasveer|tasvir)\s+banao$/i.test(u)) return { k: "imgGen", prompt: "" };
+    if ((m = u.match(/^(?:please\s+)?draw\s+(?:me\s+)?(.{3,})$/i))) return { k: "imgGen", prompt: m[1].trim() };
+    // v2.1.4: noun + verb in any order, incl. questions ("kya tum mere liye ek picture create kar sakte ho")
+    var NOUN = /(?:^|[^a-z])(?:tasveer|tasvir|tasweer|tasveeren|picture|pictures|pic|photo|image|images|drawing|poster|logo|wallpaper)(?![a-z])|تصویر|تصاویر|پکچر|فوٹو|امیج|तस्वीर|फोटो|चित्र/i;
+    var VERB = /(?:^|[^a-z])(?:bana|banao|banado|banaa|banayein|banaen|banaiye|banaye|bnao|bna|create|generate|draw|design|make)(?![a-z])|بنا|बना/i;
+    if (NOUN.test(u) && VERB.test(u) && !/\b(?:dikhao|show|send|bhejo|edit|delete|size|kaise banate|how to make an app)\b/i.test(u)) {
+      var pr = (" " + u + " ").replace(/[?؟!.,]/g, " ")
+        .replace(/\b(?:kya|kia|tum|ap|aap|mere|meri|mera|liye|lie|mujhe|muje|ek|aik|one|kar|kr|karo|sakte|sakti|sakta|skte|ho|hain|hai|please|plz|can|could|would|you|u|for|me|my|a|an|the|of|ki|ka|ke|ko|do|dein|de|bana|banao|banado|banaa|banayein|banaen|banaiye|banaye|bnao|bna|create|generate|draw|design|make|tasveer|tasvir|tasweer|tasveeren|picture|pictures|pic|photo|image|images|jilan|hey|ok)\b/gi, " ")
+        .replace(/(?:کیا|تم|آپ|میرے|لیے|ایک|کر|سکتے|ہو|ہیں|کی|کا|کے|بنا|بناؤ|بناو|دو|دیں|تصویر|پکچر|فوٹو)/g, " ")
+        .replace(/\s+/g, " ").trim();
+      return { k: "imgGen", prompt: pr.length >= 3 ? pr : "" };
+    }
     return null;
   };
 
