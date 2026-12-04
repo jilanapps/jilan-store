@@ -1,291 +1,721 @@
 <!DOCTYPE html>
-<html lang="ur"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14532d">
 <title>Jilan AI Chat — Apna Free AI Dost</title>
 <style>
-:root{--green:#14532d;--green2:#1d6b3c;--gold:#c9a227;--bg:#f4f8f4;--card:#fff;--mut:#6b7c6e}
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Nastaliq Urdu",sans-serif;background:var(--bg);color:#1d2b20;height:100dvh;display:flex;flex-direction:column}
-header{background:linear-gradient(135deg,var(--green),var(--green2));color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 2px 8px rgba(0,0,0,.15);z-index:5}
-header .logo{font-size:26px}
-header h1{font-size:17px;font-weight:700}
-header .sub{font-size:11px;opacity:.85}
-header .sp{flex:1}
-.hbtn{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:10px;padding:7px 10px;font-size:15px;cursor:pointer}
-.hbtn:active{transform:scale(.95)}
-.hbtn.on{background:var(--gold);border-color:var(--gold);color:#3a2f05}
-#chat{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:10px}
-.msg{max-width:85%;padding:10px 13px;border-radius:16px;font-size:15px;line-height:1.55;white-space:pre-wrap;word-wrap:break-word;position:relative;animation:pop .18s ease}
-@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-.msg.user{align-self:flex-end;background:var(--green);color:#fff;border-bottom-right-radius:4px}
-.msg.ai{align-self:flex-start;background:var(--card);border:1px solid #dfe8df;border-bottom-left-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
-.msg.ai b{color:var(--green)}
-.msg .cp{position:absolute;top:4px;right:6px;font-size:11px;opacity:.45;cursor:pointer;border:none;background:none}
-.msg.user .cp{color:#fff}
-.typing{align-self:flex-start;background:var(--card);border:1px solid #dfe8df;border-radius:16px;padding:10px 16px;font-size:18px;letter-spacing:3px;color:var(--green)}
-.typing span{animation:bl 1s infinite}
-.typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
-@keyframes bl{0%,100%{opacity:.25}50%{opacity:1}}
-.err{background:#fff3f3;border:1px solid #f3c2c2;color:#a33}
-#composer{display:flex;gap:8px;padding:10px 12px;background:#fff;border-top:1px solid #dfe8df;align-items:flex-end}
-#inp{flex:1;border:2px solid #dfe8df;border-radius:14px;padding:11px 13px;font-size:15px;font-family:inherit;resize:none;max-height:110px;outline:none}
-#inp:focus{border-color:var(--green)}
-#send{background:var(--green);color:#fff;border:none;border-radius:14px;padding:0 18px;font-size:17px;font-weight:700;cursor:pointer;min-height:46px}
-#send:disabled{opacity:.5}
-.screen{position:fixed;inset:0;background:var(--bg);z-index:20;display:flex;flex-direction:column;align-items:center;overflow-y:auto;padding:26px 18px}
+:root{
+  --brand:#14532d;--brand2:#1f7a45;--gold:#c9a227;--gold-ink:#3a2f05;
+  --bg:#f3f6f4;--surface:#ffffff;--surface2:#eef3ef;--line:#dde6df;
+  --ink:#16231a;--mut:#617066;--user:#14532d;--user-ink:#fff;
+  --danger:#c0392b;--ok:#1f7a45;--warn:#b7791f;--shadow:0 1px 2px rgba(16,40,24,.06),0 4px 16px rgba(16,40,24,.06);
+  --r:16px;--safe-b:env(safe-area-inset-bottom,0px)
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f1512;--surface:#18211c;--surface2:#202b25;--line:#2b3830;--ink:#e6efe9;--mut:#93a39a;
+  --user:#1f7a45;--shadow:0 1px 2px rgba(0,0,0,.3),0 4px 16px rgba(0,0,0,.25)}}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Naskh Arabic","Noto Nastaliq Urdu",sans-serif;background:var(--bg);color:var(--ink);
+  height:100dvh;display:flex;flex-direction:column;overflow:hidden;font-size:15px}
+button{font-family:inherit;color:inherit}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .hidden{display:none!important}
-.card{background:#fff;border-radius:18px;padding:22px 18px;max-width:460px;width:100%;box-shadow:0 4px 18px rgba(20,83,45,.1);margin-top:12px}
-.biglogo{font-size:56px}
-.card h2{color:var(--green);font-size:20px;margin:8px 0;text-align:center}
-.card p{font-size:14px;color:#3c4a3e;line-height:1.7;margin:8px 0}
-.steps{background:#f4f8f4;border-radius:12px;padding:12px 14px;margin:12px 0}
-.steps div{font-size:14px;margin:7px 0;color:#2c3a2e}
-.btn{display:block;width:100%;text-align:center;background:var(--green);color:#fff;border:none;border-radius:14px;padding:14px;font-size:16px;font-weight:700;cursor:pointer;margin:10px 0;text-decoration:none}
-.btn.gold{background:var(--gold);color:#3a2f05}
-.btn.outline{background:#fff;color:var(--green);border:2px solid var(--green)}
-.keybox{width:100%;border:2px solid #dfe8df;border-radius:12px;padding:12px;font-size:14px;font-family:monospace;margin:8px 0}
-.note{font-size:12px;color:var(--mut);text-align:center;line-height:1.6}
-footer.app-foot{text-align:center;font-size:11px;color:var(--mut);padding:8px}
+
+/* header */
+header{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;padding:10px 10px;padding-top:max(10px,env(safe-area-inset-top));
+  display:flex;align-items:center;gap:8px;z-index:5;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+.ib{width:40px;height:40px;border-radius:12px;border:0;background:rgba(255,255,255,.14);display:grid;place-items:center;cursor:pointer;color:#fff}
+.ib:active{transform:scale(.94)}
+.ib.on{background:var(--gold);color:var(--gold-ink)}
+.av{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:19px;flex:none}
+.ht{flex:1;min-width:0}
+.ht h1{font-size:16px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ht .sub{font-size:12px;opacity:.88;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden}
+.pill{display:inline-flex;align-items:center;gap:4px;background:var(--gold);color:var(--gold-ink);font-weight:700;font-size:11px;border-radius:999px;padding:1px 8px}
+
+/* banners */
+.banner{display:flex;align-items:center;gap:10px;padding:8px 12px;font-size:12.5px;line-height:1.45;border-bottom:1px solid var(--line)}
+#islamiBar{background:#fbf6e3;color:#5b4a0d}
+@media (prefers-color-scheme:dark){#islamiBar{background:#2a2410;color:#e9d58f}}
+#islamiBar b{font-weight:700}
+#updBar{background:#e8f0fe;color:#1c3d7a}
+@media (prefers-color-scheme:dark){#updBar{background:#18253d;color:#bcd0f7}}
+.banner .grow{flex:1}
+.banner .bx{border:0;background:none;cursor:pointer;opacity:.7;padding:4px}
+.banner .bb{border:0;background:#1c3d7a;color:#fff;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer}
+
+/* chat */
+#chat{flex:1;overflow-y:auto;padding:16px 12px 8px;display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth}
+.row{display:flex;flex-direction:column;max-width:100%}
+.row.u{align-items:flex-end}.row.a{align-items:flex-start}
+.bub{max-width:min(86%,640px);padding:10px 14px;border-radius:18px;line-height:1.6;word-wrap:break-word;overflow-wrap:anywhere;animation:pop .18s ease}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.u .bub{background:var(--user);color:var(--user-ink);border-bottom-right-radius:6px;white-space:pre-wrap}
+.a .bub{background:var(--surface);border:1px solid var(--line);border-bottom-left-radius:6px;box-shadow:var(--shadow)}
+.bub.err{background:#fdf0ef;border-color:#f2c5c0;color:#8e2a20}
+@media (prefers-color-scheme:dark){.bub.err{background:#2d1715;border-color:#5a2a25;color:#f3b4ab}}
+.md>*+*{margin-top:8px}
+.md p{white-space:pre-wrap}
+.md ul,.md ol{padding-inline-start:22px}
+.md li+li{margin-top:4px}
+.md h3,.md h4{font-size:15.5px;margin-top:10px}
+.md strong{font-weight:700}
+.md a{color:var(--brand2);text-decoration:underline}
+.md blockquote{border-inline-start:3px solid var(--gold);padding:4px 10px;background:var(--surface2);border-radius:6px;color:var(--ink)}
+.md code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;background:var(--surface2);padding:1px 5px;border-radius:5px}
+.md pre{position:relative;background:#0f1a14;color:#e3f1e8;border-radius:10px;padding:12px;overflow-x:auto;font-size:13px;line-height:1.5}
+.md pre code{background:none;padding:0;color:inherit;white-space:pre}
+.md pre .cc{position:absolute;top:6px;right:6px;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:11px;border-radius:6px;padding:3px 7px;cursor:pointer}
+.md hr{border:0;border-top:1px solid var(--line)}
+.acts{display:flex;gap:4px;margin-top:4px;padding-left:4px}
+.act{display:inline-flex;align-items:center;gap:5px;border:0;background:none;color:var(--mut);font-size:12px;padding:6px 8px;border-radius:8px;cursor:pointer}
+.act svg{width:16px;height:16px}
+.act:active{background:var(--surface2)}
+.retry{margin-top:8px;border:1px solid currentColor;background:none;border-radius:8px;padding:5px 10px;font-size:12.5px;cursor:pointer;color:inherit;font-weight:600}
+.typing{display:inline-flex;gap:5px;padding:14px 16px}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--brand2);opacity:.3;animation:dot 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes dot{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+.caret::after{content:"";display:inline-block;width:7px;height:15px;margin-inline-start:2px;background:var(--brand2);vertical-align:-2px;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+
+/* empty state */
+.empty{margin:auto 0;padding:10px 4px 6px;text-align:center}
+.empty .big{width:64px;height:64px;border-radius:20px;margin:0 auto 12px;background:linear-gradient(135deg,var(--brand),var(--brand2));display:grid;place-items:center;font-size:32px;box-shadow:var(--shadow)}
+.empty h2{font-size:19px;margin-bottom:4px}
+.empty p{color:var(--mut);font-size:13.5px;margin-bottom:16px;line-height:1.55}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:9px 14px;font-size:13.5px;cursor:pointer;box-shadow:var(--shadow);text-align:start;max-width:100%}
+.chip:active{transform:scale(.97)}
+.empty.isl .big{background:linear-gradient(135deg,#8a6d12,var(--gold))}
+
+/* composer */
+#composer{padding:8px 10px calc(10px + var(--safe-b));background:var(--bg)}
+.cbox{display:flex;align-items:flex-end;gap:8px;background:var(--surface);border:1.5px solid var(--line);border-radius:24px;padding:5px 5px 5px 16px;box-shadow:var(--shadow)}
+.cbox:focus-within{border-color:var(--brand2)}
+#inp{flex:1;border:0;outline:0;background:transparent;color:var(--ink);font-family:inherit;font-size:15.5px;line-height:22px;
+  padding:9px 0;min-height:40px;max-height:140px;resize:none;overflow-y:auto}
+#inp::placeholder{color:var(--mut);opacity:1}
+#send{width:42px;height:42px;border-radius:50%;border:0;background:var(--brand);color:#fff;display:grid;place-items:center;cursor:pointer;flex:none;transition:opacity .15s,transform .1s}
+#send:disabled{opacity:.35;cursor:default}
+#send:not(:disabled):active{transform:scale(.92)}
+#send.stop{background:var(--danger)}
+.hint{text-align:center;font-size:11px;color:var(--mut);margin-top:6px}
+
 /* drawer */
-#drawer{position:fixed;top:0;left:0;bottom:0;width:270px;background:#fff;z-index:30;box-shadow:2px 0 14px rgba(0,0,0,.2);transform:translateX(-105%);transition:transform .25s;display:flex;flex-direction:column}
+#scrim{position:fixed;inset:0;background:rgba(0,0,0,.42);z-index:25;opacity:0;pointer-events:none;transition:opacity .2s}
+#scrim.open{opacity:1;pointer-events:auto}
+#drawer{position:fixed;top:0;left:0;bottom:0;width:min(86vw,330px);background:var(--surface);z-index:30;box-shadow:4px 0 24px rgba(0,0,0,.2);
+  transform:translateX(-104%);transition:transform .24s ease;display:flex;flex-direction:column}
 #drawer.open{transform:none}
-#drawer .dh{background:var(--green);color:#fff;padding:14px;font-weight:700}
-#histList{flex:1;overflow-y:auto}
-.hitem{padding:11px 14px;border-bottom:1px solid #eee;font-size:14px;cursor:pointer;display:flex;gap:8px;align-items:center}
-.hitem:active{background:#f0f5f0}
-.hitem .t{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hitem .x{color:#c33;font-size:13px}
-#scrim{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:25;display:none}
-#scrim.open{display:block}
-.dfoot{padding:10px;border-top:1px solid #eee}
-.setrow{display:flex;justify-content:space-between;align-items:center;padding:9px 14px;font-size:14px;border-bottom:1px solid #f0f0f0}
-.setrow button{font-size:12px;padding:6px 10px;border-radius:8px;border:1px solid var(--green);background:#fff;color:var(--green);cursor:pointer}
-.langsw{display:flex;gap:6px}
-.langsw button{border:1px solid #ccc;background:#fff;border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer}
-.langsw button.on{background:var(--green);color:#fff;border-color:var(--green)}
-#updateCard{margin:10px 12px 0}
+.dh{padding:14px;padding-top:max(14px,env(safe-area-inset-top));display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+.dh .t{flex:1;font-weight:700;font-size:16px}
+.newbtn{display:flex;align-items:center;gap:6px;border:0;background:var(--brand);color:#fff;border-radius:12px;padding:9px 12px;font-weight:700;font-size:13px;cursor:pointer}
+.dscroll{flex:1;overflow-y:auto}
+.sec{padding:12px 14px 4px;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.hitem{display:flex;align-items:center;gap:10px;margin:2px 8px;padding:10px 8px 10px 12px;border-radius:12px;cursor:pointer}
+.hitem:active{background:var(--surface2)}
+.hitem.cur{background:var(--surface2)}
+.hitem .tx{flex:1;min-width:0}
+.hitem .tt{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hitem .ts{font-size:11.5px;color:var(--mut);margin-top:1px}
+.hitem .del{border:0;background:none;color:var(--mut);padding:6px;border-radius:8px;cursor:pointer}
+.hempty{padding:14px 20px;color:var(--mut);font-size:13px;line-height:1.5}
+.set{border-top:1px solid var(--line);margin-top:8px;padding-bottom:6px}
+.srow{display:flex;align-items:center;gap:10px;padding:10px 14px;min-height:52px}
+.srow .lab{flex:1;min-width:0}
+.srow .l1{font-size:14px;font-weight:600}
+.srow .l2{font-size:12px;color:var(--mut);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sbtn{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:7px 11px;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.sbtn.danger{color:var(--danger);border-color:#e9b9b3}
+.seg{display:flex;background:var(--surface2);border-radius:10px;padding:3px}
+.seg button{border:0;background:none;padding:6px 10px;border-radius:8px;font-size:12.5px;font-weight:600;cursor:pointer;color:var(--mut)}
+.seg button.on{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+.sw{position:relative;width:46px;height:28px;border-radius:999px;background:var(--line);border:0;cursor:pointer;flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.sw.on{background:var(--gold)}
+.sw.on::after{transform:translateX(18px)}
+.dfoot{padding:10px 14px calc(12px + var(--safe-b));font-size:11.5px;color:var(--mut);text-align:center;line-height:1.6;border-top:1px solid var(--line)}
+.spin{width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;display:inline-block;animation:sp .7s linear infinite;vertical-align:-2px}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* modal */
+#modal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:20px}
+.mcard{background:var(--surface);border-radius:20px;padding:22px 20px 16px;width:100%;max-width:360px;box-shadow:0 10px 40px rgba(0,0,0,.3);animation:pop .18s ease}
+.mcard h3{font-size:17px;margin-bottom:8px}
+.mcard p{font-size:14px;color:var(--mut);line-height:1.55}
+.mbtns{display:flex;gap:10px;margin-top:18px}
+.mbtns button{flex:1;border-radius:12px;padding:12px;font-size:14.5px;font-weight:700;cursor:pointer;border:1px solid var(--line);background:var(--surface)}
+.mbtns .pri{background:var(--brand);color:#fff;border-color:var(--brand)}
+.mbtns .dng{background:var(--danger);color:#fff;border-color:var(--danger)}
+
+/* toast */
+#toasts{position:fixed;left:0;right:0;bottom:calc(96px + var(--safe-b));z-index:70;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;padding:0 16px}
+.toast{pointer-events:auto;display:flex;align-items:center;gap:8px;max-width:420px;background:#1b2a21;color:#fff;padding:11px 16px;border-radius:14px;font-size:13.5px;line-height:1.4;box-shadow:0 6px 24px rgba(0,0,0,.25);animation:tin .2s ease}
+.toast.ok{background:#1f6b3e}.toast.err{background:#a3332a}.toast.warn{background:#8a5a12}
+@keyframes tin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* setup */
+.screen{position:fixed;inset:0;background:var(--bg);z-index:40;overflow-y:auto;padding:24px 16px calc(24px + var(--safe-b));display:flex;flex-direction:column;align-items:center}
+.card{background:var(--surface);border-radius:20px;padding:22px 18px;max-width:460px;width:100%;box-shadow:var(--shadow);border:1px solid var(--line)}
+.card .big{width:64px;height:64px;border-radius:20px;margin:0 auto 10px;background:linear-gradient(135deg,var(--brand),var(--brand2));display:grid;place-items:center;font-size:32px}
+.card h2{color:var(--brand2);font-size:20px;margin:6px 0 4px;text-align:center}
+.card p{font-size:14px;line-height:1.65;margin:8px 0}
+.steps{background:var(--surface2);border-radius:12px;padding:10px 14px;margin:12px 0}
+.steps div{font-size:14px;margin:7px 0}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;text-align:center;background:var(--brand);color:#fff;border:0;border-radius:14px;padding:14px;font-size:15.5px;font-weight:700;cursor:pointer;margin:10px 0;text-decoration:none}
+.btn.gold{background:var(--gold);color:var(--gold-ink)}
+.btn.ghost{background:none;color:var(--mut);border:1px solid var(--line)}
+.btn:disabled{opacity:.6}
+.keybox{width:100%;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:13px;font-size:14px;font-family:ui-monospace,monospace;margin:8px 0;outline:0}
+.keybox:focus{border-color:var(--brand2)}
+.kmsg{font-size:13px;min-height:18px;margin-top:2px}
+.kmsg.err{color:var(--danger)}.kmsg.ok{color:var(--ok)}
+.note{font-size:12px;color:var(--mut);text-align:center;line-height:1.6}
+video{width:100%;max-width:320px;border-radius:12px;background:#000;display:block;margin:6px auto}
 </style></head><body>
 
 <header>
-  <button class="hbtn" id="menuBtn" title="Menu">☰</button>
-  <div class="logo">🤖</div>
-  <div><h1 id="appTitle">Jilan AI Chat</h1><div class="sub" id="appSub">Apna free AI dost</div></div>
-  <div class="sp"></div>
-  <button class="hbtn" id="islamiBtn" title="Islami Mode">🕌</button>
-  <button class="hbtn" id="newBtn" title="New chat">✚</button>
+  <button class="ib" id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <div class="av">🤖</div>
+  <div class="ht"><h1>Jilan AI Chat</h1><div class="sub" id="appSub"></div></div>
+  <button class="ib" id="islamiBtn" aria-label="Islami Mode"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+  <button class="ib" id="newBtn" aria-label="New chat"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
 </header>
 
-<div id="updateCard" class="hidden"></div>
-<div id="chat"></div>
+<div id="islamiBar" class="banner hidden">
+  <span>🕌</span><span class="grow" id="islamiTxt"></span>
+</div>
+<div id="updateCard" class="banner hidden" data-updater></div>
+
+<main id="chat" aria-live="polite"></main>
 
 <div id="composer">
-  <textarea id="inp" rows="1" placeholder="Yahan likhein…"></textarea>
-  <button id="send">➤</button>
-</div>
-<footer class="app-foot"><span style="font-size:11px;opacity:.7">© 2026 Jilan Apps Official. All rights reserved.</span><br><button onclick="if(window.JilanUpdater){JilanUpdater.checkUpdate();}" style="background:#2563eb;color:#fff;border:none;border-radius:10px;padding:10px 18px;font-size:14px;font-weight:700;cursor:pointer;margin-top:6px">🔄 Check for Update</button></footer>
-
-<!-- SETUP SCREEN -->
-<div id="setup" class="screen hidden">
-  <div class="biglogo">🤖</div>
-  <div class="card">
-    <h2 id="sTitle">Khush Aamdeed!</h2>
-    <p id="sDesc">Ye aap ka <b>muft AI dost</b> hai — sawal poochein, jawab payein, Roman Urdu ya English me.</p>
-    <p id="sKey">AI chalane ke liye <b>Google ki muft API key</b> chahiye (bilkul free, 2 minute ka kaam). Key <b>sirf aap ke phone</b> me rehti hai.</p>
-    <div class="steps" id="sSteps">
-      <div>1️⃣ Neeche button dabayein — Google AI Studio khulega</div>
-      <div>2️⃣ <b>"Create API key"</b> dabayein</div>
-      <div>3️⃣ Key <b>copy</b> kar ke neeche paste karein</div>
-    </div>
-    <div style="margin:10px 0">
-      <div style="font-weight:700;margin-bottom:6px">🎬 Video Guide (2 minute dekhein):</div>
-      <video controls playsinline preload="metadata" style="width:100%;max-width:320px;border-radius:12px;background:#000" src="gemini-key-guide.mp4"></video>
-    </div>
-    <a class="btn gold" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" id="keyBtn">🔑 Free API Key Banayein</a>
-    <input class="keybox" id="keyInp" placeholder="Yahan API key paste karein…" autocomplete="off" spellcheck="false">
-    <button class="btn" id="saveKey">✅ Save &amp; Shuru Karein</button>
-    <div class="note" id="sNote">Key Google ke servers par mehfooz rehti hai.<br>Made by Jilan Apps Official</div>
+  <div class="cbox">
+    <textarea id="inp" rows="1" enterkeyhint="enter" dir="auto"></textarea>
+    <button id="send" aria-label="Send" disabled><svg viewBox="0 0 24 24" id="sendIco"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
   </div>
+  <div class="hint" id="hint"></div>
 </div>
 
 <!-- DRAWER -->
 <div id="scrim"></div>
-<aside id="drawer">
-  <div class="dh">💬 <span id="dTitle">Chats</span></div>
-  <div id="histList"></div>
-  <div class="dfoot">
-    <div class="setrow"><span id="lLang">Zubaan / Language</span>
-      <span class="langsw"><button id="langRU" class="on">Roman Urdu</button><button id="langEN">English</button></span></div>
-    <div class="setrow"><span id="lKey">API Key</span><button id="chgKey">🔑 <span id="lChg">Tabdeel</span></button></div>
-    <div class="setrow"><span id="lClear">Saari chats saaf karein</span><button id="clrAll">🗑</button></div>
-    <div class="note" style="margin-top:8px">Made by Jilan Apps Official<br>v1.2</div>
+<aside id="drawer" aria-hidden="true">
+  <div class="dh"><span class="t" id="dTitle">Chats</span>
+    <button class="newbtn" id="dNew"><svg viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M12 5v14M5 12h14"/></svg><span id="dNewL">New chat</span></button></div>
+  <div class="dscroll">
+    <div id="histList"></div>
+    <div class="set">
+      <div class="sec" id="sSet">Settings</div>
+      <div class="srow"><div class="lab"><div class="l1" id="lLang">Language</div></div>
+        <div class="seg"><button id="langRU">Roman Urdu</button><button id="langEN">English</button></div></div>
+      <div class="srow"><div class="lab"><div class="l1">🕌 Islami Mode</div><div class="l2" id="lIsl"></div></div>
+        <button class="sw" id="islSw" role="switch" aria-label="Islami Mode"></button></div>
+      <div class="srow"><div class="lab"><div class="l1" id="lKey">API Key</div><div class="l2" id="keyMask">—</div></div>
+        <button class="sbtn" id="chgKey">Change</button></div>
+      <div class="srow" data-updater><div class="lab"><div class="l1" id="lUpd">App update</div><div class="l2" id="updStatus"></div></div>
+        <button class="sbtn" id="updBtn">Check</button></div>
+      <div class="srow"><div class="lab"><div class="l1" id="lClear">Clear all chats</div><div class="l2" id="lClear2"></div></div>
+        <button class="sbtn danger" id="clrAll">Clear</button></div>
+    </div>
   </div>
+  <div class="dfoot"><span id="verTxt"></span><br>© 2026 Jilan Apps Official. All rights reserved.</div>
 </aside>
+
+<!-- SETUP SCREEN -->
+<div id="setup" class="screen hidden">
+  <div class="card">
+    <div class="big">🤖</div>
+    <h2 id="sTitle"></h2>
+    <p id="sDesc"></p>
+    <p id="sKey"></p>
+    <div class="steps" id="sSteps"><div></div><div></div><div></div></div>
+    <div style="margin:10px 0">
+      <div style="font-weight:700;margin-bottom:4px" id="sVid"></div>
+      <video controls playsinline preload="metadata" src="gemini-key-guide.mp4"></video>
+    </div>
+    <a class="btn gold" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" id="keyBtn"></a>
+    <input class="keybox" id="keyInp" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div class="kmsg" id="kMsg"></div>
+    <button class="btn" id="saveKey"></button>
+    <button class="btn ghost hidden" id="cancelKey"></button>
+    <div class="note" id="sNote"></div>
+  </div>
+</div>
+
+<div id="modal" class="hidden"></div>
+<div id="toasts"></div>
 
 <script>
 "use strict";
-const APP_VERSION="1.2";
-// Gemini model: Google purana model retire kar de to SIRF ye line badlein
-const GEMINI_MODEL="gemini-3.8-flash";
-const LS_KEY="jac_key", LS_CHATS="jac_chats", LS_LANG="jac_lang";
+/* ================= config ================= */
+const APP_VERSION="2.0", APP_CODE=5;
+// Gemini models, tried in order. If Google retires one, a 404 moves to the next automatically.
+const MODELS=["gemini-3.8-flash","gemini-3.5-flash-lite"];
+const API="https://generativelanguage.googleapis.com/v1beta/models/";
+const LS={key:"jac_key",chats:"jac_chats",lang:"jac_lang",isl:"jac_islami",updHide:"jac_upd_hide"};
+const MAX_CHATS=50, CTX_MSGS=20, TIMEOUT_MS=90000;
+const SYS="You are Jilan AI Chat, a friendly, helpful assistant for Pakistani users, made by Jilan Apps Official. "+
+ "Reply in the same language and script the user writes in: Roman Urdu for Roman Urdu, English for English, Urdu script for Urdu script. Default to Roman Urdu. "+
+ "Keep answers clear and well organised: short paragraphs, bullet points for lists, **bold** for key words, and code blocks for code. Avoid long walls of text.";
+const ISLAMI_ADD=" ISLAMI MODE: Islami sawalon ke jawab Ahle Sunnat (Barelvi) maslak aur Hanafi fiqh ke mutabiq do. Deobandi, Ahl-e-Hadith ya Shia mauqif na do. "+
+ "Adab aur ehteram se jawab do. Quran ki ayat ya hadees ka hawala sirf tab do jab pakka yaqeen ho; kabhi koi hawala ya number khud se na banao. "+
+ "Ye general rehnumai hai, rasmi fatwa nahi: aham ya zaati masail me kisi mustanad Mufti/Darul Ifta se rujoo ka mashwara do.";
+
 const $=id=>document.getElementById(id);
-const SYS="You are Jilan AI Chat, a friendly assistant for Pakistani users. Reply in Roman Urdu by default. If the user writes in English, reply in English. If the user writes in Urdu script, reply in Urdu script. Keep answers clear and concise.";
-const ISLAMI_ADD="Islami sawalon ke jawab Ahle Sunnat (Barelvi) maslak aur Hanafi fiqh ke mutabiq do. Deobandi, Ahl-e-Hadith ya Shia mauqif na do.";
-const LS_ISLAMI="jac_islami";
-let ISLAMI=localStorage.getItem(LS_ISLAMI)==="1";
-
-const T={
-ru:{ph:"Yahan likhein…",sub:"Apna free AI dost",chats:"Chats",lang:"Zubaan / Language",key:"API Key",chg:"Tabdeel",clear:"Saari chats saaf karein",
-newc:"Nayi guftagu shuru karein… 👋 Kuch bhi poochein!",nokey:"Pehle API key save karein.",send:"Bhej rahe hain…",
-e400:"⚠️ API key ghalat lagti hai. Dobara check karein.",e429:"⏳ Limit poori ho gayi — 1 minute baad dobara try karein.",enet:"📡 Internet nahi lag raha. Net on kar ke dobara try karein.",eunk:"⚠️ Kuch garbar hui. Dobara try karein.",
-setupT:"Khush Aamdeed!",setupD:"Ye aap ka <b>muft AI dost</b> hai — sawal poochein, jawab payein, Roman Urdu ya English me.",
-setupK:"AI chalane ke liye <b>Google ki muft API key</b> chahiye (bilkul free, 2 minute ka kaam). Key <b>sirf aap ke phone</b> me rehti hai.",
-st1:"1️⃣ Neeche button dabayein — Google AI Studio khulega",st2:"2️⃣ <b>\"Create API key\"</b> dabayein",st3:"3️⃣ Key <b>copy</b> kar ke neeche paste karein",
-kb:"🔑 Free API Key Banayein",kp:"Yahan API key paste karein…",sv:"✅ Save & Shuru Karein",
-kn:"Key Google ke servers par mehfooz rehti hai.<br>Made by Jilan Apps Official",
-needkey:"⚠️ Pehle API key dalein.",upd:"🎉 Naya version available hai!",updb:"Nai features ke liye app update karein",upbtn:"📥 Update Download Karein",
-del:"Chat delete karein?",clr:"Saari chats delete ho jayengi. Pakka?",copied:"✅ Copy ho gaya",
-islOn:"🕌 Islami Mode ON — Islami jawab Ahle Sunnat maslak ke mutabiq",islOff:"Islami Mode OFF"},
-en:{ph:"Type here…",sub:"Your free AI friend",chats:"Chats",lang:"Language",key:"API Key",chg:"Change",clear:"Clear all chats",
-newc:"Start a new conversation… 👋 Ask me anything!",nokey:"Please save your API key first.",send:"Sending…",
-e400:"⚠️ The API key looks invalid. Please check it again.",e429:"⏳ Quota finished — please try again in a minute.",enet:"📡 No internet. Turn it on and try again.",eunk:"⚠️ Something went wrong. Please try again.",
-setupT:"Welcome!",setupD:"This is your <b>free AI friend</b> — ask questions, get answers, in Roman Urdu or English.",
-setupK:"The AI needs a <b>free Google API key</b> (totally free, 2-minute job). The key stays <b>only on your phone</b>.",
-st1:"1️⃣ Tap the button below — Google AI Studio will open",st2:"2️⃣ Tap <b>\"Create API key\"</b>",st3:"3️⃣ <b>Copy</b> the key and paste it below",
-kb:"🔑 Get Free API Key",kp:"Paste API key here…",sv:"✅ Save & Start",
-kn:"The key stays safe on Google's servers.<br>Made by Jilan Apps Official",
-needkey:"⚠️ Please add your API key first.",upd:"🎉 New version available!",updb:"Update the app for new features",upbtn:"📥 Download Update",
-del:"Delete this chat?",clr:"All chats will be deleted. Sure?",copied:"✅ Copied",
-islOn:"🕌 Islami Mode ON — Islamic answers per Ahle Sunnat maslak",islOff:"Islami Mode OFF"}
+const store={
+  get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v;}catch(e){return d;}},
+  set(k,v){try{localStorage.setItem(k,v);return true;}catch(e){toast(t("eStore"),"err");return false;}},
+  del(k){try{localStorage.removeItem(k);}catch(e){}}
 };
-let LANG=localStorage.getItem(LS_LANG)||"ru";
-function t(k){return T[LANG][k];}
-function applyLang(){
-  $("inp").placeholder=t("ph");$("appSub").textContent=t("sub");$("dTitle").textContent=t("chats");
-  $("lLang").textContent=t("lang");$("lKey").textContent=t("key");$("lChg").textContent=t("chg");$("lClear").textContent=t("clear");
-  $("sTitle").textContent=t("setupT");$("sDesc").innerHTML=t("setupD");$("sKey").innerHTML=t("setupK");
-  $("keyBtn").textContent=t("kb");$("keyInp").placeholder=t("kp");$("saveKey").textContent=t("sv");$("sNote").innerHTML=t("kn");
-  $("langRU").classList.toggle("on",LANG==="ru");$("langEN").classList.toggle("on",LANG==="en");
-  const s=$("sSteps").children;s[0].textContent="";s[0].innerHTML=t("st1");s[1].innerHTML=t("st2");s[2].innerHTML=t("st3");
+let LANG=store.get(LS.lang,"ru")==="en"?"en":"ru";
+let ISLAMI=store.get(LS.isl,"0")==="1";
+
+/* ================= strings ================= */
+const T={
+ru:{ph:"Yahan likhein…",sub:"Apna free AI dost",chats:"Chats",newChat:"Nayi chat",settings:"Settings",lang:"Zubaan",key:"API Key",chg:"Tabdeel",
+ upd:"App update",updChk:"Check",clear:"Saari chats saaf karein",clear2:"Ye wapas nahi aayengi",clrBtn:"Saaf",
+ today:"Aaj",yest:"Kal",older:"Purani chats",noChats:"Abhi koi chat nahi. Neeche sawal likh kar shuru karein.",
+ hello:"Assalam o Alaikum! 👋",helloSub:"Main aap ka free AI dost hoon. Kuch bhi poochein, ya neeche se shuru karein.",
+ helloIsl:"Islami Mode ON 🕌",helloIslSub:"Deeni sawal poochein. Jawab Ahle Sunnat Hanafi ke mutabiq honge.",
+ hint:"AI ghalti kar sakta hai. Aham baat khud check karein.",
+ islBar:"<b>Islami Mode ON</b> · Ahle Sunnat Hanafi. Ye general rehnumai hai, rasmi fatwa nahi.",
+ islDesc:"Ahle Sunnat Hanafi jawab",islOn:"🕌 Islami Mode ON",islOff:"Islami Mode OFF",
+ copy:"Copy",copied:"Copy ho gaya",regen:"Dobara",share:"Share",shareFb:"Copy ho gaya, ab kahin bhi paste karein",
+ del:"Ye chat delete karein?",delT:"Chat delete",delB:"Delete",cancel:"Wapas",deleted:"Chat delete ho gayi",
+ clrT:"Saari chats saaf karein?",clrB:"Aap ki saari chats hamesha ke liye delete ho jayengi. Ye wapas nahi aa sakti.",clrY:"Haan, saaf karein",cleared:"Saari chats saaf ho gayin",
+ nokey:"Pehle API key save karein",retry:"Dobara try karein",chgKeyB:"Key tabdeel karein",
+ e400:"API key ghalat lagti hai. Settings me key dobara check karein.",e403:"Is key ko ijazat nahi mili. AI Studio me nayi key banayein.",
+ e429:"Aaj ki free limit poori ho gayi ya bohat tez sawal gaye. 1 minute baad dobara try karein.",e5xx:"Google ka server abhi busy hai. Thori der baad try karein.",
+ enet:"Internet nahi lag raha. Net on kar ke dobara try karein.",etime:"Jawab me bohat der lagi. Dobara try karein.",
+ eblock:"Is sawal ka jawab safety ki wajah se nahi diya gaya. Sawal thora badal kar poochein.",eempty:"Jawab khaali aaya. Dobara try karein.",eunk:"Kuch garbar hui. Dobara try karein.",
+ eStore:"Phone ki storage bhar gayi. Purani chats delete karein.",stopped:"Ruk gaya",
+ setupT:"Khush Aamdeed!",setupD:"Ye aap ka <b>muft AI dost</b> hai. Sawal poochein, jawab payein, Roman Urdu ya English me.",
+ setupK:"AI chalane ke liye <b>Google ki muft API key</b> chahiye. Bilkul free, 2 minute ka kaam. Key <b>sirf aap ke phone</b> me rehti hai.",
+ st1:"1️⃣ Neeche button dabayein, Google AI Studio khulega",st2:"2️⃣ <b>\"Create API key\"</b> dabayein",st3:"3️⃣ Key <b>copy</b> kar ke neeche paste karein",
+ vid:"🎬 Video guide (2 minute)",kb:"🔑 Free API key banayein",kp:"Yahan API key paste karein…",sv:"Save & shuru karein",checking:"Key check ho rahi hai…",
+ kShort:"Ye key poori nahi lagti. Poori key paste karein.",kBad:"Google ne ye key qabool nahi ki. Dobara copy kar ke paste karein.",
+ kSaved:"API key save ho gayi ✅",kSavedOff:"Key save ho gayi. Internet nahi tha is liye check nahi hui.",kn:"Key sirf aap ke phone me save hoti hai.<br>Made by Jilan Apps Official",
+ updChecking:"Update check ho raha hai…",updLatest:"Aap ke paas latest version hai",updFail:"Update check nahi ho saka. Internet check karein.",
+ updNew:"Naya version {v} aa gaya hai",updDl:"Download",updWeb:"Web version hamesha latest hota hai",updReady:"Update tayyar hai, install karein",updInst:"Install",
+ ver:"Version",keyNone:"Key save nahi"},
+en:{ph:"Type your message…",sub:"Your free AI friend",chats:"Chats",newChat:"New chat",settings:"Settings",lang:"Language",key:"API Key",chg:"Change",
+ upd:"App update",updChk:"Check",clear:"Clear all chats",clear2:"This cannot be undone",clrBtn:"Clear",
+ today:"Today",yest:"Yesterday",older:"Older",noChats:"No chats yet. Type a question below to start.",
+ hello:"Hello! 👋",helloSub:"I'm your free AI friend. Ask anything, or start with one of these.",
+ helloIsl:"Islami Mode is ON 🕌",helloIslSub:"Ask a religious question. Answers follow Ahle Sunnat Hanafi.",
+ hint:"AI can make mistakes. Double-check important info.",
+ islBar:"<b>Islami Mode ON</b> · Ahle Sunnat Hanafi. General guidance only, not a formal fatwa.",
+ islDesc:"Ahle Sunnat Hanafi answers",islOn:"🕌 Islami Mode ON",islOff:"Islami Mode OFF",
+ copy:"Copy",copied:"Copied",regen:"Regenerate",share:"Share",shareFb:"Copied. Paste it anywhere to share",
+ del:"Delete this chat?",delT:"Delete chat",delB:"Delete",cancel:"Cancel",deleted:"Chat deleted",
+ clrT:"Clear all chats?",clrB:"All your chats will be permanently deleted. This cannot be undone.",clrY:"Yes, clear all",cleared:"All chats cleared",
+ nokey:"Please save your API key first",retry:"Try again",chgKeyB:"Change key",
+ e400:"The API key looks invalid. Check it in Settings.",e403:"This key is not allowed. Create a new key in AI Studio.",
+ e429:"Free limit reached or too many requests. Try again in a minute.",e5xx:"Google's server is busy. Please try again shortly.",
+ enet:"No internet connection. Turn it on and try again.",etime:"The reply took too long. Please try again.",
+ eblock:"This question was blocked for safety. Try rephrasing it.",eempty:"Empty reply. Please try again.",eunk:"Something went wrong. Please try again.",
+ eStore:"Phone storage is full. Delete some old chats.",stopped:"Stopped",
+ setupT:"Welcome!",setupD:"This is your <b>free AI friend</b>. Ask questions and get answers in Roman Urdu or English.",
+ setupK:"The AI needs a <b>free Google API key</b>. Totally free, a 2-minute job. The key stays <b>only on your phone</b>.",
+ st1:"1️⃣ Tap the button below, Google AI Studio will open",st2:"2️⃣ Tap <b>\"Create API key\"</b>",st3:"3️⃣ <b>Copy</b> the key and paste it below",
+ vid:"🎬 Video guide (2 minutes)",kb:"🔑 Get free API key",kp:"Paste your API key here…",sv:"Save & start",checking:"Checking key…",
+ kShort:"This key looks incomplete. Paste the full key.",kBad:"Google did not accept this key. Copy and paste it again.",
+ kSaved:"API key saved ✅",kSavedOff:"Key saved. No internet, so it was not checked.",kn:"The key is saved only on your phone.<br>Made by Jilan Apps Official",
+ updChecking:"Checking for updates…",updLatest:"You're on the latest version",updFail:"Couldn't check for updates. Check your internet.",
+ updNew:"New version {v} is available",updDl:"Download",updWeb:"The web version is always up to date",updReady:"Update ready to install",updInst:"Install",
+ ver:"Version",keyNone:"No key saved"}
+};
+const CHIPS={
+ ru:["Mere din ka plan bana do","Ek professional WhatsApp message likh do","Mobile ki battery jaldi kyun khatam hoti hai?","Is sentence ki English theek karo: I am go to market","Bachon ke liye choti si kahani sunao","Ghar par kamai ke 5 halal tareeqe batao"],
+ en:["Plan my day for me","Write a polite leave application","Why does my phone battery drain fast?","Explain AI in simple words","Give me 5 healthy breakfast ideas","Fix my English: I am go to market"],
+ ruI:["Wuzu ka tareeqa step by step batao","Namaz ke faraiz kitne hain?","Subah ki masnoon duain batao","Durood Shareef ki fazilat batao","Sabr ke bare me Quran kya kehta hai?","Rizq me barkat ke liye kya karein?"],
+ enI:["Explain the steps of wudu","What are the faraiz of namaz?","Teach me morning masnoon duas","Virtues of Durood Shareef","What does the Quran say about patience?","How to seek barakah in rizq?"]
+};
+function t(k){return (T[LANG][k]!==undefined?T[LANG][k]:T.en[k])||k;}
+
+/* ================= helpers ================= */
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
+function el(tag,cls,html){const e=document.createElement(tag);if(cls)e.className=cls;if(html!==undefined)e.innerHTML=html;return e;}
+const ICON={
+ copy:'<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>',
+ regen:'<svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>',
+ share:'<svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>',
+ trash:'<svg viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+ send:'<path d="M12 19V5M5 12l7-7 7 7"/>',stop:'<rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/>'
+};
+
+/* ---------- toast ---------- */
+function toast(msg,type){
+  const box=$("toasts");while(box.children.length>=2)box.firstChild.remove();
+  const e=el("div","toast "+(type||""));e.textContent=msg;box.appendChild(e);
+  setTimeout(()=>{e.style.transition="opacity .25s";e.style.opacity="0";setTimeout(()=>e.remove(),260);},type==="err"?3800:2300);
 }
-$("langRU").onclick=()=>{LANG="ru";localStorage.setItem(LS_LANG,"ru");applyLang();};
-$("langEN").onclick=()=>{LANG="en";localStorage.setItem(LS_LANG,"en");applyLang();};
+/* ---------- confirm modal ---------- */
+function confirmBox(title,body,yes,danger){
+  return new Promise(res=>{
+    const m=$("modal");m.innerHTML="";
+    const c=el("div","mcard");c.setAttribute("role","dialog");c.setAttribute("aria-modal","true");
+    c.appendChild(el("h3","",esc(title)));if(body)c.appendChild(el("p","",esc(body)));
+    const b=el("div","mbtns"),no=el("button","",esc(t("cancel"))),ok=el("button",danger?"dng":"pri",esc(yes));
+    b.appendChild(no);b.appendChild(ok);c.appendChild(b);m.appendChild(c);m.classList.remove("hidden");
+    const done=v=>{m.classList.add("hidden");m.innerHTML="";modalClose=null;res(v);};
+    modalClose=()=>done(false);
+    no.onclick=()=>done(false);ok.onclick=()=>done(true);m.onclick=e=>{if(e.target===m)done(false);};
+    setTimeout(()=>no.focus(),30);
+  });
+}
+let modalClose=null;
 
-/* ---------- chats storage ---------- */
-function getChats(){try{return JSON.parse(localStorage.getItem(LS_CHATS)||"[]");}catch(e){return[];}}
-function saveChats(c){localStorage.setItem(LS_CHATS,JSON.stringify(c.slice(0,50)));}
-let cur=null; // current chat id
-function newChat(){cur="c"+Date.now();const cs=getChats();cs.unshift({id:cur,title:"",msgs:[],ts:Date.now()});saveChats(cs);renderChat();renderHist();}
-function getCur(){const cs=getChats();let c=cs.find(x=>x.id===cur);if(!c){newChat();return getChats().find(x=>x.id===cur);}return c;}
-function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
-function fmt(s){let h=esc(s);h=h.replace(/\*\*(.+?)\*\*/g,"<b>$1</b>");h=h.replace(/`([^`]+)`/g,"<code>$1</code>");return h;}
+/* ---------- clipboard / share (native bridge in the Android app) ---------- */
+function copyText(s){
+  try{if(window.JilanNative&&JilanNative.copy){JilanNative.copy(s);return Promise.resolve();}}catch(e){}
+  if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(s).catch(()=>legacyCopy(s));
+  return legacyCopy(s);
+}
+function legacyCopy(s){return new Promise((res,rej)=>{const ta=el("textarea");ta.value=s;ta.style.cssText="position:fixed;opacity:0;top:0";document.body.appendChild(ta);ta.select();
+  let ok=false;try{ok=document.execCommand("copy");}catch(e){}ta.remove();ok?res():rej();});}
+function shareText(s){
+  const body=s+"\n\n— Jilan AI Chat";
+  try{if(window.JilanNative&&JilanNative.share){JilanNative.share(body);return;}}catch(e){}
+  if(navigator.share){navigator.share({text:body}).catch(()=>{});return;}
+  copyText(body).then(()=>toast(t("shareFb"),"ok")).catch(()=>toast(t("eunk"),"err"));
+}
 
-/* ---------- render ---------- */
+/* ================= markdown (safe: everything escaped first) ================= */
+function inl(s){
+  // s is already escaped
+  const codes=[];
+  s=s.replace(/`([^`\n]+)`/g,(m,c)=>{codes.push(c);return "\u0000"+(codes.length-1)+"\u0000";});
+  s=s.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
+  s=s.replace(/(^|[\s(])(https?:\/\/[^\s<)]+[^\s<).,!?;:'"])/g,'$1<a href="$2" target="_blank" rel="noopener">$2</a>');
+  s=s.replace(/\*\*([^*\n]+?)\*\*/g,"<strong>$1</strong>").replace(/__([^_\n]+?)__/g,"<strong>$1</strong>");
+  s=s.replace(/(^|[^*\w])\*([^*\n]+?)\*(?!\w)/g,"$1<em>$2</em>");
+  s=s.replace(/\u0000(\d+)\u0000/g,(m,i)=>"<code>"+codes[+i]+"</code>");
+  return s;
+}
+function md(src){
+  const lines=esc(src.replace(/\r/g,"")).split("\n");const out=[];let i=0;
+  while(i<lines.length){
+    let L=lines[i];
+    const fence=L.match(/^\s*```(\w*)\s*$/);
+    if(fence){const buf=[];i++;while(i<lines.length&&!/^\s*```\s*$/.test(lines[i])){buf.push(lines[i]);i++;}i++;
+      out.push('<pre><button class="cc">'+esc(t("copy"))+'</button><code>'+buf.join("\n")+"</code></pre>");continue;}
+    if(/^\s*$/.test(L)){i++;continue;}
+    const h=L.match(/^\s*(#{1,6})\s+(.*)$/);
+    if(h){out.push((h[1].length<=2?"<h3":"<h4")+' dir="auto">'+inl(h[2])+(h[1].length<=2?"</h3>":"</h4>"));i++;continue;}
+    if(/^\s*(?:(?:\*\s*){3,}|(?:-\s*){3,}|(?:_\s*){3,})$/.test(L)){out.push("<hr>");i++;continue;}
+    if(/^\s*&gt;\s?/.test(L)){const buf=[];while(i<lines.length&&/^\s*&gt;\s?/.test(lines[i])){buf.push(lines[i].replace(/^\s*&gt;\s?/,""));i++;}
+      out.push('<blockquote dir="auto">'+inl(buf.join("<br>"))+"</blockquote>");continue;}
+    if(/^\s*([-*•+])\s+/.test(L)){const buf=[];while(i<lines.length&&(/^\s*([-*•+])\s+/.test(lines[i])||(/^\s{2,}\S/.test(lines[i])&&buf.length))){
+        if(/^\s*([-*•+])\s+/.test(lines[i]))buf.push(lines[i].replace(/^\s*([-*•+])\s+/,""));else buf[buf.length-1]+=" "+lines[i].trim();i++;}
+      out.push('<ul dir="auto">'+buf.map(x=>"<li>"+inl(x)+"</li>").join("")+"</ul>");continue;}
+    if(/^\s*\d+[.)]\s+/.test(L)){const start=parseInt(L,10)||1;const buf=[];while(i<lines.length&&(/^\s*\d+[.)]\s+/.test(lines[i])||(/^\s{2,}\S/.test(lines[i])&&buf.length))){
+        if(/^\s*\d+[.)]\s+/.test(lines[i]))buf.push(lines[i].replace(/^\s*\d+[.)]\s+/,""));else buf[buf.length-1]+=" "+lines[i].trim();i++;}
+      out.push('<ol dir="auto"'+(start!==1?' start="'+start+'"':"")+">"+buf.map(x=>"<li>"+inl(x)+"</li>").join("")+"</ol>");continue;}
+    const buf=[];while(i<lines.length&&!/^\s*$/.test(lines[i])&&!/^\s*(```|#{1,6}\s|&gt;|[-*•+]\s|\d+[.)]\s)/.test(lines[i])){buf.push(lines[i]);i++;}
+    if(!buf.length){buf.push(lines[i]);i++;}
+    out.push('<p dir="auto">'+inl(buf.join("\n"))+"</p>");
+  }
+  return out.join("");
+}
+
+/* ================= chats storage ================= */
+function loadChats(){try{const a=JSON.parse(store.get(LS.chats,"[]"));return Array.isArray(a)?a:[];}catch(e){return[];}}
+let CHATS=loadChats(), cur=null;
+function persist(){
+  const keep=CHATS.filter(c=>c.msgs&&c.msgs.length).slice(0,MAX_CHATS);
+  if(!store.set(LS.chats,JSON.stringify(keep))){ // storage full: drop oldest and retry once
+    if(keep.length>5){CHATS=CHATS.slice(0,Math.max(5,keep.length-10));store.set(LS.chats,JSON.stringify(CHATS.filter(c=>c.msgs&&c.msgs.length)));}
+  }
+}
+function makeTitle(text){
+  let s=String(text||"").replace(/```[\s\S]*?```/g," ").replace(/[*_`#>\[\]()]/g," ").replace(/https?:\/\/\S+/g," ").replace(/\s+/g," ").trim();
+  if(!s)return "";
+  const words=s.split(" ");let out="";
+  for(const w of words){if((out+" "+w).trim().length>38)break;out=(out+" "+w).trim();}
+  if(!out)out=s.slice(0,38);
+  if(out.length<s.length)out=out.replace(/[,.;:!?-]+$/,"")+"…";
+  return out.charAt(0).toUpperCase()+out.slice(1);
+}
+function migrate(){ // v1 chats: fill missing titles, drop empty and broken ones
+  let changed=false;
+  CHATS=CHATS.filter(c=>c&&c.id&&Array.isArray(c.msgs)).map(c=>{
+    if(!c.title||c.title==="—"){const fu=c.msgs.find(m=>m.r==="u"&&m.t);const nt=makeTitle(fu?fu.t:"");if(nt!==c.title){c.title=nt;changed=true;}}
+    if(!c.ts){c.ts=Date.now();changed=true;}
+    return c;});
+  const before=CHATS.length;CHATS=CHATS.filter(c=>c.msgs.length);if(CHATS.length!==before)changed=true;
+  CHATS.sort((a,b)=>(b.ts||0)-(a.ts||0));
+  if(changed)persist();
+}
+function getCur(){let c=CHATS.find(x=>x.id===cur);if(!c){c={id:"c"+Date.now(),title:"",msgs:[],ts:Date.now()};CHATS.unshift(c);cur=c.id;}return c;}
+function newChat(){
+  if(busy)stopGen();
+  const c=CHATS.find(x=>x.id===cur);if(c&&!c.msgs.length){renderChat();closeDrawer();$("inp").focus();return;}
+  cur=null;getCur();renderChat();renderHist();closeDrawer();
+}
+function touch(c){c.ts=Date.now();const i=CHATS.indexOf(c);if(i>0){CHATS.splice(i,1);CHATS.unshift(c);}persist();}
+
+/* ================= render ================= */
 function renderChat(){
   const c=getCur(),box=$("chat");box.innerHTML="";
-  if(!c.msgs.length){const d=document.createElement("div");d.className="msg ai";d.innerHTML=esc(t("newc"));box.appendChild(d);}
-  c.msgs.forEach((m,i)=>{
-    const d=document.createElement("div");d.className="msg "+(m.r==="u"?"user":"ai");
-    d.innerHTML=fmt(m.t);
-    if(m.r==="a"){const b=document.createElement("button");b.className="cp";b.textContent="📋";b.title="Copy";
-      b.onclick=ev=>{ev.stopPropagation();(navigator.clipboard?navigator.clipboard.writeText(m.t):Promise.reject()).then(()=>toast(t("copied"))).catch(()=>{});};d.appendChild(b);}
-    box.appendChild(d);
-  });
-  box.scrollTop=box.scrollHeight;
+  if(!c.msgs.length){box.appendChild(emptyState());return;}
+  const lastA=lastAiIndex(c);
+  c.msgs.forEach((m,i)=>box.appendChild(msgRow(m,i===lastA)));
+  scrollEnd(true);
 }
+function lastAiIndex(c){for(let i=c.msgs.length-1;i>=0;i--){if(c.msgs[i].r==="a")return i;}return -1;}
+function emptyState(){
+  const w=el("div","empty"+(ISLAMI?" isl":""));
+  w.appendChild(el("div","big",ISLAMI?"🕌":"🤖"));
+  w.appendChild(el("h2","",esc(ISLAMI?t("helloIsl"):t("hello"))));
+  w.appendChild(el("p","",esc(ISLAMI?t("helloIslSub"):t("helloSub"))));
+  const ch=el("div","chips");
+  CHIPS[LANG==="en"?(ISLAMI?"enI":"en"):(ISLAMI?"ruI":"ru")].forEach(q=>{const b=el("button","chip");b.textContent=q;b.dir="auto";b.onclick=()=>{$("inp").value=q;grow();send();};ch.appendChild(b);});
+  w.appendChild(ch);return w;
+}
+function msgRow(m,isLast){
+  const row=el("div","row "+(m.r==="u"?"u":"a"));
+  const b=el("div","bub");
+  if(m.r==="u"){b.textContent=m.t;b.dir="auto";row.appendChild(b);return row;}
+  if(m.err){b.classList.add("err");b.textContent=m.t;
+    if(isLast){const rb=el("button","retry");rb.textContent=m.keyErr?t("chgKeyB"):t("retry");rb.onclick=()=>m.keyErr?openSetup(true):regenerate();b.appendChild(el("br"));b.appendChild(rb);}
+    row.appendChild(b);return row;}
+  b.classList.add("md");b.innerHTML=md(m.t);wireCode(b);row.appendChild(b);
+  const a=el("div","acts");
+  a.appendChild(actBtn(ICON.copy,t("copy"),()=>copyText(m.t).then(()=>toast(t("copied"),"ok")).catch(()=>toast(t("eunk"),"err"))));
+  if(isLast)a.appendChild(actBtn(ICON.regen,t("regen"),regenerate));
+  a.appendChild(actBtn(ICON.share,t("share"),()=>shareText(m.t)));
+  row.appendChild(a);return row;
+}
+function actBtn(ic,label,fn){const b=el("button","act",ic+"<span>"+esc(label)+"</span>");b.onclick=e=>{e.stopPropagation();fn();};return b;}
+function wireCode(root){root.querySelectorAll("pre .cc").forEach(btn=>{btn.onclick=()=>{const code=btn.parentElement.querySelector("code").textContent;copyText(code).then(()=>toast(t("copied"),"ok")).catch(()=>{});};});}
+function scrollEnd(force){const box=$("chat");const near=box.scrollHeight-box.scrollTop-box.clientHeight<160;if(force||near)box.scrollTop=box.scrollHeight;}
+function dayLabel(ts){const d=new Date(ts),n=new Date();const sd=(a,b)=>a.toDateString()===b.toDateString();
+  if(sd(d,n))return t("today");const y=new Date(n);y.setDate(n.getDate()-1);if(sd(d,y))return t("yest");return t("older");}
+function timeLabel(ts){const d=new Date(ts),n=new Date();
+  if(d.toDateString()===n.toDateString())return d.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
+  return d.toLocaleDateString([], {day:"numeric",month:"short"});}
 function renderHist(){
-  const cs=getChats(),L=$("histList");L.innerHTML="";
-  cs.forEach(c=>{
-    const d=document.createElement("div");d.className="hitem";
-    const title=c.title||c.msgs.find(m=>m.r==="u")?.t||"—";
-    d.innerHTML='<span style="font-size:16px">💬</span><span class="t">'+esc(title.slice(0,40))+"</span>";
-    const x=document.createElement("span");x.className="x";x.textContent="✕";
-    x.onclick=ev=>{ev.stopPropagation();if(confirm(t("del"))){saveChats(getChats().filter(z=>z.id!==c.id));if(cur===c.id)cur=null;renderHist();renderChat();}};
-    d.onclick=()=>{cur=c.id;renderChat();closeDrawer();};
+  const L=$("histList");L.innerHTML="";
+  const list=CHATS.filter(c=>c.msgs.length);
+  if(!list.length){L.appendChild(el("div","hempty",esc(t("noChats"))));return;}
+  let lastSec="";
+  list.forEach(c=>{
+    const sec=dayLabel(c.ts);if(sec!==lastSec){L.appendChild(el("div","sec",esc(sec)));lastSec=sec;}
+    const d=el("div","hitem"+(c.id===cur?" cur":""));
+    const title=c.title||makeTitle((c.msgs.find(m=>m.r==="u")||{}).t)||t("newChat");
+    const tx=el("div","tx");const tt=el("div","tt");tt.textContent=title;tt.dir="auto";tx.appendChild(tt);tx.appendChild(el("div","ts",esc(timeLabel(c.ts))));
+    d.appendChild(el("span","","💬"));d.appendChild(tx);
+    const x=el("button","del",ICON.trash);x.setAttribute("aria-label",t("delT"));
+    x.onclick=async ev=>{ev.stopPropagation();
+      if(await confirmBox(t("del"),'"'+title+'"',t("delB"),true)){
+        if(busy&&cur===c.id)stopGen();
+        CHATS=CHATS.filter(z=>z.id!==c.id);if(cur===c.id)cur=null;persist();renderHist();renderChat();toast(t("deleted"),"ok");}};
+    d.onclick=()=>{if(busy&&cur!==c.id)stopGen();cur=c.id;renderChat();renderHist();closeDrawer();};
     d.appendChild(x);L.appendChild(d);
   });
 }
-let toastT=null;
-function toast(m){let e=$("toast");if(!e){e=document.createElement("div");e.id="toast";e.style.cssText="position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#14532d;color:#fff;padding:10px 18px;border-radius:12px;z-index:99;font-size:14px";document.body.appendChild(e);}e.textContent=m;e.style.display="block";clearTimeout(toastT);toastT=setTimeout(()=>e.style.display="none",1800);}
 
-/* ---------- islami mode ---------- */
-function updIslamiBtn(){$("islamiBtn").classList.toggle("on",ISLAMI);$("islamiBtn").title="Islami Mode ("+(ISLAMI?"ON":"OFF")+")";}
-$("islamiBtn").onclick=()=>{ISLAMI=!ISLAMI;localStorage.setItem(LS_ISLAMI,ISLAMI?"1":"0");updIslamiBtn();toast(ISLAMI?t("islOn"):t("islOff"));};
+/* ================= language / islami / settings ================= */
+function applyLang(){
+  document.documentElement.lang=LANG==="en"?"en":"ur";
+  $("inp").placeholder=t("ph");$("hint").textContent=t("hint");$("dTitle").textContent=t("chats");$("dNewL").textContent=t("newChat");
+  $("sSet").textContent=t("settings");$("lLang").textContent=t("lang");$("lKey").textContent=t("key");$("chgKey").textContent=t("chg");
+  $("lUpd").textContent=t("upd");$("updBtn").textContent=t("updChk");$("lClear").textContent=t("clear");$("lClear2").textContent=t("clear2");$("clrAll").textContent=t("clrBtn");
+  $("lIsl").textContent=t("islDesc");$("verTxt").textContent="Jilan AI Chat · "+t("ver")+" "+APP_VERSION;
+  $("sTitle").textContent=t("setupT");$("sDesc").innerHTML=t("setupD");$("sKey").innerHTML=t("setupK");$("sVid").textContent=t("vid");
+  const s=$("sSteps").children;s[0].innerHTML=t("st1");s[1].innerHTML=t("st2");s[2].innerHTML=t("st3");
+  $("keyBtn").textContent=t("kb");$("keyInp").placeholder=t("kp");$("saveKey").textContent=t("sv");$("cancelKey").textContent=t("cancel");$("sNote").innerHTML=t("kn");
+  $("langRU").classList.toggle("on",LANG==="ru");$("langEN").classList.toggle("on",LANG==="en");
+  applyIslami();updKeyMask();renderHist();if(!busy)renderChat();
+}
+function setLang(l){if(l===LANG)return;LANG=l;store.set(LS.lang,l);applyLang();toast(l==="en"?"Language: English":"Zubaan: Roman Urdu","ok");}
+$("langRU").onclick=()=>setLang("ru");$("langEN").onclick=()=>setLang("en");
+function applyIslami(){
+  $("islamiBtn").classList.toggle("on",ISLAMI);$("islamiBtn").setAttribute("aria-pressed",ISLAMI?"true":"false");
+  $("islSw").classList.toggle("on",ISLAMI);$("islSw").setAttribute("aria-checked",ISLAMI?"true":"false");
+  $("islamiBar").classList.toggle("hidden",!ISLAMI);$("islamiTxt").innerHTML=t("islBar");
+  $("appSub").innerHTML=ISLAMI?'<span class="pill">🕌 Islami Mode</span>':esc(t("sub"));
+}
+function toggleIslami(){ISLAMI=!ISLAMI;store.set(LS.isl,ISLAMI?"1":"0");applyIslami();if(!busy&&!getCur().msgs.length)renderChat();toast(ISLAMI?t("islOn"):t("islOff"),ISLAMI?"ok":"");}
+$("islamiBtn").onclick=toggleIslami;$("islSw").onclick=toggleIslami;
+function updKeyMask(){const k=store.get(LS.key,"");$("keyMask").textContent=k?k.slice(0,4)+"••••••"+k.slice(-4):t("keyNone");}
 
 /* ---------- drawer ---------- */
-function openDrawer(){$("drawer").classList.add("open");$("scrim").classList.add("open");}
-function closeDrawer(){$("drawer").classList.remove("open");$("scrim").classList.remove("open");}
+function openDrawer(){renderHist();$("drawer").classList.add("open");$("scrim").classList.add("open");$("drawer").setAttribute("aria-hidden","false");}
+function closeDrawer(){$("drawer").classList.remove("open");$("scrim").classList.remove("open");$("drawer").setAttribute("aria-hidden","true");}
 $("menuBtn").onclick=openDrawer;$("scrim").onclick=closeDrawer;
-$("newBtn").onclick=()=>{newChat();};
-$("clrAll").onclick=()=>{if(confirm(t("clr"))){localStorage.removeItem(LS_CHATS);cur=null;renderHist();renderChat();}};
-$("chgKey").onclick=()=>{localStorage.removeItem(LS_KEY);$("setup").classList.remove("hidden");closeDrawer();};
+$("newBtn").onclick=newChat;$("dNew").onclick=newChat;
+$("clrAll").onclick=async()=>{
+  if(!CHATS.some(c=>c.msgs.length)){toast(t("noChats"));return;}
+  if(await confirmBox(t("clrT"),t("clrB"),t("clrY"),true)){if(busy)stopGen();CHATS=[];cur=null;store.del(LS.chats);renderHist();renderChat();closeDrawer();toast(t("cleared"),"ok");}
+};
+$("chgKey").onclick=()=>{closeDrawer();openSetup(true);};
+// Android back button support (called from the app)
+window.jacBack=function(){
+  if(modalClose){modalClose();return true;}
+  if($("drawer").classList.contains("open")){closeDrawer();return true;}
+  if(!$("setup").classList.contains("hidden")&&store.get(LS.key,"")){closeSetup();return true;}
+  return false;
+};
+document.addEventListener("keydown",e=>{if(e.key==="Escape")window.jacBack();});
 
-/* ---------- setup ---------- */
-$("saveKey").onclick=()=>{
-  const k=$("keyInp").value.trim();
-  if(k.length<10){toast(t("needkey"));return;}
-  localStorage.setItem(LS_KEY,k);
-  $("setup").classList.add("hidden");
-  renderChat();
+/* ================= setup / API key ================= */
+function openSetup(canCancel){$("keyInp").value="";$("kMsg").textContent="";$("kMsg").className="kmsg";
+  $("cancelKey").classList.toggle("hidden",!(canCancel&&store.get(LS.key,"")));$("setup").classList.remove("hidden");$("setup").scrollTop=0;}
+function closeSetup(){$("setup").classList.add("hidden");}
+$("cancelKey").onclick=closeSetup;
+$("saveKey").onclick=async()=>{
+  const k=$("keyInp").value.replace(/\s+/g,"");const msg=$("kMsg");
+  if(k.length<20){msg.className="kmsg err";msg.textContent=t("kShort");return;}
+  const btn=$("saveKey");btn.disabled=true;btn.innerHTML='<span class="spin"></span> '+esc(t("checking"));msg.textContent="";
+  let verdict="ok";
+  try{
+    const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),15000);
+    const r=await fetch(API.replace(/models\/$/,"models")+"?pageSize=1&key="+encodeURIComponent(k),{signal:ctl.signal});clearTimeout(tm);
+    if(r.status===400||r.status===401||r.status===403)verdict="bad";
+  }catch(e){verdict="offline";}
+  btn.disabled=false;btn.textContent=t("sv");
+  if(verdict==="bad"){msg.className="kmsg err";msg.textContent=t("kBad");return;}
+  if(!store.set(LS.key,k))return;
+  updKeyMask();closeSetup();renderChat();
+  toast(verdict==="offline"?t("kSavedOff"):t("kSaved"),verdict==="offline"?"warn":"ok");
+};
+$("keyInp").addEventListener("keydown",e=>{if(e.key==="Enter")$("saveKey").click();});
+
+/* ================= sending ================= */
+let busy=false, ctrl=null, modelIx=0;
+const inp=$("inp");
+function grow(){inp.style.height="auto";inp.style.height=Math.min(inp.scrollHeight,140)+"px";setSendState();}
+function setSendState(){
+  const s=$("send");
+  if(busy){s.disabled=false;s.classList.add("stop");s.setAttribute("aria-label","Stop");$("sendIco").innerHTML=ICON.stop;}
+  else{s.classList.remove("stop");s.setAttribute("aria-label","Send");$("sendIco").innerHTML=ICON.send;s.disabled=!inp.value.trim();}
+}
+inp.addEventListener("input",grow);
+inp.addEventListener("keydown",e=>{ // Enter sends on desktop; on phones Enter makes a new line
+  if(e.key==="Enter"&&!e.shiftKey&&!("ontouchstart" in window)){e.preventDefault();if(!busy)send();}});
+$("send").onclick=()=>{busy?stopGen():send();};
+function stopGen(){if(ctrl){try{ctrl.abort("stop");}catch(e){}}}
+
+function send(){
+  const txt=inp.value.trim();if(!txt||busy)return;
+  if(!store.get(LS.key,"")){toast(t("nokey"),"warn");openSetup(false);return;}
+  const c=getCur();
+  // drop a trailing error before continuing
+  if(c.msgs.length&&c.msgs[c.msgs.length-1].err)c.msgs.pop();
+  if(!c.title)c.title=makeTitle(txt);
+  c.msgs.push({r:"u",t:txt});touch(c);
+  inp.value="";grow();
+  renderChat();renderHist();
+  ask(c);
+}
+function regenerate(){
+  if(busy)return;const c=getCur();
+  while(c.msgs.length&&c.msgs[c.msgs.length-1].r==="a")c.msgs.pop();
+  if(!c.msgs.length)return;
+  persist();renderChat();ask(c);
+}
+function errMsg(code,keyErr){return {r:"a",t:t(code),err:true,keyErr:!!keyErr};}
+
+async function ask(c){
+  const key=store.get(LS.key,"");
+  busy=true;setSendState();
+  const row=el("div","row a"),bub=el("div","bub");bub.appendChild(el("span","typing","<i></i><i></i><i></i>"));row.appendChild(bub);$("chat").appendChild(row);scrollEnd(true);
+  if(navigator.onLine===false){finish(c,row,errMsg("enet"));return;}
+  const contents=c.msgs.filter(m=>!m.err).slice(-CTX_MSGS).map(m=>({role:m.r==="u"?"user":"model",parts:[{text:m.t}]}));
+  while(contents.length&&contents[0].role!=="user")contents.shift();
+  const body=JSON.stringify({system_instruction:{parts:[{text:SYS+(ISLAMI?ISLAMI_ADD:"")}]},contents});
+  let text="",result=null,timedOut=false;
+  ctrl=new AbortController();const timer=setTimeout(()=>{timedOut=true;ctrl.abort("timeout");},TIMEOUT_MS);
+  try{
+    for(let attempt=modelIx;attempt<MODELS.length;attempt++){
+      const res=await fetch(API+MODELS[attempt]+":streamGenerateContent?alt=sse&key="+encodeURIComponent(key),
+        {method:"POST",headers:{"Content-Type":"application/json"},body,signal:ctrl.signal});
+      if(res.ok){modelIx=attempt;text=await readStream(res,s=>{text=s;paint(bub,s);});
+        if(!text.trim())result=errMsg(lastBlock?"eblock":"eempty");break;}
+      let detail="";try{const ej=await res.json();detail=(ej&&ej.error&&ej.error.message)||"";}catch(_){}
+      // model retired / not found / free quota on this model -> try the next model
+      if((res.status===404||res.status===429||(res.status===400&&/model/i.test(detail)&&!/api key/i.test(detail)))&&attempt<MODELS.length-1)continue;
+      if(res.status===400&&/api key|API_KEY/i.test(detail)){result=errMsg("e400",true);break;}
+      if(res.status===401||res.status===403){result=errMsg("e403",true);break;}
+      if(res.status===429){result=errMsg("e429");break;}
+      if(res.status>=500){result=errMsg("e5xx");break;}
+      result={r:"a",t:t("eunk")+(detail?" ("+res.status+": "+detail.slice(0,140)+")":" ("+res.status+")"),err:true};break;
+    }
+  }catch(e){
+    if(ctrl.signal.aborted&&!timedOut){ // user pressed stop: keep what arrived
+      result=text.trim()?null:{r:"a",t:t("stopped"),err:true};
+    }else if(text.trim()){result=null;}
+    else result=errMsg(timedOut?"etime":"enet");
+  }
+  clearTimeout(timer);
+  finish(c,row,result||{r:"a",t:text.trim()});
+}
+let lastBlock=false;
+async function readStream(res,onText){
+  lastBlock=false;
+  const ct=res.headers.get("content-type")||"";
+  if(!res.body||!res.body.getReader||!/event-stream/.test(ct)){ // non-stream fallback
+    const raw=await res.text();let acc="";
+    raw.split("\n").forEach(l=>{const m=l.match(/^data:\s*(.*)$/);if(m)acc+=chunkText(m[1]);});
+    if(!acc){try{acc=chunkText(raw);}catch(e){}}
+    onText(acc);return acc;
+  }
+  const rd=res.body.getReader(),dec=new TextDecoder();let buf="",acc="";
+  for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
+    let ix;while((ix=buf.indexOf("\n"))>=0){const line=buf.slice(0,ix).trim();buf=buf.slice(ix+1);
+      if(line.startsWith("data:")){acc+=chunkText(line.slice(5).trim());onText(acc);}}}
+  if(buf.trim().startsWith("data:")){acc+=chunkText(buf.trim().slice(5).trim());onText(acc);}
+  return acc;
+}
+function chunkText(json){
+  let j;try{j=JSON.parse(json);}catch(e){return "";}
+  if(Array.isArray(j))return j.map(x=>chunkText(JSON.stringify(x))).join("");
+  if(j.promptFeedback&&j.promptFeedback.blockReason)lastBlock=true;
+  const cand=j.candidates&&j.candidates[0];if(!cand)return "";
+  if(cand.finishReason==="SAFETY"||cand.finishReason==="PROHIBITED_CONTENT")lastBlock=true;
+  const parts=cand.content&&cand.content.parts;if(!parts)return "";
+  return parts.filter(p=>!p.thought).map(p=>p.text||"").join("");
+}
+let painting=false,pendingTxt="";
+function paint(bub,s){pendingTxt=s;if(painting)return;painting=true;requestAnimationFrame(()=>{painting=false;
+  bub.classList.add("md","caret");bub.innerHTML=md(pendingTxt)||"&nbsp;";scrollEnd(false);});}
+function finish(c,row,msg){
+  busy=false;ctrl=null;row.remove();
+  if(msg&&msg.t!==undefined){c.msgs.push(msg);if(!msg.err)touch(c);else persist();}
+  renderChat();renderHist();setSendState();
+}
+
+/* ================= updates ================= */
+function isApp(){return !!window.JilanUpdater;}
+function showUpdBar(html){const c=$("updateCard");c.innerHTML=html;c.classList.remove("hidden");
+  const x=c.querySelector(".bx");if(x)x.onclick=()=>{c.classList.add("hidden");store.set(LS.updHide,APP_VERSION+"|"+Date.now());};
+  const b=c.querySelector(".bb");if(b)b.onclick=()=>{try{JilanUpdater.checkUpdate();}catch(e){}};}
+async function checkUpdate(){ // automatic, quiet: only shows a small bar when the Android app has an update ready
+  try{if(isApp()&&JilanUpdater.updateAvailable&&JilanUpdater.updateAvailable()){
+    showUpdBar('<span>⬆️</span><span class="grow">'+esc(t("updReady"))+'</span><button class="bb">'+esc(t("updInst"))+'</button><button class="bx" aria-label="Close">✕</button>');
+    $("updStatus").textContent=t("updReady");}}catch(e){}
+}
+$("updBtn").onclick=async()=>{
+  const st=$("updStatus"),btn=$("updBtn");
+  if(isApp()){try{JilanUpdater.checkUpdate();st.textContent=t("updChecking");setTimeout(checkUpdate,6000);}catch(e){st.textContent=t("updFail");toast(t("updFail"),"err");}return;}
+  btn.disabled=true;btn.innerHTML='<span class="spin"></span>';st.textContent=t("updChecking");
+  try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw 0;const v=await r.json();
+    if((v.versionCode||0)>APP_CODE){st.textContent=t("updNew").replace("{v}",v.versionName||"");toast(st.textContent,"ok");}
+    else{st.textContent=t("updWeb");toast(t("updLatest"),"ok");}
+  }catch(e){st.textContent=t("updFail");toast(t("updFail"),"err");}
+  btn.disabled=false;btn.textContent=t("updChk");
 };
 
-/* ---------- send ---------- */
-function addTyping(){const d=document.createElement("div");d.className="typing";d.id="typing";d.innerHTML="<span>.</span><span>.</span><span>.</span>";$("chat").appendChild(d);$("chat").scrollTop=$("chat").scrollHeight;}
-function rmTyping(){const d=$("typing");if(d)d.remove();}
-async function send(){
-  const inp=$("inp"),txt=inp.value.trim();if(!txt)return;
-  const key=localStorage.getItem(LS_KEY);
-  if(!key){toast(t("nokey"));$("setup").classList.remove("hidden");return;}
-  const c=getCur();
-  if(!c.title)c.title=txt.slice(0,40);
-  c.msgs.push({r:"u",t:txt});
-  // keep last 12 msgs for context, save
-  const cs=getChats();const ix=cs.findIndex(x=>x.id===c.id);if(ix>=0){cs[ix]=c;saveChats(cs);}
-  inp.value="";$("send").disabled=true;renderChat();addTyping();
-  try{
-    const hist=c.msgs.slice(-12).map(m=>({role:m.r==="u"?"user":"model",parts:[{text:m.t}]}));
-    // last msg is the user msg we just added; hist already includes it
-    const sysPrompt=SYS+(ISLAMI?" "+ISLAMI_ADD:"");
-    const res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+GEMINI_MODEL+":generateContent?key="+encodeURIComponent(key),{
-      method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({system_instruction:{parts:[{text:sysPrompt}]},contents:hist})
-    });
-    rmTyping();
-    let det="";
-    if(!res.ok){try{const ej=await res.json();if(ej&&ej.error&&ej.error.message)det=" ["+res.status+"] "+ej.error.message;}catch(_){det=" ["+res.status+"]";}}
-    if(res.status===400){showErr(t("e400")+det);setTimeout(()=>$("setup").classList.remove("hidden"),1500);$("send").disabled=false;return;}
-    if(res.status===429){showErr(t("e429")+det);$("send").disabled=false;return;}
-    if(!res.ok){showErr(t("eunk")+det);$("send").disabled=false;return;}
-    const j=await res.json();
-    const ans=j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts?j.candidates[0].content.parts.map(p=>p.text||"").join(""):"";
-    c.msgs.push({r:"a",t:ans||"…"});
-    const cs2=getChats();const ix2=cs2.findIndex(x=>x.id===c.id);if(ix2>=0){cs2[ix2]=c;saveChats(cs2);}
-    renderChat();renderHist();
-  }catch(e){rmTyping();showErr(t("enet"));}
-  $("send").disabled=false;
-}
-function showErr(m){const d=document.createElement("div");d.className="msg ai err";d.textContent=m;$("chat").appendChild(d);$("chat").scrollTop=$("chat").scrollHeight;}
-$("send").onclick=send;
-$("inp").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send();}});
-// auto-grow
-$("inp").addEventListener("input",()=>{$("inp").style.height="auto";$("inp").style.height=Math.min($("inp").scrollHeight,110)+"px";});
-
-/* ---------- updater (direct APK; Play build me hataya jata hai) ---------- */
-async function checkUpdate(){
-  try{
-    const r=await fetch("jilan-ai-chat-version.json?t="+Date.now());
-    if(!r.ok)return;
-    const v=await r.json();
-    if(v.version&&v.version!==APP_VERSION){
-      const c=$("updateCard");c.classList.remove("hidden");
-      c.innerHTML='<div class="card" style="margin:0"><div style="font-weight:700">🎉 '+esc(t("upd"))+'</div><div class="note">'+esc(t("updb"))+'</div><a href="https://jilanapps.github.io/jilan-store/jilan-ai-chat/jilan-ai-chat.apk" class="btn gold" style="display:inline-block;margin-top:8px;text-decoration:none">'+esc(t("upbtn"))+'</a></div>';
-    }
-  }catch(e){}
-}
-
-/* ---------- init ---------- */
+/* ================= init ================= */
+migrate();
+if(CHATS.length)cur=CHATS[0].id;
 applyLang();
-updIslamiBtn();
-if(!localStorage.getItem(LS_KEY)){$("setup").classList.remove("hidden");}
-else{const cs=getChats();if(cs.length){cur=cs[0].id;}else{newChat();}renderChat();}
-renderHist();
-setTimeout(checkUpdate,3000);
+setSendState();
+if(!store.get(LS.key,""))openSetup(false);
+window.addEventListener("offline",()=>toast(t("enet"),"warn"));
+setTimeout(checkUpdate,4000);
 </script></body></html>
