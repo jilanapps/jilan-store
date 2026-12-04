@@ -73,13 +73,13 @@
     const t = String(text || "").trim(); if (!t || t.length > 90) return null;
     const lg = langOf(t), pick = (en, ru, ur) => lg === "ur" ? ur : lg === "ru" ? ru : en;
     if (MAKER_RE.test(t)) return pick(
-      "I'm Jilan Assistant, made by Jilan Apps Official. Jilan Apps Official is owned by Dr Asif (Doctor Muhammad Asif Ameen Attari), Basti Malook, Multan, Pakistan. Website: https://jilanapps.github.io/jilan-store/",
-      "Main Jilan Assistant hoon, mujhe Jilan Apps Official ne banaya hai. Jilan Apps Official ke owner Dr Asif hain, poora naam Doctor Muhammad Asif Ameen Attari, Basti Malook, Multan. Website: https://jilanapps.github.io/jilan-store/",
-      "میں جیلان اسسٹنٹ ہوں، مجھے جیلان ایپس آفیشل نے بنایا ہے۔ جیلان ایپس آفیشل کے مالک ڈاکٹر محمد آصف امین عطاری (Dr Asif) ہیں، بستی ملوک، ملتان۔ ویب سائٹ: https://jilanapps.github.io/jilan-store/");
+      "I'm Jilan Assistant. I was developed by Dr Asif.",
+      "Main Jilan Assistant hoon. Mujhe Dr Asif ne develop kiya hai.",
+      "میں جیلان اسسٹنٹ ہوں۔ مجھے ڈاکٹر آصف نے ڈیولپ کیا ہے۔");
     if (NAME_RE.test(t)) return pick(
-      "My name is Jilan Assistant. I was made by Jilan Apps Official (owner: Dr Asif). How can I help?",
-      "Mera naam Jilan Assistant hai. Mujhe Jilan Apps Official (owner Dr Asif) ne banaya hai. Bataiye, kya madad karoon?",
-      "میرا نام جیلان اسسٹنٹ ہے۔ مجھے جیلان ایپس آفیشل (مالک: ڈاکٹر آصف) نے بنایا ہے۔ بتائیے، کیا مدد کروں؟");
+      "My name is Jilan Assistant. I was developed by Dr Asif. How can I help?",
+      "Mera naam Jilan Assistant hai. Mujhe Dr Asif ne develop kiya hai. Bataiye, kya madad karoon?",
+      "میرا نام جیلان اسسٹنٹ ہے۔ مجھے ڈاکٹر آصف نے ڈیولپ کیا ہے۔ بتائیے، کیا مدد کروں؟");
     if (t.split(/\s+/).length <= 8 && GREET_RE.test(t)) {
       const salam = /salam|salaam|alaikum|aoa|سلام/i.test(t), un = (typeof userName === "function" ? userName() : "") || "";
       const nm = un ? " " + un : "";

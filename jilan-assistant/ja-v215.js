@@ -192,9 +192,9 @@
     if (!((TOOL_RE.test(t) && CTX.test(t)) || MAKER2.test(t))) return null;
     if (/\b(which|what|kon\s*si|konsi|kaun\s*si)\s+ai\b[^\n]{0,30}\b(answer|reply|jawab|chat|use\s+karti|use\s+karta|chalti)\b/i.test(t) && !/\b(made|built|bani|banai|banaya)\b/i.test(t)) return null; // "which AI answers" -> model may say Gemini
     const l = lg(t);
-    if (l === "ur") return "جیلان اسسٹنٹ ایپ ڈاکٹر آصف (ڈاکٹر محمد آصف امین عطاری) نے ڈیولپ کی ہے، جو جیلان ایپس آفیشل کے مالک ہیں۔ مزید ایپس: https://jilanapps.github.io/jilan-store/";
-    if (l === "ru") return "Jilan Assistant app Dr Asif (Doctor Muhammad Asif Ameen Attari) ne develop ki hai, jo Jilan Apps Official ke owner hain. Mazeed apps: https://jilanapps.github.io/jilan-store/";
-    return "The Jilan Assistant app was developed by Dr Asif (Doctor Muhammad Asif Ameen Attari), owner of Jilan Apps Official. More apps: https://jilanapps.github.io/jilan-store/";
+    if (l === "ur") return "جیلان اسسٹنٹ ایپ ڈاکٹر آصف نے ڈیولپ کی ہے۔";
+    if (l === "ru") return "Jilan Assistant app Dr Asif ne develop ki hai.";
+    return "The Jilan Assistant app was developed by Dr Asif.";
   };
   const _ask2 = aiAsk;
   aiAsk = async function (text, img) {
