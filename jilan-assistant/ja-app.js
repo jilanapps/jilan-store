@@ -1357,11 +1357,14 @@ async function checkUpdate(manual) {
     if (nativeVc != null && v && v.versionCode > nativeVc) {
       card.classList.remove("hidden");
       card.innerHTML = '<div class="alert blue"><b>🎉 Update available — v' + esc(v.versionName) + '</b><div class="note" style="color:var(--txt);margin:4px 0 8px">' + (nativeVc < 7 ? "Background alarms, voice mode, tools and more." : esc(v.notes || "")) + '</div><button class="btn sm gold" id="updGo">Update now</button></div>';
-      $("updGo").onclick = () => { if (N.fn("checkUpdate") || (window.JilanUpdater && JilanUpdater.checkUpdate)) { try { JilanUpdater.checkUpdate(); } catch (e) { location.href = APK_URL; } } else location.href = APK_URL; };
+      // v2.1.5: no in-app installer any more (REQUEST_INSTALL_PACKAGES removed to
+      // stop Play Protect blocking the app) — Update now opens the store download
+      // page so the update is installed manually from the browser.
+      $("updGo").onclick = () => { location.href = APK_URL; };
     } else { card.classList.add("hidden"); if (manual) toast("You have the latest version", "ok"); }
   } catch (e) { if (manual) toast("Could not check for updates (offline?)", "warn"); }
 }
-$("updBtn").onclick = () => { if (window.JilanUpdater && JilanUpdater.checkUpdate) { try { JilanUpdater.checkUpdate(); } catch (e) {} } checkUpdate(true); };
+$("updBtn").onclick = () => { checkUpdate(true); }; // v2.1.5: native updater not used any more
 
 /* ================= NETWORK ================= */
 function updNet() { $("offBar").classList.toggle("hidden", navigator.onLine); renderChat(); }
