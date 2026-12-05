@@ -535,30 +535,60 @@
           // ye sirf purani session ya storage garbar ke liye hai.)
           var dev = JC.deviceAllowsAccount({ uid: user.uid, email: user.email });
           if (!dev.ok) {
+            // v4.25: the instant cached list may be showing — go back to login.
+            try { document.getElementById("screen-list").classList.remove("active"); document.getElementById("screen-login").classList.add("active"); } catch (e) {}
             setStatus(dev.error, "error");
             return;
           }
           // Pehli login par device marker save karo — pehla account hi
           // is device ka account hai.
           JC.saveDeviceAccount(user);
-          JC.ensureUserDoc(user).then(function (profile) {
-            JC.userProfile = profile;
+          // v4.25 FAST OPEN: the chat list no longer waits for the users/{uid}
+          // server read. If this phone has a saved copy of my profile, open the
+          // app at once with it; the fresh profile replaces it in the background.
+          var cachedMe = null;
+          try { cachedMe = JSON.parse(localStorage.getItem("jc_me_" + user.uid) || "null"); } catch (e) {}
+          try { localStorage.setItem("jc_lastUid", user.uid); } catch (e) {}
+          var started = false;
+          var startApp = function (p) {
+            if (started) return; started = true;
+            JC.userProfile = p;
             JC.setPresence(true);
-            if (window.JC && JC.onSignedIn) JC.onSignedIn(user, profile);
+            if (window.JC && JC.onSignedIn) JC.onSignedIn(user, p);
+          };
+          var saveMe = function (p) {
+            if (!p) return;
+            try {
+              var c = {};
+              Object.keys(p).forEach(function (k) {
+                var v = p[k];
+                if (typeof v === "string" && v.length > 40000) return;   // big photos stay out
+                if (v && typeof v === "object") return;                   // timestamps, tokens
+                c[k] = v;
+              });
+              localStorage.setItem("jc_me_" + user.uid, JSON.stringify(c));
+            } catch (e) {}
+          };
+          if (cachedMe) startApp(cachedMe);
+          JC.ensureUserDoc(user).then(function (profile) {
+            saveMe(profile);
+            if (started) {
+              if (profile) JC.userProfile = profile;
+              try { if (JC.loadProfileScreen) JC.loadProfileScreen(); } catch (e) {}
+              return;
+            }
+            startApp(profile);
           }).catch(function () {
             // LOGOUT-BUG FIX (v4.0): profile load fail hone par bhi user
-            // SIGNED IN hai — login screen par mat roko (yehi v3 me
-            // "logout" jaisa lagta tha: auth session maujood, lekin
-            // onSignedIn kabhi chala hi nahi). Chat list kholo, profile
-            // background me retry hogi.
-            JC.userProfile = null;
-            JC.setPresence(true);
-            if (window.JC && JC.onSignedIn) JC.onSignedIn(user, null);
+            // SIGNED IN hai — login screen par mat roko. Chat list kholo,
+            // profile background me retry hogi.
+            if (!started) startApp(null);
             setTimeout(function () {
-              JC.ensureUserDoc(user).then(function (p) { JC.userProfile = p; }).catch(function () {});
+              JC.ensureUserDoc(user).then(function (p) { if (p) { JC.userProfile = p; saveMe(p); } }).catch(function () {});
             }, 5000);
           });
         } else {
+          try { localStorage.removeItem("jc_lastUid"); } catch (e) {}
           JC.userProfile = null;
           if (window.JC && JC.onSignedOut) JC.onSignedOut();
         }

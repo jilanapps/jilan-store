@@ -445,10 +445,40 @@
     profileUnsubs.forEach(function (u) { try { u(); } catch (e) {} });
     profileUnsubs = []; profileWatch = {}; previewCache = {};
   }
+  // v4.25 FAST OPEN: names + previews of the chat list are kept on the phone,
+  // so the list paints at once on the next open (no "..." rows while
+  // Firestore connects). Small fields only; big photos are skipped.
+  var lcTimer = null;
+  function lcKey() { return "jc_lc_" + ((JC.currentUser && JC.currentUser.uid) || "x"); }
+  function seedListCache() {
+    try {
+      var c = JSON.parse(localStorage.getItem(lcKey()) || "null");
+      if (!c) return;
+      Object.keys(c.p || {}).forEach(function (u) { if (!otherProfiles[u]) otherProfiles[u] = c.p[u]; });
+      Object.keys(c.v || {}).forEach(function (k) { if (!previewCache[k]) previewCache[k] = c.v[k]; });
+    } catch (e) {}
+  }
+  function saveListCacheSoon() {
+    if (lcTimer) return;
+    lcTimer = setTimeout(function () {
+      lcTimer = null;
+      try {
+        var p = {};
+        Object.keys(otherProfiles).forEach(function (u) {
+          var o = otherProfiles[u] || {};
+          var ph = (typeof o.photoURL === "string" && o.photoURL.length < 30000) ? o.photoURL : "";
+          p[u] = { displayName: o.displayName || "", username: o.username || "", photoURL: ph };
+        });
+        localStorage.setItem(lcKey(), JSON.stringify({ p: p, v: previewCache }));
+      } catch (e) {}
+    }, 1500);
+  }
+  JC.saveListCacheSoon = saveListCacheSoon;
   function startChatListListener() {
     if (!JC.db || !JC.currentUser) return;
     if (listUnsub) listUnsub();
     clearProfileUnsubs();
+    seedListCache();
     listUnsub = JC.db.collection("userChats").doc(JC.currentUser.uid).collection("list")
       .orderBy("lastMessageAt", "desc")
       .onSnapshot(function (snap) {
@@ -519,6 +549,7 @@
             profileWatch[otherUid] = JC.db.collection("users").doc(otherUid).onSnapshot(function (pSnap) {
               var p = pSnap.exists ? pSnap.data() : { displayName: "Unknown", photoURL: "" };
               otherProfiles[otherUid] = p;
+              saveListCacheSoon();
               var rows = document.querySelectorAll('#chatList .chat-row');
               Array.prototype.forEach.call(rows, function (r) { if (r.dataset.otherUid === otherUid) paintProfile(p, r); });
             });
@@ -545,13 +576,14 @@
             if (entry.unreadCount > 0) prev.classList.add("unread");
             row.querySelector(".time").textContent = fmtListTime(c.lastMessageAt || entry.lastMessageAt);
             previewCache[entry.chatId] = { at: atKey, html: prev.innerHTML, time: row.querySelector(".time").textContent };
+            saveListCacheSoon();
             if (!c.lastMessage) return;
             // One small read for ticks / voice length / deleted state.
             chatRef.collection("messages").orderBy("createdAt", "desc").limit(1).get().then(function (mSnap) {
               var last = null;
               mSnap.forEach(function (d) { last = d.data(); });
               if (last) prev.innerHTML = chatPreviewHtml(c, last, me);
-              if (previewCache[entry.chatId]) previewCache[entry.chatId].html = prev.innerHTML;
+              if (previewCache[entry.chatId]) { previewCache[entry.chatId].html = prev.innerHTML; saveListCacheSoon(); }
             }).catch(function () {});
           });
           // Mark this chat's incoming "sent" messages as delivered:

@@ -1,0 +1,28 @@
+/* Jilan Chat v4.25 — Schedule message sheet + scheduled bubbles */
+.sched-sheet { position: fixed; inset: 0; z-index: 9000; background: rgba(0,0,0,.42); display: flex; align-items: flex-end; justify-content: center; }
+.sched-sheet.hidden { display: none; }
+.sp-card { width: 100%; max-width: 520px; box-sizing: border-box; background: var(--s-raised, #fff); color: var(--t-1, #111b21);
+  border-radius: 22px 22px 0 0; padding: 6px 16px calc(16px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -6px 24px rgba(0,0,0,.18);
+  animation: jc-sp-up 200ms ease-out; }
+@keyframes jc-sp-up { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
+.sp-grab { width: 36px; height: 4px; border-radius: 2px; background: var(--line-strong, #d4dbe0); margin: 6px auto 10px; }
+.sp-title { font-size: 18px; font-weight: 700; padding: 2px 4px 10px; }
+.sp-wheels { position: relative; display: flex; gap: 4px; height: 200px; margin: 0 0 16px; }
+.sp-band { position: absolute; left: 0; right: 0; top: 80px; height: 40px; border-radius: 12px; background: var(--s-soft, #f1f4f7); pointer-events: none; }
+.sp-col { position: relative; flex: 1 1 0; min-width: 0; height: 200px; overflow-y: auto; scroll-snap-type: y mandatory; -webkit-overflow-scrolling: touch;
+  scrollbar-width: none; -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 30%, #000 70%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 30%, #000 70%, transparent 100%); }
+.sp-col::-webkit-scrollbar { display: none; }
+.sp-col[data-col="day"] { flex: 2.1 1 0; }
+.sp-pad { height: 80px; }
+.sp-item { height: 40px; line-height: 40px; text-align: center; scroll-snap-align: center; font-size: 17px; color: var(--t-3, #667781);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; user-select: none; }
+.sp-item.sel { color: var(--t-1, #111b21); font-weight: 700; font-size: 18px; }
+.sp-send { display: block; width: 100%; min-height: 50px; border: 0; border-radius: 26px; background: var(--acc, #1f7ae0); color: var(--acc-on, #fff);
+  font-size: 16.5px; font-weight: 700; padding: 0 16px; cursor: pointer; }
+.sp-send.off, .sp-send:disabled { background: var(--s-soft, #e9edef); color: var(--t-4, #8696a0); cursor: default; }
+/* scheduled bubbles (sender only) */
+#schedBox { display: flex; flex-direction: column; }
+.msg.sched-msg { opacity: .82; border: 1.5px dashed var(--acc, #1f7ae0); cursor: pointer; }
+.msg.sched-msg .bubble-text { white-space: pre-wrap; word-break: break-word; }
+.msg.sched-msg .sched-meta { display: flex; align-items: center; gap: 4px; justify-content: flex-end; color: var(--acc-text, #1565c0); font-size: 12px; font-weight: 600; }

@@ -268,7 +268,7 @@ try{var jcT=JSON.parse(localStorage.getItem("jc_colorTheme")||"null");if(["a","b
     <div class="ab-top">
       <img src="icon-192.png" alt="" class="ab-logo">
       <h2 class="ab-name">Jilan Chat</h2>
-      <div class="ab-ver" id="aboutVersion">Version 4.24</div>
+      <div class="ab-ver" id="aboutVersion">Version 4.25</div>
       <p class="ab-tag">Private chats with friends and family. No ads, no tracking, no price.</p>
     </div>
     <h3 class="ab-h">What you can do</h3>
@@ -684,6 +684,8 @@ try{var jcT=JSON.parse(localStorage.getItem("jc_colorTheme")||"null");if(["a","b
   <p class="lock-help">Forgot PIN? Use fingerprint, or clear Jilan Chat's app data in phone Settings and sign in again.</p>
 </div>
 
+<script>/* v4.25 FAST OPEN: show the last chat list at once while Firebase connects (not when App lock is on) */
+(function(){try{var u=localStorage.getItem("jc_lastUid");if(!u||localStorage.getItem("jc_applock"))return;var c=JSON.parse(localStorage.getItem("jc_listCache_"+u)||"null");if(!c||!c.html)return;var l=document.getElementById("chatList"),s=document.getElementById("screen-list"),g=document.getElementById("screen-login");if(!l||!s||!g)return;l.innerHTML=c.html;l.setAttribute("data-boot","1");g.classList.remove("active");s.classList.add("active");window.JC_BOOT_LIST=u;l.addEventListener("click",function(e){if(l.getAttribute("data-boot")!=="1")return;var r=e.target.closest&&e.target.closest(".chat-row");if(r)window.JC_BOOT_TAP=r.getAttribute("data-chat-id");},true);}catch(e){}})();</script>
 <script src="popguard.js"></script>
 <script src="firebase-app-compat.js"></script>
 <script src="firebase-auth-compat.js"></script>
@@ -719,10 +721,12 @@ try{var jcT=JSON.parse(localStorage.getItem("jc_colorTheme")||"null");if(["a","b
 <script src="v419.js"></script>
 <script src="v420.js"></script>
 <script src="v421.js"></script>
+<script src="v425.js"></script>
 <!-- v4.19: colour themes + WhatsApp-style call screen. Loaded last so they win over JS-injected styles. -->
 <link rel="stylesheet" href="themes.css">
 <link rel="stylesheet" href="call-theme.css">
 <link rel="stylesheet" href="v420.css">
+<link rel="stylesheet" href="v425.css">
 <!-- Long-press action sheet (messages + chat rows) -->
 </body>
 </html>
