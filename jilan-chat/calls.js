@@ -35,6 +35,24 @@
   var JC = window.JC = window.JC || {};
 
   var STUN_URL = "stun:stun.l.google.com:19302";
+  // v4.22: several free STUN servers (one blocked network should not stop discovery).
+  var ICE_SERVERS = [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302", "stun:stun2.l.google.com:19302"] }, { urls: "stun:stun.cloudflare.com:3478" }];
+  JC.ICE_EXTRA = JC.ICE_EXTRA || []; // TURN servers can be added here later
+  // v4.22: ICE candidates that arrive before the remote description is set
+  // were silently dropped (addIceCandidate fails) — the main reason a call
+  // could stay "Connecting…" on one side. Buffer them and apply later.
+  var candBuf = [];
+  function addCand(data) {
+    if (!pc) return;
+    if (!pc.remoteDescription || !pc.remoteDescription.type) { candBuf.push(data); return; }
+    pc.addIceCandidate(new RTCIceCandidate(data)).catch(function () {});
+  }
+  function flushCands() {
+    if (!pc || !pc.remoteDescription) return;
+    var b = candBuf; candBuf = [];
+    b.forEach(function (d) { pc.addIceCandidate(new RTCIceCandidate(d)).catch(function () {}); });
+  }
+  var answerPoll = null, applyingAnswer = false, seenCand = {};
   var pc = null;               // RTCPeerConnection for the live call
   var localStream = null;
   var callDocRef = null;
@@ -304,8 +322,10 @@
           return;
         }
         if (d.ringAck && callState === "ringing" && !d.answer) setCallState("Ringing…");
-        if (d.answer && pc && !pc.currentRemoteDescription) {
+        if (d.answer && pc && !pc.currentRemoteDescription && !applyingAnswer) {
+          applyingAnswer = true;
           pc.setRemoteDescription(new RTCSessionDescription(d.answer)).then(function () {
+            applyingAnswer = false; flushCands();
             onConnected();
           }).catch(function (e) { endCall("Connection failed: " + e.message); });
         }
@@ -315,16 +335,31 @@
       // Watch for the callee's ICE candidates.
       candUnsub = callDocRef.collection("calleeCandidates").onSnapshot(function (snap) {
         snap.docChanges().forEach(function (ch) {
-          if (ch.type === "added" && pc) pc.addIceCandidate(new RTCIceCandidate(ch.doc.data())).catch(function () {});
+          if (ch.type === "added" && !seenCand[ch.doc.id]) { seenCand[ch.doc.id] = 1; addCand(ch.doc.data()); }
         });
       });
-      // If nobody answers in 45 seconds, mark it missed and hang up.
+      // v4.22: fallback read every 4 s in case the live listener is slow.
+      if (answerPoll) clearInterval(answerPoll);
+      var pollRef = callDocRef;
+      answerPoll = setInterval(function () {
+        if (!pc || callDocRef !== pollRef || pc.currentRemoteDescription) { clearInterval(answerPoll); answerPoll = null; return; }
+        pollRef.get({ source: "server" }).then(function (s2) {
+          var d2 = s2.data(); if (!d2 || !pc || callDocRef !== pollRef) return;
+          if (d2.answer && !pc.currentRemoteDescription && !applyingAnswer) {
+            applyingAnswer = true;
+            pc.setRemoteDescription(new RTCSessionDescription(d2.answer)).then(function () { applyingAnswer = false; flushCands(); onConnected(); }).catch(function () { applyingAnswer = false; });
+          }
+          if (d2.ringAck && callState === "ringing" && !d2.answer) setCallState("Ringing…");
+        }).catch(function () {});
+        pollRef.collection("calleeCandidates").get({ source: "server" }).then(function (cs) { cs.forEach(function (c) { var k = c.id; if (!seenCand[k]) { seenCand[k] = 1; addCand(c.data()); } }); }).catch(function () {});
+      }, 4000);
+      // If nobody answers in 60 seconds (was 45), mark it missed and hang up.
       callTimer = setTimeout(function () {
         if (callState === "ringing") {
           finalStatus = "missed";
           endCall("No answer");
         }
-      }, 45000);
+      }, 60000);
     }).catch(function (e) {
       // Neutral on purpose: a blocked caller must not learn they are blocked.
       endCall("Call failed.");
@@ -349,6 +384,7 @@
       localStream.getTracks().forEach(function (t) { pc.addTrack(t, localStream); });
       return pc.setRemoteDescription(new RTCSessionDescription(data.offer));
     }).then(function () {
+      flushCands();
       return pc.createAnswer();
     }).then(function (answer) {
       return pc.setLocalDescription(answer).then(function () {
@@ -361,7 +397,7 @@
       // Watch for the caller's ICE candidates.
       candUnsub = callDocRef.collection("callerCandidates").onSnapshot(function (snap) {
         snap.docChanges().forEach(function (ch) {
-          if (ch.type === "added" && pc) pc.addIceCandidate(new RTCIceCandidate(ch.doc.data())).catch(function () {});
+          if (ch.type === "added") addCand(ch.doc.data());
         });
       });
       // Watch for the caller hanging up.
@@ -392,6 +428,8 @@
       callDocRef.update({ status: finalStatus || "ended", endedAt: firebase.firestore.FieldValue.serverTimestamp() }).catch(function () {});
     }
     if (callTimer) { clearTimeout(callTimer); callTimer = null; }
+    if (answerPoll) { clearInterval(answerPoll); answerPoll = null; }
+    candBuf = []; seenCand = {}; applyingAnswer = false;
     if (mediaWatchdog) { clearTimeout(mediaWatchdog); mediaWatchdog = null; }
     if (mediaWatchdog2) { clearTimeout(mediaWatchdog2); mediaWatchdog2 = null; }
     if (iceDisconnectTimer) { clearTimeout(iceDisconnectTimer); iceDisconnectTimer = null; }
@@ -432,7 +470,7 @@
 
   // ---------- peer connection ----------
   function makePeerConnection() {
-    var conn = new RTCPeerConnection({ iceServers: [{ urls: STUN_URL }] });
+    var conn = new RTCPeerConnection({ iceServers: ICE_SERVERS.concat(JC.ICE_EXTRA || []), iceCandidatePoolSize: 4 });
     // v4.8 screen share: one pre-negotiated data channel (id 7) on BOTH
     // sides, created before the offer/answer. Audio/video tracks are not
     // touched; frames go phone-to-phone (no Firebase writes).
@@ -479,7 +517,7 @@
             if (pc && (pc.iceConnectionState === "disconnected" || pc.iceConnectionState === "failed")) {
               endCall("Call failed to connect — the network blocked the call. Try again on Wi-Fi.");
             }
-          }, 8000);
+          }, 15000);
         }
       } else if (s === "failed") {
         // STUN-only: the common mobile-NAT failure. Say so plainly.
@@ -526,7 +564,7 @@
           && pc.iceConnectionState !== "connected" && pc.iceConnectionState !== "completed") {
         endCall("Call couldn't connect. Your network blocked the media. Try again on Wi-Fi.");
       }
-    }, 30000);
+    }, 45000);
   }
 
   function onConnected() {

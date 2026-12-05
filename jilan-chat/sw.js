@@ -1,4 +1,4 @@
-// Jilan Chat app-shell service worker (v4.21).
+// Jilan Chat app-shell service worker (v4.22).
 // CACHE-FIRST for the app's own files, so a repeat open does not wait for
 // ~38 network checks (that made the app open slowly on mobile data).
 // Updates: the browser re-checks THIS file on every open. Every release
@@ -9,8 +9,8 @@
 // (never a half-old, half-new app).
 // Never touches Firestore/Firebase traffic (cross-origin), APK files,
 // version.json or this file.
-var VERSION = "jc-shell-v4.21";
-var WEB = "4.21";
+var VERSION = "jc-shell-v4.22";
+var WEB = "4.22";
 var SHELL = [
   "./", "index.html", "popguard.js", "style.css", "polish.css", "icon-192.png",
   "firebase-app-compat.js", "firebase-auth-compat.js", "firebase-firestore-compat.js",

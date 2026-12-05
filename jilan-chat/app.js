@@ -439,9 +439,11 @@
 
   // ---------- chat list ----------
   var profileUnsubs = []; // partner profile live listeners (name/photo updates)
+  var profileWatch = {};  // v4.22: uid -> unsubscribe (one per contact)
+  var previewCache = {};  // v4.22: chatId -> {at, html, time}
   function clearProfileUnsubs() {
     profileUnsubs.forEach(function (u) { try { u(); } catch (e) {} });
-    profileUnsubs = [];
+    profileUnsubs = []; profileWatch = {}; previewCache = {};
   }
   function startChatListListener() {
     if (!JC.db || !JC.currentUser) return;
@@ -452,6 +454,7 @@
       .onSnapshot(function (snap) {
         var list = $("chatList");
         var empty = $("listEmpty");
+        var liveUids = {};
         list.innerHTML = "";
         if (snap.empty) { empty.classList.remove("hidden"); return; }
         empty.classList.add("hidden");
@@ -496,20 +499,43 @@
           // Fill in the partner profile + last-message preview.
           // LIVE listener (v4.2): dusre bande ka naam/photo badle to chat
           // list me khud update ho jaye — app dobara kholne ki zaroorat nahi.
-          profileUnsubs.push(JC.db.collection("users").doc(otherUid).onSnapshot(function (pSnap) {
-            var p = pSnap.exists ? pSnap.data() : { displayName: "Unknown", photoURL: "" };
-            otherProfiles[otherUid] = p;
-            var av = row.querySelector(".avatar");
+          // v4.22: ONE live listener per contact for the whole session. The old
+          // code added a NEW listener on every chat-list change and never
+          // removed the old ones — after many messages hundreds of listeners
+          // piled up and slowed every incoming message and call.
+          var paintProfile = function (p, r) {
+            var av = r.querySelector(".avatar");
             if (av) av.innerHTML = avatarHtml(p);
-            var nm = row.querySelector(".name");
+            var nm = r.querySelector(".name");
             if (nm) nm.textContent = p.displayName || "Unknown";
             // @username hi asli pehchan hai — do "Asif" hon to bhi farq
             // nazar aaye. Gmail wale user ke paas username nahi hota.
-            var handle = row.querySelector(".handle");
+            var handle = r.querySelector(".handle");
             if (handle) handle.textContent = p.username ? "@" + p.username : "";
-          }));
+          };
+          liveUids[otherUid] = 1;
+          if (otherProfiles[otherUid]) paintProfile(otherProfiles[otherUid], row);
+          if (!profileWatch[otherUid]) {
+            profileWatch[otherUid] = JC.db.collection("users").doc(otherUid).onSnapshot(function (pSnap) {
+              var p = pSnap.exists ? pSnap.data() : { displayName: "Unknown", photoURL: "" };
+              otherProfiles[otherUid] = p;
+              var rows = document.querySelectorAll('#chatList .chat-row');
+              Array.prototype.forEach.call(rows, function (r) { if (r.dataset.otherUid === otherUid) paintProfile(p, r); });
+            });
+            profileUnsubs.push(profileWatch[otherUid]);
+          }
           if (entry.unreadCount > 0) row.classList.add("unread");
           var chatRef = JC.db.collection("chats").doc(entry.chatId);
+          // v4.22: re-read the preview only when this chat really changed.
+          var atKey = (entry.lastMessageAt && entry.lastMessageAt.toMillis) ? entry.lastMessageAt.toMillis() : String(entry.lastMessageAt || "");
+          var pc0 = previewCache[entry.chatId];
+          if (pc0 && pc0.at === atKey) {
+            var prv = row.querySelector(".preview"); prv.innerHTML = pc0.html;
+            if (entry.unreadCount > 0) prv.classList.add("unread");
+            row.querySelector(".time").textContent = pc0.time;
+            if (entry.unreadCount > 0) markDelivered(entry.chatId);
+            return;
+          }
           chatRef.get().then(function (cSnap) {
             if (!cSnap.exists) return;
             var c = cSnap.data();
@@ -518,18 +544,22 @@
             prev.innerHTML = chatPreviewHtml(c, null, me);
             if (entry.unreadCount > 0) prev.classList.add("unread");
             row.querySelector(".time").textContent = fmtListTime(c.lastMessageAt || entry.lastMessageAt);
+            previewCache[entry.chatId] = { at: atKey, html: prev.innerHTML, time: row.querySelector(".time").textContent };
             if (!c.lastMessage) return;
             // One small read for ticks / voice length / deleted state.
             chatRef.collection("messages").orderBy("createdAt", "desc").limit(1).get().then(function (mSnap) {
               var last = null;
               mSnap.forEach(function (d) { last = d.data(); });
               if (last) prev.innerHTML = chatPreviewHtml(c, last, me);
+              if (previewCache[entry.chatId]) previewCache[entry.chatId].html = prev.innerHTML;
             }).catch(function () {});
           });
           // Mark this chat's incoming "sent" messages as delivered:
           // the app has now received them, even if the chat is not open.
           markDelivered(entry.chatId);
         });
+        // v4.22: drop listeners of contacts no longer in the list.
+        Object.keys(profileWatch).forEach(function (u) { if (!liveUids[u]) { try { profileWatch[u](); } catch (e) {} delete profileWatch[u]; } });
         // If every chat was filtered out (all blocked), show the empty state.
         if (!list.children.length) empty.classList.remove("hidden");
         // v4.5: pin order, mute icons, in-app message tone (extras.js).
