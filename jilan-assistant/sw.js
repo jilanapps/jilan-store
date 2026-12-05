@@ -1,6 +1,6 @@
 /* Jilan Assistant v2.0.1 — service worker
    Network-first for the app shell (so updates arrive immediately), cache fallback when offline. */
-const CACHE = "ja-v22";
+const CACHE = "ja-v23";
 const ASSETS = ["./", "index.html", "ja-core.js", "ja-app.js", "ja-i18n.js", "ja-v201.js", "NotoNaskhArabic-Regular.ttf", "manifest.json", "icon-192.png", "icon-512.png", "privacy-policy.html", "ja-v21.js", "ja-ui21.js", "ja-v214.js", "ja-v215.js", "ja-v216.js", "ja-v217.js", "ja-v218.js", "ja-v219.js", "ja-v220.js", "ja-v221.js", "ja-v221.css", "jsqr.js", "app-icon-96.png"];
 
 self.addEventListener("install", (e) => {
