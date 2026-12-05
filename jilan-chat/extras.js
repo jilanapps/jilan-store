@@ -376,7 +376,7 @@
         return JC.db.collection("userChats").doc(entry.otherUid).collection("list").doc(id)
           .set({ chatId: id, otherUid: uid(), unreadCount: fv().increment(1), lastMessageAt: now }, { merge: true });
       });
-    }).then(function () { JC.toast("Forwarded"); })
+    }).then(function () { if (JC.notifyAfterSend) JC.notifyAfterSend(isGroup, id, entry.otherUid, msg); JC.toast("Forwarded"); })
       .catch(function () { JC.toast("Couldn't forward."); });
   };
 

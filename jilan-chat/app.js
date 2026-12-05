@@ -277,14 +277,16 @@
     var icon = "", label = "";
     if (deleted) { icon = SVG_BAN; label = mine ? "You deleted this message" : "This message was deleted"; }
     else if (type === "image" || (!type && text === "Photo")) { icon = SVG_PHOTO; label = "Photo"; }
+    else if (type === "voice" && last && last.walkie) { icon = SVG_MIC; label = "Walkie-Talkie" + (last.durationSec ? " " + fmtDur(last.durationSec) : ""); }
     else if (type === "voice" || (!type && text === "Voice message")) {
       icon = SVG_MIC; label = "Voice message" + (last && last.durationSec ? " " + fmtDur(last.durationSec) : "");
     }
     else if (type === "file" || (!type && text.indexOf("File: ") === 0)) { icon = SVG_FILE; label = text || "File"; }
     else if (type === "video" || (!type && text === "Video")) { icon = SVG_VIDEO; label = "Video" + (last && last.durationSec ? " " + fmtDur(last.durationSec) : ""); }
+    else if (type === "call" && JC.callLogInfo) { var ci = JC.callLogInfo(last, me); label = ci.preview; } // v4.26
     else label = text || (last && last.text) || "";
     var tick = "";
-    if (mine && !deleted) {
+    if (mine && !deleted && type !== "call") {
       var st = last && last.status;
       if (st === "read" && JC.hideReadReceiptsOn && JC.hideReadReceiptsOn()) st = "delivered";
       if (st === "read") tick = '<span class="lp-ticks read">' + SVG_TICK2 + '</span>';
@@ -815,8 +817,10 @@
         if (JC.queuePushEvent) JC.queuePushEvent({
           type: "message", toUid: otherUid, chatId: chatId,
           title: (JC.userProfile && JC.userProfile.displayName) || "",
-          body: preview
+          body: JC.pushBodyFor ? (JC.pushBodyFor(msg) || preview) : preview
         });
+        // v4.26: my own list entry moves to the top too.
+        if (JC.bumpMyChat) JC.bumpMyChat(chatId);
       });
     });
   };

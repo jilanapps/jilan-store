@@ -165,6 +165,7 @@
         }, { merge: true });
       }).then(function () {
         if (JC.queuePushEvent) JC.queuePushEvent({ type: "message", toUid: other, chatId: chatId, title: myName, body: preview });
+        if (JC.bumpMyChat) JC.bumpMyChat(chatId); // v4.26
       });
     }
     var gid = d.chatId, gref = JC.db.collection("groups").doc(gid);
@@ -180,6 +181,7 @@
           }, { merge: true });
         }));
       }).then(function () {
+        if (JC.bumpMyChat) JC.bumpMyChat(gid); // v4.26
         if (!JC.queuePushEvent) return;
         var gName = g.name || d.groupName || "Group";
         members.filter(function (u) { return u !== uid; }).forEach(function (u) {

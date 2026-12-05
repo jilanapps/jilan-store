@@ -198,10 +198,11 @@
             JC.queuePushEvent({
               type: "message", toUid: uid, chatId: groupId,
               groupId: groupId, groupName: gName,
-              title: gName, body: me ? (me + ": " + preview) : preview
+              title: gName, body: (function (b) { return me ? (me + ": " + b) : b; })(JC.pushBodyFor ? (JC.pushBodyFor(msg) || preview) : preview)
             });
           });
       }
+      if (JC.bumpMyChat) JC.bumpMyChat(groupId); // v4.26
     });
   };
 

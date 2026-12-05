@@ -519,6 +519,7 @@
     setSecure(false);
     try { setProximity(false); } catch (e) {}
     try { if (JC.onCallEnded) JC.onCallEnded(); } catch (e) {}
+    try { if (JC.callKeepAlive) JC.callKeepAlive(false); } catch (e) {} // v4.26
     if (callDocRef && callState !== "idle") {
       callDocRef.update({ status: finalStatus || "ended", endedAt: firebase.firestore.FieldValue.serverTimestamp() }).catch(function () {});
     }
@@ -619,7 +620,7 @@
             if (pc && (pc.iceConnectionState === "disconnected" || pc.iceConnectionState === "failed")) {
               endCall("Call failed to connect — the network blocked the call. Try again on Wi-Fi.");
             }
-          }, 15000);
+          }, 25000);
         }
       } else if (s === "failed") {
         // STUN-only: the common mobile-NAT failure. Say so plainly.
@@ -686,6 +687,7 @@
     }
     if (callTimer) { clearTimeout(callTimer); callTimer = null; }
     callState = "active";
+    try { if (JC.callKeepAlive) JC.callKeepAlive(true, callKind); } catch (e) {} // v4.26 vc17 keeps the call alive when minimised
     stopRinging();
     if (iceConnected) startCallTimer();
     else setCallState("Connecting…");

@@ -293,6 +293,7 @@
             var msg = { senderId: me(), type: "video", text: m.text || "", createdAt: now, status: "sent", forwarded: true, video: video };
             if (m.durationSec) msg.durationSec = Math.min(70, Math.max(1, Math.round(m.durationSec)));
             return col.doc(newId).set(msg).then(function () {
+              if (JC.notifyAfterSend) JC.notifyAfterSend(isGroup, id, entry.otherUid, msg); // v4.26
               if (isGroup) return root.update({ lastMessage: "Video", lastMessageAt: now });
               return root.update({ lastMessage: "Video", lastMessageAt: now, lastSenderId: me() }).then(function () {
                 return JC.db.collection("userChats").doc(entry.otherUid).collection("list").doc(id)
