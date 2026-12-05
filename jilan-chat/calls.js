@@ -5,7 +5,7 @@
 //                   status (ringing | accepted | declined | ended | missed),
 //                   offer, answer, createdAt, endedAt
 //   calls/{callId}/callerCandidates + calleeCandidates: ICE candidates.
-// Free STUN only: stun:stun.l.google.com:19302. No TURN server yet.
+// v4.23: free STUN + Metered TURN relay (fallback only when direct fails).
 //
 // HONEST LIMITS (do not remove this comment):
 // 1. STUN-only calls fail on symmetric / carrier-grade NAT, which is common
@@ -38,6 +38,80 @@
   // v4.22: several free STUN servers (one blocked network should not stop discovery).
   var ICE_SERVERS = [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302", "stun:stun2.l.google.com:19302"] }, { urls: "stun:stun.cloudflare.com:3478" }];
   JC.ICE_EXTRA = JC.ICE_EXTRA || []; // TURN servers can be added here later
+  // v4.23: TURN relay (free Metered plan). Used ONLY when a direct path
+  // fails (iceTransportPolicy "all"). Fetched at call start, 3 s timeout,
+  // cached 12 h; if the fetch fails the call still runs on STUN only.
+  var TURN_URL = "https://jilanchat.metered.live/api/v1/turn/credentials?apiKey=f66e195d84afb58794703a1ecb4b2c207d68";
+  var TURN_KEY = "jc_turn_v1";
+  var turnLoading = null;
+  JC.turnInfo = { loaded: false, relay: false };
+  function turnFromCache() {
+    try {
+      var c = JSON.parse(localStorage.getItem(TURN_KEY) || "null");
+      if (c && c.at && (Date.now() - c.at) < 12 * 3600 * 1000 && c.list && c.list.length) return c.list;
+    } catch (e) {}
+    return null;
+  }
+  function useTurn(list) {
+    JC.ICE_EXTRA = (list || []).filter(function (x) { return x && x.urls; });
+    JC.turnInfo.loaded = JC.ICE_EXTRA.length > 0;
+  }
+  function loadTurn() {
+    var cached = turnFromCache();
+    if (cached) { useTurn(cached); return Promise.resolve(); }
+    if (turnLoading) return turnLoading;
+    var p = new Promise(function (resolve) {
+      var done = false;
+      var t = setTimeout(function () { if (!done) { done = true; resolve(); } }, 3000);
+      try {
+        fetch(TURN_URL, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (list) {
+          if (Array.isArray(list) && list.length) {
+            useTurn(list);
+            try { localStorage.setItem(TURN_KEY, JSON.stringify({ at: Date.now(), list: list })); } catch (e) {}
+          }
+        }).catch(function () {}).then(function () { if (!done) { done = true; clearTimeout(t); resolve(); } });
+      } catch (e) { done = true; clearTimeout(t); resolve(); }
+    });
+    turnLoading = p.then(function () { turnLoading = null; });
+    return turnLoading;
+  }
+  JC.loadTurn = loadTurn;
+  try { var c0 = turnFromCache(); if (c0) useTurn(c0); } catch (e) {}
+  // Media + TURN in parallel; never lets a TURN problem block the call.
+  function mediaAndTurn(kind) {
+    return Promise.all([getLocalMedia(kind), loadTurn().catch(function () {})]).then(function (r) { return r[0]; });
+  }
+  // When the call runs through the relay, keep video small (free plan is
+  // only 500 MB a month). Voice is left as it is (~30-40 kbps).
+  function checkRelay(conn) {
+    if (!conn || !conn.getStats) return;
+    conn.getStats().then(function (stats) {
+      var pairId = null, pairs = {}, cands = {};
+      stats.forEach(function (r) {
+        if (r.type === "transport" && r.selectedCandidatePairId) pairId = r.selectedCandidatePairId;
+        if (r.type === "candidate-pair") pairs[r.id] = r;
+        if (r.type === "local-candidate" || r.type === "remote-candidate") cands[r.id] = r;
+      });
+      var pair = pairId ? pairs[pairId] : null;
+      if (!pair) { for (var k in pairs) { if (pairs[k].selected || (pairs[k].nominated && pairs[k].state === "succeeded")) { pair = pairs[k]; break; } } }
+      if (!pair) return;
+      var lc = cands[pair.localCandidateId] || {}, rc = cands[pair.remoteCandidateId] || {};
+      var relay = lc.candidateType === "relay" || rc.candidateType === "relay";
+      JC.turnInfo.relay = relay;
+      try { var st = $("callRelayTag"); if (st) st.classList.toggle("hidden", !relay); } catch (e) {}
+      if (!relay || callKind !== "video") return;
+      conn.getSenders().forEach(function (snd) {
+        if (!snd.track || snd.track.kind !== "video" || !snd.getParameters) return;
+        try {
+          var prm = snd.getParameters();
+          if (!prm.encodings || !prm.encodings.length) prm.encodings = [{}];
+          prm.encodings[0].maxBitrate = 300000;
+          prm.encodings[0].scaleResolutionDownBy = 2;
+          snd.setParameters(prm).catch(function () {});
+        } catch (e) {}
+      });
+    }).catch(function () {});
+  }
   // v4.22: ICE candidates that arrive before the remote description is set
   // were silently dropped (addIceCandidate fails) — the main reason a call
   // could stay "Connecting…" on one side. Buffer them and apply later.
@@ -281,7 +355,7 @@
     setCallState("Starting camera and microphone…");
     startRinging(true); // caller hears ringback only — caller phone never vibrates
 
-    getLocalMedia(kind).then(function (stream) {
+    mediaAndTurn(kind).then(function (stream) {
       localStream = stream;
       localVideo().srcObject = kind === "video" ? stream : null; applyMirror();
       // Create the call document first, then the offer inside it.
@@ -373,7 +447,7 @@
     stopRinging();
     $("callButtonsIncoming").classList.add("hidden");
     $("callButtonsActive").classList.remove("hidden");
-    getLocalMedia(callKind).then(function (stream) {
+    mediaAndTurn(callKind).then(function (stream) {
       localStream = stream;
       localVideo().srcObject = callKind === "video" ? stream : null; applyMirror();
       return callDocRef.get();
@@ -421,6 +495,7 @@
   JC.endCall = function () { endCall("Call ended"); };
 
   function endCall(reason) {
+    try { var rt = $("callRelayTag"); if (rt) rt.classList.add("hidden"); JC.turnInfo.relay = false; } catch (e) {}
     setSecure(false);
     try { setProximity(false); } catch (e) {}
     try { if (JC.onCallEnded) JC.onCallEnded(); } catch (e) {}
@@ -470,7 +545,7 @@
 
   // ---------- peer connection ----------
   function makePeerConnection() {
-    var conn = new RTCPeerConnection({ iceServers: ICE_SERVERS.concat(JC.ICE_EXTRA || []), iceCandidatePoolSize: 4 });
+    var conn = new RTCPeerConnection({ iceServers: ICE_SERVERS.concat(JC.ICE_EXTRA || []), iceCandidatePoolSize: 4, iceTransportPolicy: "all" });
     // v4.8 screen share: one pre-negotiated data channel (id 7) on BOTH
     // sides, created before the offer/answer. Audio/video tracks are not
     // touched; frames go phone-to-phone (no Firebase writes).
@@ -506,6 +581,8 @@
         iceConnected = true;
         if (iceDisconnectTimer) { clearTimeout(iceDisconnectTimer); iceDisconnectTimer = null; }
         onConnected();
+        setTimeout(function () { checkRelay(conn); }, 1500);
+        setTimeout(function () { checkRelay(conn); }, 8000);
       } else if (s === "disconnected") {
         // Transient on mobile data — give it a few seconds to recover
         // instead of killing the call at once (old code ended instantly).
