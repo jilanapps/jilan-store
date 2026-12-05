@@ -1,6 +1,6 @@
 /* ===== Jilan Assistant v2.0.1 — app logic (UI + native bridge). Pure parsing/astronomy lives in ja-core.js ===== */
 "use strict";
-const APPV = "2.2.1", APPVC = 15;
+const APPV = "2.2.2", APPVC = 15;
 const GEMINI_MODEL = "gemini-3.8-flash"; // if Google retires this model, change only this line
 const APK_URL = "https://jilanapps.github.io/jilan-store/jilan-assistant/jilan-assistant.apk";
 const $ = id => document.getElementById(id);

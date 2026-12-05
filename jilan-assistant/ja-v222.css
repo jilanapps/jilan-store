@@ -1,0 +1,38 @@
+/* ja-v222.css — ChatGPT-style chat list (2026-12-05) */
+#s-ai .card.aiCard>h3.jaChHead{display:flex;align-items:center;gap:8px}
+#s-ai .card.aiCard>h3.jaChHead .rt{margin-left:auto}
+html[dir=rtl] #s-ai .card.aiCard>h3.jaChHead .rt{margin-left:0;margin-right:auto}
+.jaChIcon{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--txt);padding:0;cursor:pointer;flex:0 0 auto}
+.jaChIcon svg{width:20px;height:20px}
+.jaChNewBtn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--mintLine);background:var(--mintSoft);color:var(--acc);font-size:13px;font-weight:650;cursor:pointer;flex:0 0 auto;font-family:inherit}
+html[data-theme=dark] .jaChNewBtn{color:var(--mint)}
+.jaChNewBtn svg{width:16px;height:16px}
+#s-ai .card.aiCard>h3.jaChHead .rt:empty+.jaChNewBtn,#s-ai .card.aiCard>h3.jaChHead .rt:empty~.jaChNewBtn{margin-left:auto}
+html[dir=rtl] #s-ai .card.aiCard>h3.jaChHead .rt:empty~.jaChNewBtn{margin-left:0;margin-right:auto}
+.jaChDrawer{position:fixed;inset:0;z-index:9000;pointer-events:none}
+.jaChShade{position:absolute;inset:0;background:rgba(5,20,18,.38);opacity:0;transition:opacity .22s}
+.jaChPanel{position:absolute;top:0;bottom:0;left:0;width:84%;max-width:340px;background:var(--bg);color:var(--txt);box-shadow:0 0 40px rgba(0,0,0,.18);transform:translateX(-102%);transition:transform .25s ease;display:flex;flex-direction:column;padding:14px 12px calc(14px + env(safe-area-inset-bottom));box-sizing:border-box;border-right:1px solid var(--line)}
+html[dir=rtl] .jaChPanel{left:auto;right:0;transform:translateX(102%);border-right:0;border-left:1px solid var(--line)}
+.jaChDrawer.open{pointer-events:auto}
+.jaChDrawer.open .jaChShade{opacity:1}
+.jaChDrawer.open .jaChPanel{transform:none}
+.jaChTop{display:flex;align-items:center;justify-content:space-between;padding:2px 2px 10px}
+.jaChTop b{font-size:18px;font-weight:700}
+.jaChNewBig{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;padding:11px 14px;border-radius:14px;border:1px solid var(--mintLine);background:var(--mintSoft);color:var(--acc);font-weight:650;font-size:14.5px;cursor:pointer;font-family:inherit}
+html[data-theme=dark] .jaChNewBig{color:var(--mint)}
+.jaChNewBig svg{width:18px;height:18px}
+#jaChSearch{flex:0 0 auto!important;height:42px!important;min-height:0!important;max-height:42px;margin:10px 0 6px;width:100%;box-sizing:border-box;border-radius:12px;padding:10px 12px;border:1px solid var(--line);background:var(--card);color:var(--txt);font-size:14px}
+.jaChList{flex:1;overflow-y:auto;margin:0 -4px;padding:0 4px}
+.jaChGroup{font-size:12px;font-weight:650;color:var(--dim);padding:14px 8px 6px;text-transform:none}
+.jaChItem{display:flex;align-items:center;gap:6px;padding:4px 4px 4px 12px;border-radius:12px;cursor:pointer;min-height:44px;-webkit-user-select:none;user-select:none}
+.jaChItem:active,.jaChItem:hover{background:var(--card2)}
+.jaChItem.on{background:var(--mintSoft)}
+html[data-theme=dark] .jaChItem.on{background:var(--mintSoft)}
+.jaChTitle{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14.5px}
+.jaChMore{width:34px;height:34px;border:0;background:transparent;color:var(--dim);border-radius:10px;display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;flex:0 0 auto}
+.jaChMore svg{width:18px;height:18px}
+.jaChEmpty{color:var(--dim);font-size:13.5px;text-align:center;padding:28px 12px;line-height:1.6}
+.jaChClearAll{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px;padding:11px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:#C0392B;font-weight:600;font-size:14px;cursor:pointer;font-family:inherit}
+html[data-theme=dark] .jaChClearAll{color:#FF8A80}
+.jaChClearAll svg{width:17px;height:17px}
+#dlg.overlay{z-index:9500!important}

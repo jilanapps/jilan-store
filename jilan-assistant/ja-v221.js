@@ -89,7 +89,7 @@
   /* ---------- version label ---------- */
   function ver() {
     var vl = $("verLine"); if (!vl) return;
-    var t = vl.textContent, n = t.replace(/web [0-9]+\.[0-9]+(\.[0-9]+)?/, "web 2.2.1");
+    var t = vl.textContent, n = t.replace(/web [0-9]+\.[0-9]+(\.[0-9]+)?/, "web 2.2.2");
     if (n !== t) vl.textContent = n;
   }
 

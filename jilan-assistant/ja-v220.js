@@ -30,7 +30,7 @@
     // v2.1.6: hide the web card only on REAL 2.1.3 (its native updater shows its own banner); 2.1.5 phones must see the 2.1.6 update card
     if (card && n.vc <= 12 && rv.vc === 12) { card.classList.add("hidden"); if (card.innerHTML) card.innerHTML = ""; }
     var vl = document.getElementById("verLine");
-    if (vl && /app 2\.1\.3/.test(vl.textContent)) vl.textContent = vl.textContent.replace(/web [0-9.]+/, "web 2.2.1").replace("app 2.1.3", "app " + rv.vn);
+    if (vl && /app 2\.1\.3/.test(vl.textContent)) vl.textContent = vl.textContent.replace(/web [0-9.]+/, "web 2.2.2").replace("app 2.1.3", "app " + rv.vn);
   }
   // run after the old update check and the native updater's fetch have had time
   [1500, 5000, 9000].forEach(function (t) { setTimeout(fix, t); });
