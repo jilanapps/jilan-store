@@ -127,6 +127,9 @@
     b.forEach(function (d) { pc.addIceCandidate(new RTCIceCandidate(d)).catch(function () {}); });
   }
   var answerPoll = null, applyingAnswer = false, seenCand = {};
+  var startSeq = 0, startStage = 0, startGuard = null;
+  // v4.24 mid-call video (voice -> video, WhatsApp-style).
+  var renegUnsub = null, renegBusy = false, renegAgain = false, renegN = 0, lastRemoteN = 0, renegTimer = null;
   var pc = null;               // RTCPeerConnection for the live call
   var localStream = null;
   var callDocRef = null;
@@ -355,9 +358,20 @@
     setCallState("Starting camera and microphone…");
     startRinging(true); // caller hears ringback only — caller phone never vibrates
 
+    var attempt = ++startSeq; startStage = attempt;
+    if (startGuard) clearTimeout(startGuard);
+    startGuard = setTimeout(function () {
+      startGuard = null;
+      if (startStage === attempt && callState === "ringing" && callRole === "caller") endCall("Call could not start. Check internet and try again.");
+    }, 40000);
     mediaAndTurn(kind).then(function (stream) {
+      if (startStage !== attempt || callState !== "ringing") {
+        try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+        var se = new Error("stopped"); se.jcSilent = true; throw se;
+      }
       localStream = stream;
       localVideo().srcObject = kind === "video" ? stream : null; applyMirror();
+      setCallState(kind === "video" ? "Video calling…" : "Calling…");
       // Create the call document first, then the offer inside it.
       return JC.db.collection("calls").add({
         callerUid: JC.currentUser.uid,
@@ -380,6 +394,8 @@
         return callDocRef.update({ offer: { type: offer.type, sdp: offer.sdp } });
       });
     }).then(function () {
+      startStage = 0;
+      if (startGuard) { clearTimeout(startGuard); startGuard = null; }
       // v4.18: "Calling…" until the other phone confirms it is ringing.
       setCallState(callKind === "video" ? "Video calling…" : "Calling…");
       // Watch for the callee's answer.
@@ -435,8 +451,12 @@
         }
       }, 60000);
     }).catch(function (e) {
-      // Neutral on purpose: a blocked caller must not learn they are blocked.
-      endCall("Call failed.");
+      if (e && e.jcSilent) return;
+      if (startStage !== attempt) return;
+      startStage = 0;
+      // Media problems get a clear reason; anything else stays neutral on
+      // purpose (a blocked caller must not learn they are blocked).
+      endCall(e && e.jcMedia ? e.message : "Call failed.");
     });
   };
 
@@ -481,7 +501,7 @@
       });
       onConnected();
     }).catch(function (e) {
-      endCall("Could not answer: " + e.message);
+      endCall(e && e.jcMedia ? e.message : "Could not answer: " + (e && e.message));
     });
   };
 
@@ -505,6 +525,11 @@
     if (callTimer) { clearTimeout(callTimer); callTimer = null; }
     if (answerPoll) { clearInterval(answerPoll); answerPoll = null; }
     candBuf = []; seenCand = {}; applyingAnswer = false;
+    startStage = 0; if (startGuard) { clearTimeout(startGuard); startGuard = null; }
+    if (renegUnsub) { try { renegUnsub(); } catch (e) {} renegUnsub = null; }
+    if (renegTimer) { clearTimeout(renegTimer); renegTimer = null; }
+    renegBusy = false; renegAgain = false; renegN = 0; lastRemoteN = 0;
+    try { if ($("btnAddVideo")) $("btnAddVideo").classList.add("hidden"); } catch (e) {}
     if (mediaWatchdog) { clearTimeout(mediaWatchdog); mediaWatchdog = null; }
     if (mediaWatchdog2) { clearTimeout(mediaWatchdog2); mediaWatchdog2 = null; }
     if (iceDisconnectTimer) { clearTimeout(iceDisconnectTimer); iceDisconnectTimer = null; }
@@ -613,6 +638,12 @@
       if (remoteStream.getTracks().indexOf(track) < 0) remoteStream.addTrack(track);
       gotRemoteTrack = true;
       if (mediaWatchdog2) { clearTimeout(mediaWatchdog2); mediaWatchdog2 = null; }
+      if (track.kind === "video" && callKind !== "video") {
+        refreshVideoUi();
+        var who = ($("callName") && $("callName").textContent) || "The other person";
+        try { JC.toast(who + " turned on video. Tap the camera button to turn on yours."); } catch (e) {}
+        return;
+      }
       var el = callKind === "video" ? remoteVideo() : remoteAudio();
       if (!el) return;
       if (callKind !== "video") { el.muted = false; el.volume = 1; }
@@ -650,6 +681,7 @@
     // running timer is what the user reported.
     if (callState === "active") {
       if (iceConnected && !callTimer) startCallTimer();
+      try { refreshVideoUi(); } catch (e) {}
       return;
     }
     if (callTimer) { clearTimeout(callTimer); callTimer = null; }
@@ -663,6 +695,7 @@
     try { if (window.Android && Android.callAudioStart) Android.callAudioStart(callKind); } catch (e) {}
     if (window.Android && Android.callAudioStart) { try { speakerOn = (callKind === "video"); } catch (e) {} }
     try { updateProximity(); } catch (e) {}
+    try { startReneg(); refreshVideoUi(); } catch (e) {}
   }
 
   function startCallTimer() {
@@ -676,17 +709,51 @@
     }, 1000);
   }
 
+  // v4.24: getUserMedia can HANG forever on some phones/WebViews (permission
+  // sheet never answered, mic held by another app) -> the call stayed on
+  // "Starting camera and microphone..." for ever. Hard 15 s timeout, clear
+  // reasons, and one retry with plain constraints for older phones.
+  function mediaErr(e) {
+    var n = (e && e.name) || "";
+    var m;
+    if (e && e.jcTimeout) m = "Microphone did not start. Allow Microphone and Camera for Jilan Chat in phone Settings > Apps > Jilan Chat > Permissions, then try again.";
+    else if (n === "NotAllowedError" || n === "PermissionDeniedError" || n === "SecurityError") m = "Microphone permission needed. Allow Microphone and Camera for Jilan Chat in phone Settings > Apps > Jilan Chat > Permissions.";
+    else if (n === "NotReadableError" || n === "TrackStartError" || n === "AbortError") m = "Microphone is busy in another app. Close that app and try again.";
+    else if (n === "NotFoundError" || n === "DevicesNotFoundError") m = "No microphone found on this phone.";
+    else m = "Could not start the microphone" + (n ? " (" + n + ")" : "") + ".";
+    var err = new Error(m); err.jcMedia = true; return err;
+  }
+  function gumWithTimeout(cons, ms) {
+    return new Promise(function (resolve, reject) {
+      var done = false;
+      var t = setTimeout(function () {
+        if (done) return; done = true;
+        var e = new Error("timeout"); e.jcTimeout = true; reject(e);
+      }, ms);
+      try {
+        navigator.mediaDevices.getUserMedia(cons).then(function (s) {
+          if (done) { try { s.getTracks().forEach(function (x) { x.stop(); }); } catch (e2) {} return; }
+          done = true; clearTimeout(t); resolve(s);
+        }, function (e) { if (done) return; done = true; clearTimeout(t); reject(e); });
+      } catch (e) { if (!done) { done = true; clearTimeout(t); reject(e); } }
+    });
+  }
+  JC._gumWithTimeout = gumWithTimeout;
+  var GUM_MS = 15000;
   function getLocalMedia(kind) {
-    // Bare {audio:true} leaves echo cancellation / noise suppression /
-    // gain up to the device — that is the "ajib"/echo/robotic sound.
-    // These are "ideal" constraints: a device that cannot do them still
-    // returns a stream instead of rejecting.
+    // "ideal" constraints: echo cancellation / noise suppression / gain.
     var audioConstraints = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
     var constraints = kind === "video"
       ? { audio: audioConstraints, video: { facingMode: facingMode } }
       : { audio: audioConstraints, video: false };
-    return navigator.mediaDevices.getUserMedia(constraints);
+    return gumWithTimeout(constraints, GUM_MS).catch(function (e) {
+      var n = e && e.name;
+      if ((e && e.jcTimeout) || n === "NotAllowedError" || n === "PermissionDeniedError" || n === "SecurityError") throw mediaErr(e);
+      var plain = kind === "video" ? { audio: true, video: true } : { audio: true };
+      return gumWithTimeout(plain, GUM_MS).catch(function (e2) { throw mediaErr(e2); });
+    });
   }
+  JC._getLocalMedia = getLocalMedia;
 
   // ---------- in-call buttons ----------
   function toggleMute() {
@@ -1084,6 +1151,139 @@
     } catch (e) {}
   }
 
+  // ---------- v4.24: switch a voice call to video (both sides) ----------
+  // Tap the camera button -> my camera opens and is added to the live
+  // call by renegotiation over the same Firestore call doc (fields
+  // "reneg" / "renegAnswer"). The other phone sees my video at once and
+  // gets a camera button to turn on theirs. If my camera is denied the
+  // voice call simply continues.
+  function hasLocalVideo() { return !!(localStream && localStream.getVideoTracks().length); }
+  function hasRemoteVideo() { return !!(remoteStream && remoteStream.getVideoTracks().length); }
+  function refreshVideoUi() {
+    var hasLocal = hasLocalVideo();
+    var vid = hasLocal || hasRemoteVideo();
+    if (vid && callKind !== "video") {
+      callKind = "video";
+      try { remoteAudio().srcObject = null; } catch (e) {}
+      if (remoteStream) {
+        var rv = remoteVideo(); rv.srcObject = remoteStream;
+        try { var pp = rv.play && rv.play(); if (pp && pp.catch) pp.catch(function () {}); } catch (e) {}
+      }
+      setVideoMode(true);
+      try { if (!speakerOn && window.Android && Android.setCallSpeaker) { toggleSpeaker(); $("btnSpeaker").classList.toggle("on", !!speakerOn); } } catch (e) {}
+      try { updateProximity(); } catch (e) {}
+      try { scheduleHideControls(); } catch (e) {}
+      if (pc) { setTimeout(function () { checkRelay(pc); }, 1500); setTimeout(function () { checkRelay(pc); }, 6000); }
+    }
+    $("btnVideoOff").classList.toggle("hidden", !hasLocal);
+    $("btnCamFlipCall").classList.toggle("hidden", !hasLocal);
+    if ($("btnFlashCall")) $("btnFlashCall").classList.toggle("hidden", !hasLocal);
+    localVideo().classList.toggle("hidden", !hasLocal);
+    if (hasLocal && localVideo().srcObject !== localStream) { localVideo().srcObject = localStream; applyMirror(); }
+    var b = $("btnAddVideo");
+    if (b) b.classList.toggle("hidden", !(callState === "active" && pc && !hasLocal));
+  }
+  JC._refreshVideoUi = refreshVideoUi;
+  function startReneg() {
+    if (renegUnsub || !callDocRef) return;
+    renegUnsub = callDocRef.onSnapshot(onRenegSnap, function () {});
+  }
+  function negotiate() {
+    if (!pc || !callDocRef || !JC.currentUser) return;
+    if (renegBusy || pc.signalingState !== "stable") { renegAgain = true; return; }
+    renegBusy = true; renegAgain = false;
+    var n = Date.now(); if (n <= renegN) n = renegN + 1; renegN = n;
+    pc.createOffer().then(function (o) {
+      return pc.setLocalDescription(o).then(function () {
+        return callDocRef.update({ reneg: { from: JC.currentUser.uid, n: n, type: o.type, sdp: o.sdp } });
+      });
+    }).then(function () {
+      if (renegTimer) clearTimeout(renegTimer);
+      renegTimer = setTimeout(function () {
+        renegTimer = null;
+        if (renegBusy && renegN === n && pc) {
+          renegBusy = false;
+          try { pc.setLocalDescription({ type: "rollback" }).catch(function () {}); } catch (e) {}
+          JC.toast("Video could not start — the network is slow. Try again.");
+        }
+      }, 25000);
+    }).catch(function () { renegBusy = false; });
+  }
+  JC._negotiate = negotiate;
+  function onRenegSnap(snap) {
+    var d = snap && snap.data ? snap.data() : null;
+    if (!d || !pc || !JC.currentUser) return;
+    var me = JC.currentUser.uid;
+    var o = d.reneg, a = d.renegAnswer;
+    if (a && a.from !== me && renegBusy && a.n === renegN && a.sdp && pc.signalingState === "have-local-offer") {
+      var an = a.n;
+      pc.setRemoteDescription(new RTCSessionDescription({ type: a.type, sdp: a.sdp })).then(function () {
+        if (renegN === an) renegBusy = false;
+        if (renegTimer) { clearTimeout(renegTimer); renegTimer = null; }
+        refreshVideoUi();
+        if (pc) { setTimeout(function () { checkRelay(pc); }, 1500); setTimeout(function () { checkRelay(pc); }, 6000); }
+        if (renegAgain) { renegAgain = false; setTimeout(negotiate, 300); }
+      }).catch(function () { renegBusy = false; });
+    }
+    if (o && o.from !== me && o.n > lastRemoteN && o.sdp) {
+      lastRemoteN = o.n;
+      var glare = pc.signalingState !== "stable";
+      // Two offers at once: the caller wins, the callee rolls its own back
+      // and offers again afterwards.
+      if (glare && callRole === "caller") return;
+      var p0 = glare
+        ? pc.setLocalDescription({ type: "rollback" }).then(function () { renegBusy = false; renegAgain = true; if (renegTimer) { clearTimeout(renegTimer); renegTimer = null; } })
+        : Promise.resolve();
+      p0.then(function () {
+        return pc.setRemoteDescription(new RTCSessionDescription({ type: o.type, sdp: o.sdp }));
+      }).then(function () { return pc.createAnswer(); }).then(function (ans) {
+        return pc.setLocalDescription(ans).then(function () {
+          return callDocRef.update({ renegAnswer: { from: me, n: o.n, type: ans.type, sdp: ans.sdp } });
+        });
+      }).then(function () {
+        refreshVideoUi();
+        if (renegAgain) { renegAgain = false; setTimeout(negotiate, 300); }
+      }).catch(function () {});
+    }
+  }
+  var addingVideo = false;
+  function addVideoMidCall() {
+    if (!pc || !localStream || callState !== "active" || addingVideo || hasLocalVideo()) return;
+    addingVideo = true;
+    facingMode = "user";
+    var b = $("btnAddVideo"); if (b) b.classList.add("off");
+    gumWithTimeout({ video: { facingMode: "user" }, audio: false }, GUM_MS).catch(function () {
+      return gumWithTimeout({ video: true, audio: false }, GUM_MS);
+    }).then(function (s) {
+      var t = s.getVideoTracks()[0];
+      if (!t) throw new Error("no video");
+      if (!pc || callState !== "active") { try { t.stop(); } catch (e) {} return; }
+      localStream.addTrack(t);
+      var tr = null;
+      try {
+        tr = (pc.getTransceivers ? pc.getTransceivers() : []).filter(function (x) {
+          return x.receiver && x.receiver.track && x.receiver.track.kind === "video" && !(x.sender && x.sender.track) && !x.stopped;
+        })[0] || null;
+      } catch (e) { tr = null; }
+      if (tr && tr.sender && tr.sender.replaceTrack) {
+        tr.sender.replaceTrack(t);
+        try { tr.direction = "sendrecv"; } catch (e) {}
+        tr.sender.__jcVideo = true;
+      } else {
+        var snd = pc.addTrack(t, localStream); if (snd) snd.__jcVideo = true;
+      }
+      videoOff = false; $("btnVideoOff").classList.remove("off");
+      refreshVideoUi();
+      negotiate();
+    }).catch(function () {
+      JC.toast("Camera could not start. Allow Camera for Jilan Chat in phone Settings. The voice call continues.");
+    }).then(function () {
+      addingVideo = false;
+      var b2 = $("btnAddVideo"); if (b2) b2.classList.remove("off");
+    });
+  }
+  JC._addVideoMidCall = addVideoMidCall;
+
   // ---------- wire UI ----------
   document.addEventListener("DOMContentLoaded", function () {
     // Unlock the ringtone AudioContext on the first tap, so the bell can
@@ -1097,6 +1297,7 @@
     $("btnMute").addEventListener("click", toggleMute);
     $("btnVideoOff").addEventListener("click", toggleVideo);
     $("btnCamFlipCall").addEventListener("click", flipCamera);
+    if ($("btnAddVideo")) $("btnAddVideo").addEventListener("click", addVideoMidCall);
     if ($("btnFlashCall")) $("btnFlashCall").addEventListener("click", toggleLight);
     wirePip();
     if ($("screen-call") && $("screen-call").addEventListener) $("screen-call").addEventListener("click", onCallScreenTap);
