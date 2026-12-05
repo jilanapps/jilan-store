@@ -307,6 +307,7 @@
     var sameDay = d.toDateString() === today.toDateString();
     return "last seen " + (sameDay ? "today at " + fmtTime(d) : d.toDateString());
   }
+  JC.fmtLastSeen = fmtLastSeen; // v4.20: used by Contact info too
   function initials(name) {
     var parts = String(name || "?").trim().split(/\s+/);
     return ((parts[0] || "?")[0] + (parts[1] ? parts[1][0] : "")).toUpperCase();
@@ -786,7 +787,7 @@
   JC.VOICE_MAX_SEC = 60;
   // Shrink steps: [max side px, JPEG quality]. First one that fits wins.
   JC.IMAGE_STEPS = [[1024, 0.6], [900, 0.55], [800, 0.5], [640, 0.5], [512, 0.45], [400, 0.4]];
-  JC.NO_BIG_FILES_MSG = "Videos and large files can't be sent yet. Only photos and voice messages are supported.";
+  JC.NO_BIG_FILES_MSG = "This file can't be sent. You can send photos, videos (up to 1 minute), voice messages and documents up to 200 KB."; // v4.20: old text said videos can't be sent
 
   // Draw any image source to JPEG data URLs, step by step smaller, until
   // it fits under JC.MEDIA_MAX_CHARS. done(dataUrl) or done(null).
@@ -837,8 +838,9 @@
 
   JC.sendFile = function (file) {
     if (!file || !JC.currentChatId) return;
-    var isImage = file.type && file.type.indexOf("image/") === 0;
-    var isVideo = file.type && file.type.indexOf("video/") === 0;
+    var kind = JC.mediaKindOf ? JC.mediaKindOf(file) : "";
+    var isImage = kind ? kind === "image" : (file.type && file.type.indexOf("image/") === 0);
+    var isVideo = kind ? kind === "video" : (file.type && file.type.indexOf("video/") === 0);
     // v4.13: chunked video send (v413.js) — only when the flag is ON
     // (needs the v4.13 Firestore rules). Off = the honest message below.
     if (isVideo && JC.VIDEO_CHUNKS_ENABLED && JC.sendVideoFile) { JC.sendVideoFile(file); return; }

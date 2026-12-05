@@ -268,7 +268,7 @@ try{var jcT=JSON.parse(localStorage.getItem("jc_colorTheme")||"null");if(["a","b
     <div class="ab-top">
       <img src="icon-192.png" alt="" class="ab-logo">
       <h2 class="ab-name">Jilan Chat</h2>
-      <div class="ab-ver" id="aboutVersion">Version 4.19</div>
+      <div class="ab-ver" id="aboutVersion">Version 4.20</div>
       <p class="ab-tag">Private chats with friends and family. No ads, no tracking, no price.</p>
     </div>
     <h3 class="ab-h">What you can do</h3>
@@ -682,10 +682,10 @@ try{var jcT=JSON.parse(localStorage.getItem("jc_colorTheme")||"null");if(["a","b
   <p class="lock-help">Forgot PIN? Use fingerprint, or clear Jilan Chat's app data in phone Settings and sign in again.</p>
 </div>
 
+<script src="popguard.js"></script>
 <script src="firebase-app-compat.js"></script>
 <script src="firebase-auth-compat.js"></script>
 <script src="firebase-firestore-compat.js"></script>
-<script src="firebase-storage-compat.js"></script>
 <!-- App code — loaded with <script src> only. No fetch() of local files. -->
 <script src="firebase-config.js"></script>
 <script src="auth.js"></script>
@@ -707,7 +707,7 @@ try{var jcT=JSON.parse(localStorage.getItem("jc_colorTheme")||"null");if(["a","b
 <script src="features3.js"></script>
 <script src="features4.js"></script>
 <script src="features5.js"></script>
-<script src="qrcode-gen.js"></script>
+<!-- v4.20: qrcode-gen.js now loads only when "My QR code" opens (v420.js). -->
 <script src="profile.js"></script>
 <script src="emoji.js"></script>
 <script src="status2.js"></script>
@@ -715,9 +715,11 @@ try{var jcT=JSON.parse(localStorage.getItem("jc_colorTheme")||"null");if(["a","b
 <script src="v417.js"></script>
 <script src="v418.js"></script>
 <script src="v419.js"></script>
+<script src="v420.js"></script>
 <!-- v4.19: colour themes + WhatsApp-style call screen. Loaded last so they win over JS-injected styles. -->
 <link rel="stylesheet" href="themes.css">
 <link rel="stylesheet" href="call-theme.css">
+<link rel="stylesheet" href="v420.css">
 <!-- Long-press action sheet (messages + chat rows) -->
 </body>
 </html>

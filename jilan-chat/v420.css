@@ -1,0 +1,48 @@
+/* Jilan Chat v4.20 — media editor (crop / rotate / trim) + send progress pill.
+   Dark full-screen editor like WhatsApp in every colour theme; accent follows the theme. */
+.me420 { position: fixed; inset: 0; z-index: 9000; background: #0b141a; color: #e9edef; display: flex; flex-direction: column; box-sizing: border-box;
+  padding: env(safe-area-inset-top, 0) 0 env(safe-area-inset-bottom, 0); user-select: none; -webkit-user-select: none; }
+.me420 * { box-sizing: border-box; }
+.me420 .me-top { display: flex; align-items: center; gap: 4px; padding: 8px 8px; min-height: 56px; }
+.me420 .me-title { flex: 1; font-size: 16px; font-weight: 600; padding-left: 6px; }
+.me420 .me-btn { background: rgba(255,255,255,.08); color: #fff; border: 0; border-radius: 50%; width: 42px; height: 42px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.me420 .me-btn.on { background: var(--acc, #00a884); color: var(--acc-on, #fff); }
+.me420 .me-btn:active { background: rgba(255,255,255,.2); }
+.me420 .me-vo { margin: 0 12px 6px; padding: 8px 12px; border-radius: 10px; background: rgba(255,255,255,.08); font-size: 13px; text-align: center; }
+.me420 .me-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; }
+.me420 .me-imgwrap { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
+.me420 #meCanvas { display: block; max-width: 100%; max-height: 100%; }
+.me420 .me-cropbox { position: absolute; border: 2px solid #fff; box-shadow: 0 0 0 9999px rgba(0,0,0,.55); touch-action: none; cursor: move;
+  background-image: linear-gradient(rgba(255,255,255,.35) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.35) 1px, transparent 1px);
+  background-size: 33.333% 33.333%; background-position: -1px -1px; }
+.me420 .me-cropbox i { position: absolute; width: 26px; height: 26px; border: 4px solid #fff; touch-action: none; }
+.me420 .me-cropbox i[data-c="nw"] { left: -5px; top: -5px; border-right: 0; border-bottom: 0; cursor: nwse-resize; }
+.me420 .me-cropbox i[data-c="ne"] { right: -5px; top: -5px; border-left: 0; border-bottom: 0; cursor: nesw-resize; }
+.me420 .me-cropbox i[data-c="sw"] { left: -5px; bottom: -5px; border-right: 0; border-top: 0; cursor: nesw-resize; }
+.me420 .me-cropbox i[data-c="se"] { right: -5px; bottom: -5px; border-left: 0; border-top: 0; cursor: nwse-resize; }
+.me420 .me-croptools { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; padding: 8px 10px; }
+.me420 .me-croptools button { background: rgba(255,255,255,.1); color: #fff; border: 0; border-radius: 16px; padding: 7px 13px; font-size: 13px; cursor: pointer; }
+.me420 .me-croptools button.on { background: #fff; color: #111b21; font-weight: 600; }
+.me420 .me-croptools .me-done { background: var(--acc, #00a884); color: var(--acc-on, #fff); font-weight: 600; }
+.me420 video#meVideo { max-width: 100%; max-height: 100%; background: #000; }
+.me420 .me-trim { padding: 6px 14px 4px; }
+.me420 .me-trimbar { position: relative; height: 44px; border-radius: 8px; background: rgba(255,255,255,.12); touch-action: none; cursor: pointer; margin: 0 10px; }
+.me420 .me-sel { position: absolute; top: 0; bottom: 0; background: rgba(255,255,255,.22); border-top: 3px solid #ffd54a; border-bottom: 3px solid #ffd54a; }
+.me420 .me-h { position: absolute; top: -4px; bottom: -4px; width: 22px; margin-left: -11px; background: #ffd54a; border-radius: 6px; touch-action: none; }
+.me420 .me-h::after { content: ""; position: absolute; left: 9px; top: 14px; bottom: 14px; width: 4px; border-radius: 2px; background: rgba(0,0,0,.45); }
+.me420 .me-ph { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; pointer-events: none; }
+.me420 .me-triminfo { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 13px; }
+.me420 .me-note { font-size: 12px; color: #aebac1; margin-top: 4px; line-height: 1.35; }
+.me420 .me-bottom { display: flex; align-items: center; gap: 10px; padding: 10px 12px 14px; }
+.me420 .me-strip { flex: 1; min-width: 0; display: flex; gap: 8px; overflow-x: auto; }
+.me420 .me-th { position: relative; flex: 0 0 auto; width: 54px; height: 54px; border-radius: 8px; overflow: hidden; border: 2px solid transparent; background: #233138; cursor: pointer; }
+.me420 .me-th.on { border-color: var(--acc, #00a884); }
+.me420 .me-th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.me420 .me-vic { display: flex; width: 100%; height: 100%; align-items: center; justify-content: center; color: #fff; }
+.me420 .me-thd { position: absolute; left: 3px; bottom: 2px; font-size: 10px; color: #fff; text-shadow: 0 1px 2px #000; }
+.me420 .me-thx { position: absolute; right: 1px; top: 1px; width: 20px; height: 20px; border: 0; border-radius: 50%; background: rgba(0,0,0,.6); color: #fff; font-size: 15px; line-height: 18px; padding: 0; cursor: pointer; }
+.me420 .me-send { position: relative; flex: 0 0 auto; width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--acc, #00a884); color: var(--acc-on, #fff); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,.35); }
+html.th-a .me420 .me-send, html.th-b .me420 .me-send, html.th-c .me420 .me-send { background: var(--th-acc-grad, var(--acc)); }
+.me420 .me-count:not(:empty) { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; border-radius: 10px; background: #fff; color: #111b21; font-size: 12px; font-weight: 700; line-height: 20px; padding: 0 5px; }
+.me420 .hidden { display: none !important; }
+.jc-send-pill { position: absolute; left: 50%; transform: translateX(-50%); bottom: 76px; z-index: 50; background: rgba(17,27,33,.88); color: #fff; font-size: 13px; padding: 7px 14px; border-radius: 16px; max-width: 90%; text-align: center; pointer-events: none; box-shadow: 0 2px 8px rgba(0,0,0,.25); }

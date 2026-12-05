@@ -55,7 +55,7 @@
       firebase.initializeApp(cfg);
       JC.auth = firebase.auth();
       JC.db = firebase.firestore();
-      JC.storage = firebase.storage();
+      JC.storage = firebase.storage ? firebase.storage() : null; // v4.20: Storage SDK not loaded (unused, Spark plan)
       // Auth session LOCAL persistence — update ya restart ke baad bhi
       // login rehta hai (IndexedDB). Ye default bhi yehi hai, lekin
       // saaf likha hai taake kabhi koi badal na sake.

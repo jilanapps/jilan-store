@@ -71,8 +71,9 @@
       $("contactUsername").textContent = prof.username ? "@" + prof.username : "";
       $("contactGmail").textContent = prof.gmail || "";
       $("contactAbout").textContent = JC.aboutOf ? JC.aboutOf(prof) : (prof.about || "Available");
-      $("contactStatus").textContent = prof.online ? "online"
-        : (prof.lastSeen ? "last seen" : "offline");
+      // v4.20: same text as the chat header ("last seen today at 9:40 AM").
+      $("contactStatus").textContent = JC.fmtLastSeen ? JC.fmtLastSeen(prof)
+        : (prof.online ? "online" : (prof.lastSeen ? "last seen" : "offline"));
       refreshBlockButton(uid);
     };
     if (p) fill(p);

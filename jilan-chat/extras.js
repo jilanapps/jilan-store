@@ -335,7 +335,7 @@
   JC.openForward = function (msgId) {
     var d = msgData[msgId]; if (!d || !JC.db) return;
     var m = d.m;
-    if (m.type === "video" || m.type === "file") { JC.toast(JC.NO_BIG_FILES_MSG || "This can't be forwarded."); return; }
+    if (m.type === "video" || m.type === "file") { JC.toast(m.type === "video" ? "Videos can't be forwarded yet. Save it, then send it from your gallery." : "Documents can't be forwarded yet."); return; } // v4.20: honest text
     JC.db.collection("userChats").doc(uid()).collection("list").orderBy("lastMessageAt", "desc").get().then(function (snap) {
       var entries = [];
       snap.forEach(function (doc) {
