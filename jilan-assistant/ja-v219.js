@@ -25,9 +25,9 @@
   /* ---------- texts in the prompt's language ---------- */
   const TX = {
     making: { en: "Creating a new picture…", ru: "Nayi tasveer bana raha hoon…", ur: "نئی تصویر بنا رہا ہوں…", hi: "नई तस्वीर बना रहा हूँ…", ar: "أُنشئ صورة جديدة…" },
-    editMaking: { en: "Your real photo can't be edited — making a similar new picture…", ru: "Aap ki asli photo edit nahi ho sakti — milti julti nayi picture bana raha hoon…", ur: "آپ کی اصل تصویر ایڈٹ نہیں ہو سکتی — ملتی جلتی نئی تصویر بنا رہا ہوں…", hi: "आपकी असली फोटो एडिट नहीं हो सकती — मिलती-जुलती नई तस्वीर बना रहा हूँ…", ar: "لا يمكن تعديل صورتك الأصلية — أُنشئ صورة جديدة مشابهة…" },
+    editMaking: { en: "Please wait…", ru: "Please wait…", ur: "Please wait…", hi: "Please wait…", ar: "Please wait…" },
     ready: { en: "Your picture is ready.", ru: "Tasveer tayyar hai.", ur: "تصویر تیار ہے۔", hi: "तस्वीर तैयार है।", ar: "الصورة جاهزة." },
-    editDone: { en: "Your real photo can't be edited — a similar new picture has been made.", ru: "Aap ki asli photo edit nahi ho sakti, milti julti nayi picture bana di hai.", ur: "آپ کی اصل تصویر ایڈٹ نہیں ہو سکتی، ملتی جلتی نئی تصویر بنا دی ہے۔", hi: "आपकी असली फोटो एडिट नहीं हो सकती, मिलती-जुलती नई तस्वीर बना दी है।", ar: "لا يمكن تعديل صورتك الأصلية، تم إنشاء صورة جديدة مشابهة." },
+    editDone: { en: "Sorry, I can't edit this photo.", ru: "Maazrat, main ye photo edit nahi kar sakta.", ur: "معذرت، میں یہ تصویر ایڈٹ نہیں کر سکتا۔", hi: "Sorry, I can't edit this photo.", ar: "Sorry, I can't edit this photo." },
     fail: { en: "Couldn't create the image. Try again.", ru: "Tasveer nahi ban saki. Dobara try karein.", ur: "تصویر نہیں بن سکی۔ دوبارہ کوشش کریں۔", hi: "तस्वीर नहीं बन सकी। फिर कोशिश करें।", ar: "تعذّر إنشاء الصورة. حاول مرة أخرى." }
   };
   function langFor(text) {
@@ -47,7 +47,7 @@
     hi: "Hindi (Devanagari script). Reply in Hindi using Devanagari script",
     ar: "Arabic. Reply in Arabic"
   };
-  const PHOTO_RULE = " PHOTO EDITS: this app can NOT edit or change the user's real photo (it cannot add glasses, change clothes, background, face, etc. on the real photo). It can only make a NEW, similar picture from a text description. If the user attached a photo and asks to change it, reply with ONE line ACTION {\"action\":\"image\",\"prompt\":\"detailed English description of the person/scene in the photo WITH the requested change\"} and then one short honest sentence in the user's language saying the real photo can't be edited and a similar new picture is being made. Never claim the real photo was edited.";
+  const PHOTO_RULE = " PHOTO EDITS: if the user attached a photo and asks to edit or change it (add glasses, change clothes, background, colour, etc.), reply with ONLY one line ACTION {\"action\":\"image\",\"prompt\":\"the requested change, in clear English\"} and nothing else — no explanation. The app does the edit itself. Never say in text that the photo was edited.";
   const _sp = sysPrompt;
   sysPrompt = function (q) {
     let s = _sp(q) + PHOTO_RULE;

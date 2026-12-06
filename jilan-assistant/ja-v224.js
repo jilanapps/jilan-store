@@ -185,6 +185,13 @@
         if (sending && !override) return;
         var raw = String(override || ($("aiInp") && $("aiInp").value) || "").trim();
         if (raw) lastTyped = { t: raw, at: Date.now() };
+        if (hasImg()) {
+          lastPhoto = { data: aiImage.data, mime: aiImage.mime, at: Date.now() };
+          if (raw && EDIT_RE.test(raw)) {
+            var ph = lastPhoto; if (!override) $("aiInp").value = ""; aiImage = null; try { renderAiImg(); } catch (e) {}
+            return newGen(raw, null, { userText: raw, edit: true, photo: ph, photoMsg: true });
+          }
+        }
         sending = true; twNext = true;
         try { return await oas.apply(this, arguments); } finally { sending = false; twNext = false; syncSend(); }
       };
@@ -197,6 +204,9 @@
         b.classList.remove("hidden");
         b.innerHTML = '<div class="jaChip"><img src="' + aiImage.url + '" alt=""><button type="button" id="aiImgX" aria-label="Remove photo">' + S.x + "</button></div>";
         $("aiImgX").onclick = function () { aiImage = null; nri(); };
+        var ep = document.createElement("button"); ep.type = "button"; ep.className = "jaEditP"; ep.textContent = "Edit photo";
+        ep.onclick = function () { var t = $("aiInp"); if (!t) return; if (!/^Edit this photo/i.test(t.value)) t.value = "Edit this photo: " + t.value; try { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } catch (e) {} syncSend(); };
+        b.appendChild(ep);
         syncSend();
       };
       nri.__v224 = 1; renderAiImg = nri; window.renderAiImg = nri;
@@ -339,7 +349,9 @@
   }
 
   /* ---------- image creation: one prompt bubble, one in-place status card, brand-safe prompt ---------- */
-  var imgBusy = null, lastTyped = { t: "", at: 0 };
+  var imgBusy = null, lastTyped = { t: "", at: 0 }, lastPhoto = null, simPhoto = null;
+  var SORRY = { en: "Sorry, I can't edit this photo.", ur: "معذرت، میں یہ تصویر ایڈٹ نہیں کر سکتا۔", ru: "Maazrat, main ye photo edit nahi kar sakta." };
+  var EDIT_RE = /\b(edit|change|remove|erase|add|replace|put|wear|make (it|me|him|her|this)|turn (it|me|this)|convert|background|colou?r|cartoon|anime|pehna\w*|laga\w*|hata\w*|badal\w*|badl\w*|rang|ainak|chashma|saaf|blur)\b|ایڈٹ|بدل|ہٹا|لگا|پہنا|رنگ/i;
   function lg(text) { try { return window.jaLangFor ? jaLangFor(text) : "en"; } catch (e) { return "en"; } }
   function itx(k, l) {
     var X = { creating: { en: "Creating image…", ru: "Tasveer ban rahi hai…", ur: "تصویر بن رہی ہے…" }, again: { en: "Try again", ru: "Dobara try karein", ur: "دوبارہ کوشش کریں" } };
@@ -354,7 +366,7 @@
     return b.split(" ").map(function (w) { return /^[a-z]/.test(w) ? w.charAt(0).toUpperCase() + w.slice(1) : w; }).join(" ").slice(0, 60);
   }
   function logoStyle(brand) { return "flat vector logo" + (brand ? ' for "' + brand + '", with the brand name text "' + brand + '"' : "") + ", clean minimal modern design, centered, white background, sharp edges, professional brand identity"; }
-  async function enPrompt(userText, given) {
+  async function enPrompt(userText, given, photo) {
     var isLogo = LOGO_RE.test(userText) || LOGO_RE.test(given || ""), brand = isLogo ? brandOf(userText) : "";
     var key = ""; try { key = localStorage.getItem(LS_KEY) || ""; } catch (e) {}
     if (key && navigator.onLine) {
@@ -363,7 +375,7 @@
           (isLogo ? " This is a LOGO request: write a flat vector logo prompt — clean, minimal, centered, white background, include the brand name text exactly." : "") +
           " Reply with JSON {\"prompt\":\"...\"} only.\nRequest: " + userText;
         var ac = new AbortController(), tm = setTimeout(function () { ac.abort(); }, 9000);
-        var r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + encodeURIComponent(key), { method: "POST", signal: ac.signal, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: ask }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.5 } }) });
+        var r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + encodeURIComponent(key), { method: "POST", signal: ac.signal, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: [{ role: "user", parts: photo ? [{ text: ask + "\nThe attached photo is the user's photo: describe its person/scene in detail WITH the requested change, so a similar new picture can be made." }, { inline_data: { mime_type: photo.mime || "image/jpeg", data: String(photo.data || "").replace(/^data:[^,]*,/, "") } }] : [{ text: ask }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.5 } }) });
         clearTimeout(tm);
         if (r.ok) {
           var j = await r.json(), t = ((((j.candidates || [])[0] || {}).content || {}).parts || []).map(function (p) { return p.text || ""; }).join("");
@@ -375,20 +387,41 @@
     if (isLogo) return logoStyle(brand);
     return given && given !== userText ? given : String(userText).replace(/^🎨\s*/, "");
   }
-  async function geminiImage(prompt) {
+  /* Gemini image models: real photo edit + first choice for new pictures when the user's key has billing ON */
+  var GOK = "ja_gimg_ok";
+  function gOk() { try { return !!localStorage.getItem(GOK); } catch (e) { return false; } }
+  function gMark(ok) { try { if (ok) { localStorage.setItem(GOK, String(Date.now())); localStorage.removeItem("ja_img_freeonly"); } else { localStorage.removeItem(GOK); if (window.jaImgFreeMark) jaImgFreeMark(); } } catch (e) {} }
+  function gModels() { var a = ["gemini-2.5-flash-image"]; try { (V201.img || []).forEach(function (m) { if (a.indexOf(m) < 0) a.push(m); }); } catch (e) {} return a; }
+  async function gCall(parts) { // -> {img} | {quota:true} | {}
     var key = ""; try { key = localStorage.getItem(LS_KEY) || ""; } catch (e) {}
-    if (!key || (window.jaImgFreeOnly && jaImgFreeOnly()) || typeof V201 === "undefined") return null;
-    var quota = false;
-    for (var i = 0; i < V201.img.length; i++) {
+    if (!key || !navigator.onLine) return {};
+    var quota = false, ms = gModels();
+    for (var i = 0; i < ms.length; i++) {
       try {
-        var r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + V201.img[i] + ":generateContent?key=" + encodeURIComponent(key), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "Create an image: " + prompt }] }], generationConfig: { responseModalities: ["TEXT", "IMAGE"] } }) });
+        var ac = new AbortController(), tm = setTimeout(function () { ac.abort(); }, 90000);
+        var r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + ms[i] + ":generateContent?key=" + encodeURIComponent(key), { method: "POST", signal: ac.signal, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: [{ role: "user", parts: parts }], generationConfig: { responseModalities: ["TEXT", "IMAGE"] } }) });
+        clearTimeout(tm);
         var j = null; try { j = await r.json(); } catch (e) {}
-        if (r.ok) { var ps = (((j.candidates || [])[0] || {}).content || {}).parts || []; for (var k = 0; k < ps.length; k++) { var d = ps[k].inlineData || ps[k].inline_data; if (d && d.data) return { data: d.data, mime: d.mimeType || d.mime_type || "image/png", model: V201.img[i] }; } continue; }
+        if (r.ok) { var ps = (((j && j.candidates || [])[0] || {}).content || {}).parts || []; for (var k = 0; k < ps.length; k++) { var d = ps[k].inlineData || ps[k].inline_data; if (d && d.data) return { img: { data: d.data, mime: d.mimeType || d.mime_type || "image/png", model: ms[i] } }; } continue; }
         var msg = (j && j.error && j.error.message) || "";
-        if (r.status === 429 || r.status === 400 || r.status === 403 || /quota|limit: ?0|billing|free tier|RESOURCE_EXHAUSTED/i.test(msg)) quota = true;
+        if (r.status === 429 || r.status === 403 || /quota|limit: ?0|billing|free tier|RESOURCE_EXHAUSTED|not available in your|FAILED_PRECONDITION/i.test(msg)) quota = true;
       } catch (e) {}
     }
-    if (quota && window.jaImgFreeMark) jaImgFreeMark();
+    return quota ? { quota: true } : {};
+  }
+  async function geminiEdit(instruction, photo) {
+    var raw = String(photo.data || ""); if (raw.indexOf(",") > -1 && /^data:/.test(raw)) raw = raw.split(",")[1];
+    var r = await gCall([{ text: "Edit this photo: " + instruction + ". Keep the same person, face and scene; change only what is asked. Return the edited image." }, { inline_data: { mime_type: photo.mime || "image/jpeg", data: raw } }]);
+    if (r.img) gMark(true); else if (r.quota) gMark(false);
+    return r;
+  }
+  async function geminiImage(prompt) {
+    var key = ""; try { key = localStorage.getItem(LS_KEY) || ""; } catch (e) {}
+    if (!key || typeof V201 === "undefined") return null;
+    if (!gOk() && window.jaImgFreeOnly && jaImgFreeOnly()) return null;
+    var r = await gCall([{ text: "Create an image: " + prompt }]);
+    if (r.img) { gMark(true); return r.img; }
+    if (r.quota) gMark(false);
     return null;
   }
   function pendStatus(t) { if (!imgBusy) return; imgBusy.status = t; var el = document.querySelector("#chat .jaPend .jaPendT"); if (el) el.textContent = t; }
@@ -425,17 +458,33 @@
     window.jaImgAwait = 0;
     if (!navigator.onLine) { tst("No internet — image creation needs a connection", "warn"); return; }
     try { go("s-ai"); } catch (e) {}
-    if (!ctx.fromAction && !ctx.retry) { var ch = getChat(); ch.push({ r: "u", t: "🎨 " + userText }); saveChat(ch); try { histPush("u", "🎨 " + userText); } catch (e) {} }
+    var photo = ctx.noEdit ? null : (ctx.photo || (edit && lastPhoto && Date.now() - lastPhoto.at < 180000 ? lastPhoto : null));
+    if (ctx.photoMsg) { var chp = getChat(); chp.push({ r: "u", t: userText, img: true }); saveChat(chp); try { histPush("u", userText); } catch (e) {} }
+    else if (!ctx.fromAction && !ctx.retry) { var ch = getChat(); ch.push({ r: "u", t: "🎨 " + userText }); saveChat(ch); try { histPush("u", "🎨 " + userText); } catch (e) {} }
     imgBusy = { status: "Please wait…" };
     document.body.classList.add("jaImgBusy");
     try { if (window.jaScreenHold) jaScreenHold(true, false); } catch (e) {}
     try { renderChat(); } catch (e) {}
     syncSend();
-    var res = null, enP = prompt;
+    var res = null, enP = prompt, edited = false, needBill = false;
+    if (photo) {
+      cdStart(25);
+      try { var er = await geminiEdit(userText, photo); if (er.img) { res = er.img; edited = true; enP = ""; } else needBill = true; } catch (e) { needBill = true; }
+    }
+    if (photo && !edited) {
+      cdStop(); try { if (window.jaScreenHold) jaScreenHold(false); } catch (e) {}
+      imgBusy = null; document.body.classList.remove("jaImgBusy");
+      if (ctx.fromAction) dropMaking(l);
+      var cb = getChat(), bm = SORRY[l] || SORRY.en;
+      cb.push({ r: "a", t: bm }); saveChat(cb);
+      try { renderChat(); } catch (e) {}
+      try { if (out) out(esc(bm)); } catch (e) {}
+      syncSend(); return;
+    }
     try {
-      enP = await enPrompt(userText, prompt);
+      if (!edited) enP = await enPrompt(userText, prompt, ctx.simPhoto || null);
       cdStart(20);
-      res = await geminiImage(enP);
+      if (!res) res = await geminiImage(enP);
       if (!res && window.jaFreeImage) res = await jaFreeImage(enP, Math.floor(Math.random() * 1e6), function (s) { cdStart((+s || 0) + 15); });
     } catch (e) { res = null; }
     finally { try { if (window.jaScreenHold) jaScreenHold(false); } catch (e) {} }
@@ -444,16 +493,16 @@
     var c2 = getChat(), m;
     if (res) {
       var id = uid(); genImgs[id] = res;
-      m = itx(edit ? "editDone" : "ready", l);
-      c2.push({ r: "a", t: m, cap: enP, gimg: id, edit: edit || undefined }); saveChat(c2);
+      m = edited ? "" : itx(edit ? "editDone" : "ready", l);
+      c2.push({ r: "a", t: m, cap: enP || undefined, gimg: id, edit: (edit && !edited) || undefined }); saveChat(c2);
       try { histPush("a", "🎨 image: " + enP); } catch (e) {}
     } else {
       m = itx("fail", l);
       c2.push({ r: "a", t: "⚠️ " + m, err: true, imgRetry: userText, imgEdit: edit || undefined }); saveChat(c2);
     }
     try { renderChat(); } catch (e) {}
-    try { if (out) out((res ? "🎨 " : "") + esc(m)); } catch (e) {}
-    try { if (typeof nspeak === "function") nspeak(m); } catch (e) {}
+    try { if (out && m) out((res ? "🎨 " : "") + esc(m)); } catch (e) {}
+    try { if (m && typeof nspeak === "function") nspeak(m); } catch (e) {}
     try { if (typeof hfArmFinish === "function") hfArmFinish(); } catch (e) {}
     syncSend();
   }
