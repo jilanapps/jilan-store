@@ -81,6 +81,7 @@
   var IDX = { ur: 1, ru: 2, hi: 3, ar: 4 };
   var MAP = {}; T.forEach(function (r) { MAP[r[0]] = r; });
   var I18N = { lang: "en" };
+  I18N.add = function (rows) { (rows || []).forEach(function (r) { if (r && r[0]) MAP[r[0]] = r; }); }; // web 2.2.5: later files add their own strings
   I18N.t = function (s) {
     if (I18N.lang === "en" || s == null) return s;
     var r = MAP[s]; if (!r) return s; var v = r[IDX[I18N.lang]]; return v || s;

@@ -8,7 +8,7 @@
    - big generated images with Save/Share, bottom nav hidden while the keyboard is open. */
 (function () {
   "use strict";
-  var WEBV = "2.2.4";
+  var WEBV = "2.2.5";
   window.JA_WEBV = WEBV;
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -325,14 +325,14 @@
   }
 
   /* ---------- image providers: 1) own Cloudflare worker (FLUX, no mark)  2) online service with the bottom strip cropped ---------- */
-  var CF_IMG_URL = ""; // set to the jilan-img worker URL, e.g. "https://jilan-img.<account>.workers.dev/" — empty = skipped
+  var CF_IMG_URL = "https://jilan-img.jilanapps.workers.dev/"; // own Cloudflare worker: FLUX.2 klein 4B (fallback FLUX.1 schnell); POST = photo edit
   function b64of(blob) { return new Promise(function (res, rej) { var fr = new FileReader(); fr.onerror = rej; fr.onload = function () { res(String(fr.result).split(",")[1] || ""); }; fr.readAsDataURL(blob); }); }
   async function cfImage(prompt) {
     if (!CF_IMG_URL || !navigator.onLine) return null;
     for (var at = 0; at < 2; at++) {
       try {
         var ac = new AbortController(), tm = setTimeout(function () { ac.abort(); }, 60000);
-        var r = await fetch(CF_IMG_URL + (CF_IMG_URL.indexOf("?") > -1 ? "&" : "?") + "prompt=" + encodeURIComponent(String(prompt).slice(0, 1500)) + "&steps=4", { signal: ac.signal, cache: "no-store" });
+        var r = await fetch(CF_IMG_URL + (CF_IMG_URL.indexOf("?") > -1 ? "&" : "?") + "prompt=" + encodeURIComponent(String(prompt).slice(0, 1500)) + "&w=1024&h=1024", { signal: ac.signal, cache: "no-store" });
         clearTimeout(tm);
         var ct = r.headers.get("content-type") || "";
         if (r.ok && /^image\//.test(ct)) { var bl = await r.blob(); var d = await b64of(bl); if (d) return { data: d, mime: ct.split(";")[0], model: "cf-flux" }; }
@@ -341,6 +341,39 @@
     }
     return null;
   }
+  function dataToBlob(photo) {
+    var raw = String(photo.data || ""), mime = photo.mime || "image/jpeg";
+    var m = raw.match(/^data:([^;,]+)[^,]*,/); if (m) { mime = m[1]; raw = raw.slice(m[0].length); }
+    var bin = atob(raw), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return new Blob([u], { type: mime });
+  }
+  async function enEdit(userText) { // short English edit instruction (Urdu / Roman Urdu -> English) using the user's own key; else as typed
+    var key = ""; try { key = localStorage.getItem(LS_KEY) || ""; } catch (e) {}
+    if (!key || !navigator.onLine || !/[^\x00-\x7F]|\b(karo|kar do|kardo|laga|pehna|hata|badal|bana)\w*/i.test(userText)) return userText;
+    try {
+      var ac = new AbortController(), tm = setTimeout(function () { ac.abort(); }, 8000);
+      var r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + encodeURIComponent(key), { method: "POST", signal: ac.signal, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "Rewrite this photo-edit request (may be Urdu or Roman Urdu) as one short English instruction, max 30 words. Reply with the instruction only.\nRequest: " + userText }] }], generationConfig: { temperature: 0.2 } }) });
+      clearTimeout(tm);
+      if (r.ok) { var j = await r.json(), t = ((((j.candidates || [])[0] || {}).content || {}).parts || []).map(function (p) { return p.text || ""; }).join("").trim(); if (t) return t.slice(0, 400); }
+    } catch (e) {}
+    return userText;
+  }
+  async function cfEdit(userText, photo) {
+    if (!CF_IMG_URL || !navigator.onLine) return null;
+    try {
+      var ins = await enEdit(userText);
+      var fd = new FormData();
+      fd.append("prompt", "Edit image 0: " + ins + ". Keep the same person, same face, same pose and same scene; change only what is asked. Photorealistic.");
+      fd.append("image", dataToBlob(photo), "photo.jpg");
+      var ac = new AbortController(), tm = setTimeout(function () { ac.abort(); }, 70000);
+      var r = await fetch(CF_IMG_URL, { method: "POST", body: fd, signal: ac.signal, cache: "no-store" });
+      clearTimeout(tm);
+      var ct = r.headers.get("content-type") || "";
+      if (r.ok && /^image\//.test(ct)) { var d = await b64of(await r.blob()); if (d) return { data: d, mime: ct.split(";")[0], model: "cf-klein-edit" }; }
+    } catch (e) {}
+    return null;
+  }
+  window.jaCfEdit = cfEdit;
   function wrapFree() {
     if (!window.jaFreeImage || window.jaFreeImage.__v224) return;
     var orig = window.jaFreeImage;
@@ -469,7 +502,9 @@
     var res = null, enP = prompt, edited = false, needBill = false;
     if (photo) {
       cdStart(25);
-      try { var er = await geminiEdit(userText, photo); if (er.img) { res = er.img; edited = true; enP = ""; } else needBill = true; } catch (e) { needBill = true; }
+      var tryG = gOk() || !(window.jaImgFreeOnly && jaImgFreeOnly());
+      if (tryG) { try { var er = await geminiEdit(userText, photo); if (er.img) { res = er.img; edited = true; enP = ""; } } catch (e) {} }
+      if (!edited) { try { var ce = await cfEdit(userText, photo); if (ce) { res = ce; edited = true; enP = ""; } } catch (e) {} }
     }
     if (photo && !edited) {
       cdStop(); try { if (window.jaScreenHold) jaScreenHold(false); } catch (e) {}
