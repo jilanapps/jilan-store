@@ -1,0 +1,22 @@
+/* Jilan Assistant web 2.2.6 */
+/* full-screen AI chat: no bottom nav, composer pinned to the bottom */
+body.jaOnAi #nav,body.jaOnAi nav#nav{display:none!important}
+body.jaOnAi{padding-bottom:0!important}
+body.jaOnAi #s-ai .composer{bottom:0!important;padding-bottom:calc(8px + env(safe-area-inset-bottom))!important}
+body.jaOnAi #chat{min-height:calc(100dvh - 165px - env(safe-area-inset-bottom))!important}
+/* back arrow in the header */
+#s-ai h3 .jaBackBtn{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border:0;background:transparent;color:var(--txt);border-radius:50%;padding:0;margin:0 2px 0 -6px;cursor:pointer;flex:0 0 auto}
+#s-ai h3 .jaBackBtn svg{width:22px;height:22px}
+html[dir=rtl] #s-ai h3 .jaBackBtn svg{transform:scaleX(-1)}
+#s-ai h3 .jaBackBtn:active{background:var(--card2)}
+/* Home row in the chats drawer */
+.jaChHome{display:flex;align-items:center;gap:10px;width:100%;border:1px solid var(--line);background:var(--card);color:var(--txt);border-radius:14px;padding:11px 12px;margin:0 0 8px;font:inherit;font-weight:600;cursor:pointer}
+.jaChHome svg{width:20px;height:20px;color:var(--acc)}
+/* mic listening */
+#s-ai .composer #aiMic.jaRec{background:#ef4444!important;color:#fff!important;border-radius:50%!important;animation:jaPulse 1.25s ease-out infinite}
+#s-ai .composer #aiMic.jaRec svg{color:#fff}
+@keyframes jaPulse{0%{box-shadow:0 0 0 0 rgba(239,68,68,.55)}70%{box-shadow:0 0 0 12px rgba(239,68,68,0)}100%{box-shadow:0 0 0 0 rgba(239,68,68,0)}}
+body.jaAiRec #s-ai .composer #aiMic{display:inline-flex!important}
+body.jaAiRec #aiInp::placeholder{color:#ef4444;opacity:1}
+/* short voice / status line in the chat */
+#chat .jaVNote{align-self:center;font-size:13px;line-height:1.45;color:var(--dim);background:var(--card2,var(--card));border:1px solid var(--line);border-radius:12px;padding:7px 12px;margin:8px auto;max-width:90%;text-align:center}

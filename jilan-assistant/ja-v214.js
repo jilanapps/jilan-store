@@ -72,6 +72,8 @@
   function quickAnswer(text) {
     const t = String(text || "").trim(); if (!t || t.length > 90) return null;
     const lg = langOf(t), pick = (en, ru, ur) => lg === "ur" ? ur : lg === "ru" ? ru : en;
+    // v2.2.6: questions about the USER ("mera naam kya hai", "what is my name") go to the AI, which has the memory
+    if (/\b(mera|meri|mere|my|mujhe|hamara|hamari|uska|uski|uske|iska|iski|iske|unka|unki|unke|inka|inki|us\s+ka|us\s+ki|is\s+ka|his|her|their|its)\b|میرا|میری|میرے|مجھے|ہمارا|اس\s*کا|اس\s*کی|ان\s*کا|ان\s*کی/i.test(t)) return null;
     if (MAKER_RE.test(t)) return pick(
       "I'm Jilan Assistant. I was developed by Dr Asif.",
       "Main Jilan Assistant hoon. Mujhe Dr Asif ne develop kiya hai.",

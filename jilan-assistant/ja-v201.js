@@ -189,7 +189,7 @@ function memAdd(t, src) {
   t = String(t || "").trim().replace(/\s+/g, " ").slice(0, 220); if (t.length < 3) return false;
   const a = getMem(), n = memNorm(t);
   if (a.some(m => { const o = memNorm(m.t); return o === n || o.includes(n) || n.includes(o) && o.length > 12; })) return false;
-  a.push({ id: uid(), t: t, ts: Date.now(), src: src || "you" }); S("ja_mem", a.slice(-150)); return true;
+  a.push({ id: uid(), t: t, ts: Date.now(), src: src || "you" }); S("ja_mem", a.slice(-60)); return true;
 }
 const STOPW = new Set("the a an my of is are was to that this about and me i you your ke ki ka ko hai hain mera meri mere wali wala baat se par me mein".split(" "));
 function memForget(q) {
@@ -207,9 +207,9 @@ function memForPrompt(q) {
 let memLastExtract = 0;
 async function memExtract(userText, answer) {
   if (!memOn() || !localStorage.getItem(LS_KEY) || !navigator.onLine) return;
-  if (String(userText || "").length < 8 || Date.now() - memLastExtract < 15000) return;
+  if (String(userText || "").length < 8 || Date.now() - memLastExtract < 8000) return;
   // v2.1.4b: only when the user seems to share something about themselves (saves a Google call per message)
-  if (!/\b(mera|meri|mere|mujhe|main\s+\w+\s+(hoon|hun|hu)|my|i\s+am|i'm|i\s+like|i\s+love|i\s+work|yaad\s+rakh|remember|pasand|naam)\b|میرا|میری|میرے|مجھے|میں\s|یاد\s*رکھ|پسند/i.test(userText)) return;
+  if (!/\b(mera|meri|mere|mujhe|hamara|hamari|hamare|main\s+\w+\s+(hoon|hun|hu)|main|my|i\s+am|i'm|i\s+like|i\s+love|i\s+work|i\s+live|yaad\s+rakh|remember|pasand|naam|beta|beti|biwi|wife|son|daughter|ammi|abbu|bhai|behen|rehta|rehti|kaam)\b|میرا|میری|میرے|مجھے|ہمارا|میں\s|یاد\s*رکھ|پسند|بیٹا|بیٹی/i.test(userText)) return;
   memLastExtract = Date.now();
   const known = getMem().slice(-60).map(m => "- " + m.t).join("\n") || "(none)";
   const prompt = "You maintain a personal memory for a phone assistant. From the USER message below, list NEW durable facts about the user worth remembering for months (their name, family members and names, work, likes/dislikes, routines, important dates, health conditions they mention, preferences, places). Ignore questions, one-off requests, small talk and anything already known. Write each fact as one short sentence in English, third person (e.g. \"User's son is named Jilan.\"). Return JSON {\"facts\":[...]} — an empty list if nothing new.\n\nKNOWN:\n" + known + "\n\nUSER: " + String(userText).slice(0, 1200) + "\nASSISTANT REPLY: " + String(answer || "").slice(0, 400);
@@ -327,14 +327,27 @@ async function geminiCall2(contents, model, live, q, noThink) {
   } finally { clearTimeout(tm); }
 }
 geminiCall = function (contents, model) { return geminiCall2(contents, model, false, ""); };
+/* v2.2.6: one shared conversation (AI chat + Home voice) — last ~20 turns within a size budget; images as short text; roles merged */
+function jaBuildHist() {
+  const a = getChat().filter(m => !m.err && !m.gvid), out = []; let budget = 16000;
+  for (let i = a.length - 1; i >= 0 && out.length < 40; i--) {
+    const m = a[i]; let t = m.gimg ? "[I created an image for the user: " + String(m.cap || m.t || "").slice(0, 200) + "]" : String(m.t || "");
+    if (!t.trim()) continue; t = t.slice(0, 2500); budget -= t.length; if (budget < 0 && out.length) break;
+    out.unshift({ role: m.r === "u" ? "user" : "model", parts: [{ text: t }] });
+  }
+  while (out.length && out[0].role !== "user") out.shift();
+  const mg = []; out.forEach(c => { const p = mg[mg.length - 1]; if (p && p.role === c.role) p.parts[0].text += "\n" + c.parts[0].text; else mg.push(c); });
+  return mg;
+}
+window.jaBuildHist = jaBuildHist;
 aiAsk = async function (text, img) {
   setReplyFor(text);
   const key = localStorage.getItem(LS_KEY);
   if (!key) { renderKeyCards(); return { text: L("Pehle AI chat mein apni Gemini key lagayein.", "Please add your Gemini key in AI chat first."), err: true }; }
   if (!navigator.onLine) return { text: L("Internet nahi hai — AI ke liye net chahiye. Commands offline chalti hain.", "No internet — AI needs a connection. Commands still work offline."), err: true };
   const ch = getChat(); ch.push({ r: "u", t: text, img: !!img }); saveChat(ch); histPush("u", text);
-  const hist = getChat().filter(m => !m.gimg).slice(-12).map(m => ({ role: m.r === "u" ? "user" : "model", parts: [{ text: m.t }] }));
-  if (img) hist[hist.length - 1].parts.unshift({ inline_data: { mime_type: img.mime || "image/jpeg", data: img.data } });
+  const hist = jaBuildHist();
+  if (img && hist.length) hist[hist.length - 1].parts.unshift({ inline_data: { mime_type: img.mime || "image/jpeg", data: img.data } });
   let live = !img && LIVE_RE.test(text), note = "", r;
   const call = async lv => aiRun(m => geminiCall2(hist, m, lv, text));
   try {
