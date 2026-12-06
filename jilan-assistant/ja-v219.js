@@ -28,7 +28,7 @@
     editMaking: { en: "Your real photo can't be edited — making a similar new picture…", ru: "Aap ki asli photo edit nahi ho sakti — milti julti nayi picture bana raha hoon…", ur: "آپ کی اصل تصویر ایڈٹ نہیں ہو سکتی — ملتی جلتی نئی تصویر بنا رہا ہوں…", hi: "आपकी असली फोटो एडिट नहीं हो सकती — मिलती-जुलती नई तस्वीर बना रहा हूँ…", ar: "لا يمكن تعديل صورتك الأصلية — أُنشئ صورة جديدة مشابهة…" },
     ready: { en: "Your picture is ready.", ru: "Tasveer tayyar hai.", ur: "تصویر تیار ہے۔", hi: "तस्वीर तैयार है।", ar: "الصورة جاهزة." },
     editDone: { en: "Your real photo can't be edited — a similar new picture has been made.", ru: "Aap ki asli photo edit nahi ho sakti, milti julti nayi picture bana di hai.", ur: "آپ کی اصل تصویر ایڈٹ نہیں ہو سکتی، ملتی جلتی نئی تصویر بنا دی ہے۔", hi: "आपकी असली फोटो एडिट नहीं हो सकती, मिलती-जुलती नई तस्वीर बना दी है।", ar: "لا يمكن تعديل صورتك الأصلية، تم إنشاء صورة جديدة مشابهة." },
-    fail: { en: "Could not create the picture right now. The free image service is busy — please try again in a little while.", ru: "Tasveer abhi nahi ban saki. Free service busy hai — thori der baad dobara try karein.", ur: "تصویر ابھی نہیں بن سکی۔ فری سروس مصروف ہے — تھوڑی دیر بعد دوبارہ کوشش کریں۔", hi: "तस्वीर अभी नहीं बन सकी। फ्री सर्विस बिज़ी है — थोड़ी देर बाद फिर कोशिश करें।", ar: "تعذّر إنشاء الصورة الآن. الخدمة المجانية مشغولة — حاول بعد قليل." }
+    fail: { en: "Couldn't create the image. Try again.", ru: "Tasveer nahi ban saki. Dobara try karein.", ur: "تصویر نہیں بن سکی۔ دوبارہ کوشش کریں۔", hi: "तस्वीर नहीं बन सकी। फिर कोशिश करें।", ar: "تعذّر إنشاء الصورة. حاول مرة أخرى." }
   };
   function langFor(text) {
     let l;

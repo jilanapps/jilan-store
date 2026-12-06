@@ -1,6 +1,6 @@
 /* Jilan Assistant v2.1.5 — simple setup flows (Dr Asif 2026-12-04: "aam user itne button kaise dabaye ga")
    1) "Turn on Jilan" wake word = ONE guided sheet, Step x of N, auto-advances when the user comes back from Settings.
-   2) AI key card = one big "Get free key (1 minute)" button; key auto-found from clipboard on return. */
+   2) AI key card = one big "Get key (1 minute)" button; key auto-found from clipboard on return. */
 (function () {
   "use strict";
   const ul = () => { try { return localStorage.getItem("ja_uilang") || "en"; } catch (e) { return "en"; } };
@@ -215,18 +215,18 @@
 
   /* ======================= 2) SHORT AI-KEY CARD ======================= */
   let keyAsked = false;
-  const FREE_LINE = () => T("Without a key you can still use reminders, alarms, torch, QR scan, notes and free pictures.", "Key ke baghair bhi reminders, alarm, torch, QR scan, notes aur free tasveerein chalti hain.", "کی کے بغیر بھی ریمائنڈر، الارم، ٹارچ، QR اسکین، نوٹس اور مفت تصویریں چلتی ہیں۔");
+  const FREE_LINE = () => T("Without a key you can still use reminders, alarms, torch, QR scan, notes and pictures.", "Key ke baghair bhi reminders, alarm, torch, QR scan, notes aur tasveerein chalti hain.", "کی کے بغیر بھی ریمائنڈر، الارم، ٹارچ، QR اسکین، نوٹس اور مفت تصویریں چلتی ہیں۔");
   if (typeof keyCardHTML === "function") {
     keyCardHTML = function (where) {
       if (keyOffer) return '<h3>✅ ' + E(T("Key found — use it?", "Key mil gayi — laga dein?", "کی مل گئی — لگا دیں؟")) + '</h3><div class="note" style="margin-bottom:10px">' + E(T("Found in your clipboard:", "Clipboard mein mili:", "کلپ بورڈ میں ملی:")) + " <b>" + E(keyOffer.slice(0, 6)) + "…" + E(keyOffer.slice(-4)) + '</b></div><button class="btn gold full" data-k="use" style="padding:15px;font-size:16px">✓ ' + E(T("Use this key", "Ye key lagayein", "یہ کی لگائیں")) + '</button><button class="btn ghost sm full" data-k="no" style="margin-top:8px">' + E(T("Not now", "Abhi nahi", "ابھی نہیں")) + "</button>";
-      return '<h3>🔑 ' + E(T("Turn on AI chat — free", "AI chat ON karein — free", "اے آئی چیٹ آن کریں — مفت")) + ' <span class="rt">' + (where === "home" ? '<button class="iconbtn" data-k="hide" aria-label="Hide">✕</button>' : "") + "</span></h3>" +
-        '<button class="btn gold full" data-k="get" style="padding:15px;font-size:16px">' + E(T("Get free key (1 minute)", "Free key lein (1 minute)", "مفت کی لیں (1 منٹ)")) + " ↗</button>" +
+      return '<h3>🔑 ' + E(T("Turn on AI chat", "AI chat ON karein", "اے آئی چیٹ آن کریں — مفت")) + ' <span class="rt">' + (where === "home" ? '<button class="iconbtn" data-k="hide" aria-label="Hide">✕</button>' : "") + "</span></h3>" +
+        '<button class="btn gold full" data-k="get" style="padding:15px;font-size:16px">' + E(T("Get key (1 minute)", "Key lein (1 minute)", "مفت کی لیں (1 منٹ)")) + " ↗</button>" +
         '<div class="note" style="margin:8px 0 6px;line-height:1.6">' + E(T("Google opens → tap Create API key → tap Copy → come back. Jilan finds the key by itself.", "Google khulega → Create API key → Copy dabayein → wapas aayein. Jilan key khud dhoond legi.", "گوگل کھلے گا → Create API key → Copy دبائیں → واپس آئیں۔ جیلان کی خود ڈھونڈ لے گی۔")) + "</div>" +
         '<div class="note" style="margin-bottom:6px">' + E(FREE_LINE()) + "</div>" +
         '<details><summary class="note">' + E(T("Help / paste key myself", "Madad / key khud paste karein", "مدد / کی خود پیسٹ کریں")) + "</summary>" +
         '<button class="btn ghost sm full" data-k="vid" style="margin-top:8px">▶ ' + E(T("Watch how (video)", "Tareeqa dekhein (video)", "طریقہ دیکھیں (ویڈیو)")) + "</button>" +
         '<div class="row" style="margin-top:8px"><button class="btn ghost sm" data-k="paste">📋 ' + E(T("Paste", "Paste", "پیسٹ")) + '</button><input data-k="inp" placeholder="AQ… / AIza…" autocomplete="off" spellcheck="false"><button class="btn sm" data-k="save">' + E(T("Save", "Save", "محفوظ")) + "</button></div></details>" +
-        '<div class="note" style="margin-top:6px;opacity:.8">' + E(T("Free. Stays on this phone, sent only to Google.", "Free. Sirf is phone par rehti hai, sirf Google ko jaati hai.", "مفت۔ صرف اس فون پر رہتی ہے، صرف گوگل کو جاتی ہے۔")) + "</div>";
+        '<div class="note" style="margin-top:6px;opacity:.8">' + E(T("Stays on this phone, sent only to Google.", "Sirf is phone par rehti hai, sirf Google ko jaati hai.", "مفت۔ صرف اس فون پر رہتی ہے، صرف گوگل کو جاتی ہے۔")) + "</div>";
     };
     window.keyCardHTML = keyCardHTML;
     // remember that the user went to get a key, so the return trip is checked at once and a hint is shown if nothing was copied

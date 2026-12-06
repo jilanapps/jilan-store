@@ -344,7 +344,7 @@ aiAsk = async function (text, img) {
   if (!r.ok && r.net) return pushErr("🌐 " + L("Internet check karein, phir Retry dabayein.", "Check your internet, then tap Retry."), true);
   const emsg = (r.j && r.j.error && r.j.error.message) || "";
   if (r.status === 400 && /api key|key not valid|invalid/i.test(emsg) || r.status === 403) { setTimeout(() => renderKeyCards(), 800); return pushErr("⚠️ " + L("Key ghalat lagti hai.", "The key looks invalid.")); }
-  if (r.status === 429 && /quota|limit: ?0|exhausted/i.test(emsg) && !/high demand|overload/i.test(emsg)) return pushErr("⏳ " + L("Aaj ki free limit khatam ho gayi, thori der baad try karein.", "Your free limit is used up for now, please try again later."), true);
+  if (r.status === 429 && /quota|limit: ?0|exhausted/i.test(emsg) && !/high demand|overload/i.test(emsg)) return pushErr("⏳ " + L("Aaj ki limit khatam ho gayi, thori der baad try karein.", "The limit is used up for now, please try again later."), true);
   if (!r.ok && (aiTransient(r.status) || /overload|high demand|unavailable/i.test(emsg))) return pushErr("⏳ " + L("Google AI abhi masroof hai, aik minute baad dobara try karein.", AI_BUSY_MSG), true);
   if (!r.ok) return pushErr("⚠️ " + L("Kuch garbar hui, dobara try karein.", "Something went wrong, please try again."), true);
   const c0 = r.j && r.j.candidates && r.j.candidates[0];
@@ -391,7 +391,7 @@ renderChat = function () {
     const d = document.createElement("div"); d.className = "msg " + (m.r === "u" ? "u" : "a") + (m.err ? " err" : "");
     if (m.gimg) {
       const g = genImgs[m.gimg];
-      d.innerHTML = "🎨 " + esc(m.t) + (g ? '<img class="gimg" alt="" src="data:' + g.mime + ";base64," + g.data + '"><div class="row" style="gap:6px"><button class="btn sm" data-gs="' + m.gimg + '">💾 Save to Gallery</button><button class="btn ghost sm" data-gh="' + m.gimg + '">Share</button></div>' + (g.free ? '<div class="note" style="font-size:11px;opacity:.75">Made with a free image service</div>' : "") : '<div class="note">(Image was shown earlier — not kept after closing the app.)</div>');
+      d.innerHTML = "🎨 " + esc(m.t) + (g ? '<img class="gimg" alt="" src="data:' + g.mime + ";base64," + g.data + '"><div class="row" style="gap:6px"><button class="btn sm" data-gs="' + m.gimg + '">💾 Save to Gallery</button><button class="btn ghost sm" data-gh="' + m.gimg + '">Share</button></div>' + "" : '<div class="note">(Image was shown earlier — not kept after closing the app.)</div>');
     } else if (m.gvid && window.jaVidHtml) { d.innerHTML = jaVidHtml(m); }
     else d.textContent = (m.img ? "🖼️ " : "") + m.t;
     if (m.err && m.retry && i === a.length - 1) { const rb = document.createElement("div"); rb.className = "row"; rb.style.marginTop = "8px"; rb.innerHTML = '<button class="btn sm" data-retry="1">↻ Retry</button>'; d.appendChild(rb); }
@@ -431,7 +431,7 @@ async function imgGenerate(prompt, out) {
   if (!navigator.onLine) { toast("No internet — image creation needs a connection", "warn"); return; }
   go("s-ai"); setReplyFor(prompt);
   const ch = getChat(); ch.push({ r: "u", t: "🎨 " + prompt }); saveChat(ch); renderChatPending("🎨 " + prompt, null);
-  const NOQ = "Your free Gemini key does not allow image creation right now — try later or enable billing in Google AI Studio.";
+  const NOQ = "Your Gemini key does not allow image creation right now — try later or enable billing in Google AI Studio.";
   const key = localStorage.getItem(LS_KEY); let res = null, quota = false, lastErr = "";
   const skipG = !key || (window.jaImgFreeOnly && jaImgFreeOnly()); // v2.1.5: free key already known to have no image access
   if (!skipG) for (const model of V201.img) {
@@ -454,14 +454,14 @@ async function imgGenerate(prompt, out) {
   if (!res && !skipG && quota && window.jaImgFreeMark) jaImgFreeMark();
   if (!res && window.jaFreeImage) { // v2.1.5: free no-key image service fallback
     try { const st = t => { try { const tp = $("chat").querySelector(".typing"); if (tp) tp.textContent = t; } catch (e) {} };
-      st("🎨 " + L("Free service se tasveer ban rahi hai… (20-60 second)", "Making it with the free image service… (20-60 seconds)"));
-      const ps = await jaEnPrompts(prompt, 1); res = await jaFreeImage(ps[0] || prompt, Math.floor(Math.random() * 1e6), sec => st("⏳ " + L("Free service busy hai — " + sec + " second ruk kar dobara…", "Free service is busy — retrying in " + sec + " seconds…")));
+      st("🎨 " + L("Tasveer ban rahi hai… (20-60 second)", "Creating image… (20-60 seconds)"));
+      const ps = await jaEnPrompts(prompt, 1); res = await jaFreeImage(ps[0] || prompt, Math.floor(Math.random() * 1e6), sec => st("⏳ " + L("Thora waqt lag raha hai — " + sec + " second ruk kar dobara…", "Taking a little longer — retrying in " + sec + " seconds…")));
     } catch (e) { res = null; }
   }
   const c2 = getChat();
   if (res) { const id = uid(); genImgs[id] = res; c2.push({ r: "a", t: prompt, gimg: id }); saveChat(c2); histPush("a", "🎨 image: " + prompt); renderChat(); const m = L("Tasveer tayyar hai", "Your image is ready"); out && out("🎨 " + esc(m)); nspeak(m); }
-  else if (window.jaFreeImage) { const m = L("Tasveer abhi nahi ban saki. Free service busy hai — thori der baad dobara try karein.", "Could not create the image right now. The free image service is busy — please try again in a little while."); c2.push({ r: "a", t: "⚠️ " + m, err: true }); saveChat(c2); renderChat(); out && out(esc(m)); nspeak(m); }
-  else { const m = quota ? NOQ : "⚠️ Could not create the image. " + lastErr; c2.push({ r: "a", t: m, err: true }); saveChat(c2); renderChat(); out && out(esc(m)); nspeak(quota ? L("Aap ki free key abhi tasveer nahi bana sakti", "Your free key can't create images right now") : L("Tasveer nahi ban saki", "Could not create the image")); }
+  else if (window.jaFreeImage) { const m = L("Tasveer nahi ban saki. Dobara try karein.", "Couldn't create the image. Try again."); c2.push({ r: "a", t: "⚠️ " + m, err: true }); saveChat(c2); renderChat(); out && out(esc(m)); nspeak(m); }
+  else { const m = quota ? NOQ : "⚠️ Could not create the image. " + lastErr; c2.push({ r: "a", t: m, err: true }); saveChat(c2); renderChat(); out && out(esc(m)); nspeak(quota ? L("Aap ki key abhi tasveer nahi bana sakti", "Your key can't create images right now") : L("Tasveer nahi ban saki", "Could not create the image")); }
   hfArmFinish();
 }
 function imgSave(id) {
@@ -659,7 +659,7 @@ $("voiceTry").onclick = async () => {
   if (!navigator.onLine) { toast("No internet — natural voice needs a connection", "warn"); return; }
   toast("Loading " + vn + "…");
   try { const wav = await natTTS(line, vn, 15000); natStop(); const a = new Audio("data:audio/wav;base64," + wav); natAudio = a; a.onended = () => { natAudio = null; }; a.play(); }
-  catch (e) { toast(e && e.kind === "quota" ? "Your free Gemini key has no voice quota right now — phone voice will be used." : "Natural voice failed" + (e && e.status ? " [" + e.status + "]" : "") + " — phone voice will be used.", "warn"); }
+  catch (e) { toast(e && e.kind === "quota" ? "Your Gemini key has no voice quota right now — phone voice will be used." : "Natural voice failed" + (e && e.status ? " [" + e.status + "]" : "") + " — phone voice will be used.", "warn"); }
 };
 function pickAccount(cb) {
   if (!N.fn("pickAccount")) { toast("Google account picker works in the Android app", "warn"); return; }

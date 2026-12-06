@@ -1,0 +1,129 @@
+/* ja-v224.css — ChatGPT-style AI chat screen (2026-12-06). Light mint theme kept; dark mode supported. */
+:root{--jaUb:#F1F3F2;--jaUbTx:#16211F;--jaIc:#5B6B67}
+html[data-theme=dark]{--jaUb:#2A2F2E;--jaUbTx:#ECF2F0;--jaIc:#A9B6B2}
+
+/* hide old clutter on the AI tab */
+body.jaOnAi>header,body.jaOnAi footer{display:none!important}
+#s-ai .aiinfo{display:none!important}
+#s-ai .composer .chiprow{display:none!important}
+#s-ai .card.aiCard{padding-top:0!important}
+
+/* compact sticky header */
+#s-ai .card.aiCard>h3.jaHead224{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:8px;margin:0 -2px 6px;padding:10px 2px 8px!important;background:var(--bg);font-size:17px}
+#s-ai h3.jaHead224 .jaTitle{font-weight:700;font-size:17.5px;letter-spacing:-.2px;color:var(--txt);margin-right:auto}
+html[dir=rtl] #s-ai h3.jaHead224 .jaTitle{margin-right:0;margin-left:auto}
+#s-ai h3.jaHead224 .jaChMenuBtn,#s-ai h3.jaHead224 .jaChNewBtn,#s-ai h3.jaHead224 .jaDots{width:40px;height:40px;border-radius:12px;border:0!important;background:transparent!important;color:var(--txt)!important;padding:0;display:inline-flex;align-items:center;justify-content:center}
+#s-ai h3.jaHead224 .jaChNewBtn span{display:none}
+#s-ai h3.jaHead224 .jaChNewBtn svg{width:21px;height:21px}
+#s-ai h3.jaHead224 .jaChMenuBtn:active,#s-ai h3.jaHead224 .jaChNewBtn:active,#s-ai h3.jaHead224 .jaDots:active{background:var(--card2)!important}
+#s-ai h3.jaHead224 .rt{margin:0!important;font-size:11px;color:var(--dim)}
+#s-ai h3.jaHead224 .rt:empty{display:none}
+
+/* header menu */
+.jaMenu{position:fixed;z-index:9200;min-width:200px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 40px rgba(0,0,0,.16);padding:6px;display:none}
+.jaMenu.open{display:block;animation:jaPop .14s ease-out}
+.jaMenu button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--txt);font:inherit;font-size:14.5px;padding:12px 14px;border-radius:11px;cursor:pointer}
+html[dir=rtl] .jaMenu button{text-align:right}
+.jaMenu button:active,.jaMenu button:hover{background:var(--card2)}
+@keyframes jaPop{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
+
+/* messages */
+#chat{gap:20px!important}
+#chat .msg{font-size:15.5px;line-height:1.7}
+#chat .msg.u{background:var(--jaUb)!important;color:var(--jaUbTx)!important;border:0!important;border-radius:22px!important;padding:10px 16px!important;max-width:82%;box-shadow:none!important}
+#chat .msg.a{padding-left:0!important;background:none!important;max-width:100%}
+#chat .msg.a::before{display:none!important}
+#chat .msg.a.err{padding:10px 14px!important;border-radius:14px!important;background:rgba(192,57,43,.07)!important;border:1px solid rgba(192,57,43,.22)!important;color:var(--txt)}
+html[data-theme=dark] #chat .msg.a.err{background:rgba(255,138,128,.08)!important;border-color:rgba(255,138,128,.25)!important}
+.jaMd{white-space:normal}
+.jaMd p{margin:0 0 10px}
+.jaMd p:last-child{margin-bottom:0}
+.jaMd ul,.jaMd ol{margin:4px 0 10px;padding-inline-start:22px}
+.jaMd li{margin:3px 0}
+.jaMd h4{font-size:16px;font-weight:700;margin:12px 0 6px}
+.jaMd b{font-weight:700}
+.jaMd code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;background:var(--card2);padding:1px 6px;border-radius:6px}
+.jaMd pre{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto;margin:6px 0 10px}
+.jaMd pre code{background:none;padding:0;white-space:pre}
+.jaMd a{color:var(--acc);word-break:break-all}
+.jaPhotoTag{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--dim);background:var(--card);border-radius:999px;padding:2px 9px 2px 7px;margin:0 6px 4px 0;vertical-align:middle}
+.jaPhotoTag svg{width:14px;height:14px}
+
+/* action row under assistant replies */
+.jaActs{display:flex;gap:2px;margin-top:6px;margin-left:-6px;opacity:.9}
+html[dir=rtl] .jaActs{margin-left:0;margin-right:-6px}
+.jaActs button{width:34px;height:34px;border:0;background:transparent;color:var(--jaIc);border-radius:10px;display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.jaActs button svg{width:18px;height:18px}
+.jaActs button:active,.jaActs button:hover{background:var(--card2);color:var(--txt)}
+.jaActs .jaRepI svg{width:15px;height:15px;opacity:.75}
+#chat .jaRep{display:none!important}
+#chat .msg.jaA .srcs{margin-top:6px}
+
+/* typing dots (no avatar) */
+#chat .typing{padding:6px 0!important}
+#chat .typing::before{display:none!important}
+#chat .typing.streaming{padding:0!important;font-size:15.5px;line-height:1.7}
+
+/* generated images */
+#chat .msg.jaGen .gimg{display:block;width:100%;max-width:420px;border-radius:18px;margin:8px 0 8px;box-shadow:0 6px 20px rgba(0,0,0,.10)}
+#chat .msg.jaGen .row .btn{border-radius:999px!important}
+.jaCapS{font-size:11.5px!important;opacity:.6!important}
+
+/* pending image card */
+.jaPend{align-self:flex-start;width:min(78%,320px)}
+.jaShim{aspect-ratio:1/1;border-radius:18px;background:linear-gradient(110deg,var(--card2) 25%,var(--mintSoft,#E3F7F2) 45%,var(--card2) 65%);background-size:250% 100%;animation:jaShim 1.4s linear infinite;border:1px solid var(--line)}
+.jaPendT{font-size:13px;color:var(--dim);margin-top:8px}
+@keyframes jaShim{from{background-position:120% 0}to{background-position:-120% 0}}
+.jaAgain{display:inline-flex;margin-top:8px;border:1px solid var(--line);background:var(--card);color:var(--txt);border-radius:999px;padding:7px 14px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+
+/* welcome */
+#chat .jaWelcome h2{font-size:24px!important;margin:6px 0 18px!important}
+#chat .jaWelcome p{display:none}
+
+/* composer */
+#s-ai .composer{padding-top:8px}
+#s-ai .composer .box{align-items:flex-end!important;gap:4px!important;padding:5px 6px!important;border-radius:28px!important;background:var(--card)!important}
+.jaPlus{width:40px;height:40px;flex:0 0 auto;border-radius:50%;border:0;background:var(--card2);color:var(--txt);display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.jaPlus svg{width:20px;height:20px}
+#s-ai .composer #aiMic svg,#s-ai .composer #aiSend svg{width:20px;height:20px}
+#s-ai .composer #aiMic,#s-ai .composer #aiSend{display:inline-flex!important;align-items:center;justify-content:center;font-size:0}
+#s-ai .composer .box:not(.jaHasText) #aiSend{display:none!important}
+#s-ai .composer #aiSend{width:38px!important;height:38px!important}
+#s-ai .composer textarea#aiInp{min-height:40px;font-size:15.5px}
+body.jaImgBusy #s-ai .composer #aiSend{opacity:.45;pointer-events:none}
+#aiImgBox:not(.hidden){margin:0 0 8px!important}
+.jaChip{position:relative;display:inline-block}
+.jaChip img{width:64px;height:64px;object-fit:cover;border-radius:14px;border:1px solid var(--line);display:block}
+.jaChip button{position:absolute;top:-7px;right:-7px;width:24px;height:24px;border-radius:50%;border:2px solid var(--bg);background:#1f2826;color:#fff;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.jaChip button svg{width:12px;height:12px}
+
+/* + sheet */
+.jaSheet{position:fixed;inset:0;z-index:9100;pointer-events:none}
+.jaSheet .jaShade{position:absolute;inset:0;background:rgba(5,20,18,.35);opacity:0;transition:opacity .2s}
+.jaSheet .jaPanel{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-radius:24px 24px 0 0;padding:8px 16px calc(18px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .24s ease;box-shadow:0 -10px 40px rgba(0,0,0,.15);max-height:80vh;overflow-y:auto}
+.jaSheet.open{pointer-events:auto}
+.jaSheet.open .jaShade{opacity:1}
+.jaSheet.open .jaPanel{transform:none}
+.jaGrab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 14px}
+.jaGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.jaGrid button{display:flex;flex-direction:column;align-items:center;gap:7px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 4px 11px;color:var(--txt);font:inherit;cursor:pointer}
+.jaGrid button b{font-size:12px;font-weight:600;text-align:center;line-height:1.25}
+.jaGrid .ic,.jaList .ic{width:36px;height:36px;border-radius:12px;background:var(--mintSoft);color:var(--acc);display:flex;align-items:center;justify-content:center}
+html[data-theme=dark] .jaGrid .ic,html[data-theme=dark] .jaList .ic{color:var(--mint)}
+.jaGrid .ic svg,.jaList .ic svg{width:20px;height:20px}
+.jaSecT{font-size:12.5px;font-weight:650;color:var(--dim);margin:18px 4px 6px}
+.jaList button{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;padding:9px 4px;color:var(--txt);font:inherit;text-align:left;border-radius:12px;cursor:pointer}
+html[dir=rtl] .jaList button{text-align:right}
+.jaList button:active{background:var(--card2)}
+.jaList .tx{display:flex;flex-direction:column}
+.jaList .tx b{font-size:14.5px;font-weight:600}
+.jaList .tx small{font-size:12px;color:var(--dim)}
+
+/* keyboard open: hide bottom nav, composer to the bottom */
+body.jaKb #nav{display:none!important}
+body.jaKb #s-ai .composer{bottom:0!important}
+
+#s-ai h3.jaHead224>i.ic{display:none!important}
+body.jaOnAi #chat{min-height:calc(100dvh - 230px - env(safe-area-inset-bottom))!important}
+body.jaOnAi.jaKb #chat{min-height:calc(100dvh - 170px)!important}
+#chat .jaWelcome{justify-content:center}

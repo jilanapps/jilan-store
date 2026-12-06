@@ -33,9 +33,25 @@
     } catch (e) { return fallback(); }
   };
 
+  /* v2.2.4: the service puts a small mark in the bottom strip. We ask for a taller picture
+     (768x840) and keep only the top square, so the mark is cut off and the picture stays square.
+     Works on a same-origin blob URL, so the canvas is never tainted. */
+  async function cropSquare(blob) {
+    try {
+      const u = URL.createObjectURL(blob);
+      const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = u; });
+      const w = im.naturalWidth, h = im.naturalHeight; URL.revokeObjectURL(u);
+      if (!w || h <= w) return null;
+      const cv = document.createElement("canvas"); cv.width = w; cv.height = w;
+      cv.getContext("2d").drawImage(im, 0, 0, w, w, 0, 0, w, w);
+      const d = cv.toDataURL("image/jpeg", 0.92).split(",")[1];
+      return d ? { data: d, mime: "image/jpeg", model: "free", free: true } : null;
+    } catch (e) { return null; }
+  }
+
   /* one free picture → { data (base64), mime, model, free } or null */
   window.jaFreeImage = async function (prompt, seed, onWait) {
-    const url = "https://image.pollinations.ai/prompt/" + encodeURIComponent(String(prompt).slice(0, 400)) + "?width=768&height=768&nologo=true&safe=true&seed=" + (seed || 1);
+    const url = "https://image.pollinations.ai/prompt/" + encodeURIComponent(String(prompt).slice(0, 400)) + "?width=768&height=840&nologo=true&safe=true&seed=" + (seed || 1);
     for (let at = 0; at < 4; at++) {
       const since = Date.now() - (+localStorage.getItem(FREE_KEY) || 0);
       if (since < FREE_GAP) { const w = Math.ceil((FREE_GAP - since) / 1000); onWait && onWait(w); await sleep(FREE_GAP - since); }
@@ -45,7 +61,7 @@
       const ct = r.headers.get("content-type") || "";
       if (r.ok && /^image\//.test(ct)) {
         try { localStorage.setItem(FREE_KEY, String(Date.now())); } catch (e) {}
-        const blob = await r.blob(); return { data: await b64(blob), mime: ct.split(";")[0] || "image/jpeg", model: "free", free: true };
+        const blob = await r.blob(); const sq = await cropSquare(blob); if (sq) return sq; return { data: await b64(blob), mime: ct.split(";")[0] || "image/jpeg", model: "free", free: true };
       }
       if (r.status === 402 || r.status === 429 || r.status === 503) {
         let w = +(r.headers.get("retry-after") || 0);
@@ -130,11 +146,11 @@
     const ps = await jaEnPrompts(prompt, N_PICS); const seed = Math.floor(Math.random() * 1e6); const imgs = [];
     for (let k = 0; k < N_PICS; k++) {
       st("🎨 " + L("Tasveer " + (k + 1) + " / " + N_PICS + " ban rahi hai…", "Making picture " + (k + 1) + " of " + N_PICS + "…"));
-      const g = await jaFreeImage(ps[k], seed + k, w => st("⏳ " + L("Tasveer " + (k + 1) + " / " + N_PICS + " — free service ki baari, " + w + " second…", "Picture " + (k + 1) + " of " + N_PICS + " — waiting " + w + " s for the free service…")));
+      const g = await jaFreeImage(ps[k], seed + k, w => st("⏳ " + L("Tasveer " + (k + 1) + " / " + N_PICS + " — thora intezar, " + w + " second…", "Picture " + (k + 1) + " of " + N_PICS + " — waiting " + w + " s…")));
       if (g) imgs.push(g);
     }
     const c2 = getChat();
-    if (imgs.length < 2) { const m = L("Video nahi ban saki — free tasveer service busy hai. Thori der baad dobara try karein.", "Could not make the video — the free picture service is busy. Please try again in a little while."); c2.push({ r: "a", t: "⚠️ " + m, err: true }); saveChat(c2); renderChat(); nspeak(m); hfArmFinish(); return; }
+    if (imgs.length < 2) { const m = L("Video nahi ban saki. Thori der baad dobara try karein.", "Couldn't make the video. Please try again in a little while."); c2.push({ r: "a", t: "⚠️ " + m, err: true }); saveChat(c2); renderChat(); nspeak(m); hfArmFinish(); return; }
     let v = null;
     try { st("🎬 " + L("Video jor raha hoon…", "Putting the video together…")); v = await makeSlideshow(imgs, p => st("🎬 " + L("Video jor raha hoon… ", "Putting the video together… ") + Math.round(p * 100) + "%")); }
     catch (e) { v = null; }

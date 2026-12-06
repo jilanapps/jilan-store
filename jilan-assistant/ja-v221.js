@@ -35,53 +35,32 @@
 
   /* ---------- AI welcome (ChatGPT style) ---------- */
   var W = {
-    en: { h: ["Good morning", "Good afternoon", "Good evening"], q: "How can I help you today?", p: "Ask anything, talk by voice, or create an image.",
-      s: [["Plan my day", "Make a simple plan for today", "Make a simple plan for my day today with tasks and short breaks."],
-          ["Create an image", "A beautiful picture from words", "Create an image of a peaceful green village at sunrise."],
-          ["Write a message", "Polite WhatsApp text", "Write a short polite WhatsApp message to a customer saying the order is ready."],
-          ["Explain simply", "Learn something new", "Explain in simple words how the internet works."]] },
-    ru: { h: ["Subha bakhair", "Dopehar bakhair", "Shaam bakhair"], q: "Aaj main aap ki kya madad karun?", p: "Kuch bhi poochein, awaz se baat karein, ya tasveer banwayein.",
-      s: [["Mera din plan karo", "Aaj ka asaan plan", "Aaj ke din ka asaan plan bana do, kaam aur thore break ke sath."],
-          ["Tasveer banao", "Lafzon se khoobsurat tasveer", "Create an image of a peaceful green village at sunrise."],
-          ["Message likho", "Adab wala WhatsApp msg", "Customer ke liye chhota adab wala WhatsApp message likho ke order tayyar hai."],
-          ["Asaan alfaz me samjhao", "Kuch naya seekhein", "Internet kaise kaam karta hai, asaan alfaz me samjhao."]] },
-    ur: { h: ["صبح بخیر", "دوپہر بخیر", "شام بخیر"], q: "آج میں آپ کی کیا مدد کروں؟", p: "کچھ بھی پوچھیں، آواز سے بات کریں، یا تصویر بنوائیں۔",
-      s: [["میرا دن پلان کریں", "آج کا آسان پلان", "آج کے دن کا آسان پلان بنا دیں، کاموں اور تھوڑے وقفوں کے ساتھ۔"],
-          ["تصویر بنائیں", "الفاظ سے خوبصورت تصویر", "Create an image of a peaceful green village at sunrise."],
-          ["میسج لکھیں", "ادب والا واٹس ایپ میسج", "گاہک کے لیے مختصر اور مؤدب واٹس ایپ میسج لکھیں کہ آرڈر تیار ہے۔"],
-          ["آسان الفاظ میں سمجھائیں", "کچھ نیا سیکھیں", "انٹرنیٹ کیسے کام کرتا ہے، آسان الفاظ میں سمجھائیں۔"]] },
-    hi: { h: ["सुप्रभात", "नमस्कार", "शुभ संध्या"], q: "आज मैं आपकी क्या मदद करूँ?", p: "कुछ भी पूछें, आवाज़ से बात करें, या तस्वीर बनवाएँ।",
-      s: [["मेरा दिन प्लान करो", "आज का आसान प्लान", "आज के दिन का आसान प्लान बना दो, कामों और छोटे ब्रेक के साथ।"],
-          ["तस्वीर बनाओ", "शब्दों से सुंदर तस्वीर", "Create an image of a peaceful green village at sunrise."],
-          ["मैसेज लिखो", "विनम्र WhatsApp मैसेज", "ग्राहक के लिए छोटा विनम्र WhatsApp मैसेज लिखो कि ऑर्डर तैयार है।"],
-          ["आसान शब्दों में समझाओ", "कुछ नया सीखें", "इंटरनेट कैसे काम करता है, आसान शब्दों में समझाओ।"]] },
-    ar: { h: ["صباح الخير", "مساء الخير", "مساء الخير"], q: "كيف يمكنني مساعدتك اليوم؟", p: "اسأل أي شيء، تحدث بصوتك، أو أنشئ صورة.",
-      s: [["خطط ليومي", "خطة بسيطة لليوم", "ضع لي خطة بسيطة لليوم مع المهام واستراحات قصيرة."],
-          ["أنشئ صورة", "صورة جميلة من الكلمات", "Create an image of a peaceful green village at sunrise."],
-          ["اكتب رسالة", "رسالة واتساب مهذبة", "اكتب رسالة واتساب قصيرة ومهذبة لعميل بأن الطلب جاهز."],
-          ["اشرح ببساطة", "تعلم شيئًا جديدًا", "اشرح بكلمات بسيطة كيف يعمل الإنترنت."]] }
+    en: { q: "What can I help with?", s: [["Explain this photo", "Pick a photo and ask", "Explain this photo"], ["Create an image", "A picture from your words", "Create an image of "], ["Write a WhatsApp message", "Polite, short and clear", "Write a short polite WhatsApp message to "], ["Translate to Urdu", "Paste any text", "Translate to Urdu: "]] },
+    ru: { q: "Main kya madad karun?", s: [["Is photo ko samjhao", "Photo chunein aur poochein", "Is photo ko samjhao"], ["Tasveer banao", "Lafzon se tasveer", "Tasveer banao: "], ["WhatsApp message likho", "Chhota aur adab wala", "Chhota adab wala WhatsApp message likho: "], ["Urdu me tarjuma", "Koi bhi text paste karein", "Translate to Urdu: "]] },
+    ur: { q: "میں کیا مدد کروں؟", s: [["اس تصویر کو سمجھائیں", "تصویر چنیں اور پوچھیں", "اس تصویر کو سمجھائیں"], ["تصویر بنائیں", "الفاظ سے تصویر", "تصویر بنائیں: "], ["واٹس ایپ میسج لکھیں", "مختصر اور مؤدب", "مختصر اور مؤدب واٹس ایپ میسج لکھیں: "], ["اردو میں ترجمہ", "کوئی بھی متن لکھیں", "Translate to Urdu: "]] },
+    hi: { q: "मैं क्या मदद करूँ?", s: [["इस फोटो को समझाओ", "फोटो चुनें और पूछें", "इस फोटो को समझाओ"], ["तस्वीर बनाओ", "शब्दों से तस्वीर", "Create an image of "], ["WhatsApp मैसेज लिखो", "छोटा और विनम्र", "छोटा विनम्र WhatsApp मैसेज लिखो: "], ["उर्दू में अनुवाद", "कोई भी टेक्स्ट", "Translate to Urdu: "]] },
+    ar: { q: "كيف يمكنني المساعدة؟", s: [["اشرح هذه الصورة", "اختر صورة واسأل", "اشرح هذه الصورة"], ["أنشئ صورة", "صورة من كلماتك", "Create an image of "], ["اكتب رسالة واتساب", "قصيرة ومهذبة", "اكتب رسالة واتساب قصيرة ومهذبة إلى "], ["ترجم إلى الأردية", "ألصق أي نص", "Translate to Urdu: "]] }
   };
-  var SI = ["calendar", "image", "message", "book"];
+  var SI = ["book", "image", "message", "calendar"];
   function lang() { var l = (window.I18N && I18N.lang) || "en"; return W[l] ? l : "en"; }
   function welcome() {
     var c = $("chat"); if (!c) return;
     var e = c.querySelector(":scope > .empty");
     if (!e || c.children.length !== 1 || e.classList.contains("jaWelcome")) return;
-    var L = W[lang()], hr = new Date().getHours();
-    var g = L.h[hr < 12 ? 0 : hr < 17 ? 1 : 2];
-    var nm = ""; try { nm = (localStorage.getItem("ja_name") || "").trim().split(/\s+/)[0] || ""; } catch (x) {}
+    var L = W[lang()];
     var esc = function (s) { return String(s).replace(/[&<>"]/g, function (ch) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]; }); };
     var w = document.createElement("div");
     w.className = "jaWelcome empty";
-    var h = '<div class="wOrb" aria-hidden="true"></div><h2>' + esc(g + (nm ? ", " + nm : "") ) + '</h2><p><b style="color:var(--txt);font-weight:600">' + esc(L.q) + "</b><br>" + esc(L.p) + '</p><div class="jaSugg">';
-    L.s.forEach(function (s, i) { h += '<button type="button" data-q="' + esc(s[2]) + '"><span class="si">' + ic(SI[i]) + "</span><b>" + esc(s[0]) + "</b><span>" + esc(s[1]) + "</span></button>"; });
+    var h = '<h2>' + esc(L.q) + '</h2><div class="jaSugg">';
+    L.s.forEach(function (s, i) { h += '<button type="button" data-i="' + i + '" data-q="' + esc(s[2]) + '"><span class="si">' + ic(SI[i]) + "</span><b>" + esc(s[0]) + "</b><span>" + esc(s[1]) + "</span></button>"; });
     w.innerHTML = h + "</div>";
     w.addEventListener("click", function (ev) {
       var b = ev.target.closest && ev.target.closest("button[data-q]"); if (!b) return;
       var inp = $("aiInp"), send = $("aiSend"); if (!inp || !send) return;
       inp.value = b.getAttribute("data-q");
       try { inp.dispatchEvent(new Event("input", { bubbles: true })); } catch (x) {}
-      send.click();
+      if (b.getAttribute("data-i") === "0") { var g = $("aiGalBtn"); if (g) g.click(); return; }
+      try { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } catch (x) {}
     });
     c.replaceChild(w, e);
   }
@@ -89,7 +68,7 @@
   /* ---------- version label ---------- */
   function ver() {
     var vl = $("verLine"); if (!vl) return;
-    var t = vl.textContent, n = t.replace(/web [0-9]+\.[0-9]+(\.[0-9]+)?/, "web 2.2.2");
+    var t = vl.textContent, n = t.replace(/web [0-9]+\.[0-9]+(\.[0-9]+)?/, "web " + (window.JA_WEBV || "2.2.2"));
     if (n !== t) vl.textContent = n;
   }
 
