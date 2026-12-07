@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>Jilan Assistant — Users</title>
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;margin:0;padding:16px;color:#0d0d0d;background:#f7f7f8;font-size:14px}
+h1{font-size:19px;margin:0 0 4px}.sub{color:#5f6368;margin-bottom:12px}
+.btn{padding:11px 16px;border-radius:12px;border:1px solid #d1d5db;background:#fff;font-size:15px;font-weight:600;cursor:pointer}
+.top{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}#q{flex:1;min-width:160px;padding:11px;border:1px solid #d1d5db;border-radius:12px;font-size:15px}
+.cnt{font-size:28px;font-weight:800;color:#0f766e}.u{background:#fff;border:1px solid #e5e5e5;border-radius:14px;padding:12px;margin-bottom:8px}
+.u b{font-size:15px}.u .m{color:#5f6368;font-size:13px;line-height:1.55;word-break:break-word}.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:20px;background:#e6f4f1;color:#0f766e;margin-left:6px}
+#msg{color:#b91c1c;margin:8px 0}
+</style>
+</head>
+<body>
+<h1>Jilan Assistant — Users</h1>
+<div class="sub">Only for jilanappsofficial@gmail.com</div>
+<div id="login"><button class="btn" id="signin">Sign in with Google</button></div>
+<div id="app" style="display:none">
+  <div class="top"><span class="cnt" id="cnt">0</span><span>users</span><input id="q" placeholder="Search name, Gmail, phone, city"><button class="btn" id="csv">Copy CSV</button></div>
+  <div id="list"></div>
+</div>
+<div id="msg"></div>
+<script>
+(function () {
+  var API = "https://jilan-users.jilanapps.workers.dev";
+  var GCID = "442847596741-97cebkonkpjhrt68nec8g58eqeujf13m.apps.googleusercontent.com";
+  var RET = "https://jilanapps.github.io/jilan-store/jilan-chat/oauth-return.html";
+  var SK = "jausers_state", TK = "jausers_tok", all = [];
+  function rnd() { var c = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789", o = "", b = new Uint8Array(32); crypto.getRandomValues(b); for (var i = 0; i < 32; i++) o += c.charAt(b[i] % c.length); return o; }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function dt(ms) { if (!ms) return ""; try { return new Date(ms).toLocaleString("en-GB", { timeZone: "Asia/Karachi", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true }); } catch (e) { return new Date(ms).toISOString(); } }
+  function say(t) { document.getElementById("msg").textContent = t || ""; }
+  document.getElementById("signin").onclick = function () {
+    var st = "jausers." + rnd(); sessionStorage.setItem(SK, st);
+    location.href = "https://accounts.google.com/o/oauth2/v2/auth?client_id=" + encodeURIComponent(GCID) + "&redirect_uri=" + encodeURIComponent(RET) +
+      "&response_type=id_token&scope=" + encodeURIComponent("openid email") + "&state=" + encodeURIComponent(st) + "&nonce=" + rnd() + "&prompt=select_account&login_hint=jilanappsofficial%40gmail.com";
+  };
+  function render() {
+    var q = document.getElementById("q").value.trim().toLowerCase();
+    var rows = all.filter(function (u) { return !q || [u.name, u.email, u.brand, u.model, u.city, u.src].join(" ").toLowerCase().indexOf(q) > -1; });
+    document.getElementById("cnt").textContent = all.length;
+    document.getElementById("list").innerHTML = rows.map(function (u) {
+      return '<div class="u"><b>' + esc(u.name) + '</b><span class="tag">' + esc(u.src) + '</span><div class="m">' + esc(u.email) + "<br>" +
+        esc([u.brand, u.model].filter(Boolean).join(" ") || "Phone unknown") + (u.android ? " · Android " + esc(u.android) : "") + "<br>" +
+        "App " + esc(u.app || "—") + " · web " + esc(u.web || "—") + (u.city ? " · " + esc(u.city) : "") + "<br>" +
+        "First: " + esc(dt(u.first)) + " · Last: " + esc(dt(u.last)) + "</div></div>";
+    }).join("") || '<div class="sub">No users yet.</div>';
+  }
+  async function load(tok) {
+    say("Loading…");
+    try {
+      var r = await fetch(API + "/users", { headers: { Authorization: "Bearer " + tok } }), j = await r.json();
+      if (r.status === 401) { sessionStorage.removeItem(TK); say("Please sign in again."); return; }
+      if (!j.ok) { say(j.e === "not admin" ? "This Gmail is not allowed. Sign in with jilanappsofficial@gmail.com." : "Error: " + j.e); return; }
+      all = j.users || []; document.getElementById("login").style.display = "none"; document.getElementById("app").style.display = "block"; say(""); render();
+    } catch (e) { say("Could not load (" + e.message + ")."); }
+  }
+  document.getElementById("q").oninput = render;
+  document.getElementById("csv").onclick = function () {
+    var f = ["name", "email", "brand", "model", "android", "app", "web", "city", "src", "first", "last"];
+    var s = f.join(",") + "\n" + all.map(function (u) { return f.map(function (k) { var v = (k === "first" || k === "last") ? dt(u[k]) : (u[k] || ""); return '"' + String(v).replace(/"/g, '""') + '"'; }).join(","); }).join("\n");
+    (navigator.clipboard ? navigator.clipboard.writeText(s) : Promise.reject()).then(function () { say("CSV copied."); }, function () { prompt("Copy:", s); });
+  };
+  var h = location.hash.replace(/^#/, ""), q = {};
+  h.split("&").forEach(function (x) { var i = x.indexOf("="); if (i > 0) { try { q[x.slice(0, i)] = decodeURIComponent(x.slice(i + 1)); } catch (e) {} } });
+  if (q.id_token || q.error) {
+    history.replaceState(null, "", location.pathname);
+    var st = sessionStorage.getItem(SK); sessionStorage.removeItem(SK);
+    if (q.error || !st || q.state !== st) say("Sign-in did not finish. Please try again.");
+    else { sessionStorage.setItem(TK, q.id_token); load(q.id_token); }
+  } else if (sessionStorage.getItem(TK)) load(sessionStorage.getItem(TK));
+})();
+</script>
+</body>
+</html>
