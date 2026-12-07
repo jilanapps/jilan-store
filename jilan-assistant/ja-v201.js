@@ -472,6 +472,7 @@ async function imgGenerate(prompt, out) {
     } catch (e) { res = null; }
   }
   const c2 = getChat();
+  if (res && window.jaMark) res = await jaMark(res);
   if (res) { const id = uid(); genImgs[id] = res; c2.push({ r: "a", t: prompt, gimg: id }); saveChat(c2); histPush("a", "🎨 image: " + prompt); renderChat(); const m = L("Tasveer tayyar hai", "Your image is ready"); out && out("🎨 " + esc(m)); nspeak(m); }
   else if (window.jaFreeImage) { const m = L("Tasveer nahi ban saki. Dobara try karein.", "Couldn't create the image. Try again."); c2.push({ r: "a", t: "⚠️ " + m, err: true }); saveChat(c2); renderChat(); out && out(esc(m)); nspeak(m); }
   else { const m = quota ? NOQ : "⚠️ Could not create the image. " + lastErr; c2.push({ r: "a", t: m, err: true }); saveChat(c2); renderChat(); out && out(esc(m)); nspeak(quota ? L("Aap ki key abhi tasveer nahi bana sakti", "Your key can't create images right now") : L("Tasveer nahi ban saki", "Could not create the image")); }

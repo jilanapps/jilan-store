@@ -155,6 +155,7 @@
     try { st("🎬 " + L("Video jor raha hoon…", "Putting the video together…")); v = await makeSlideshow(imgs, p => st("🎬 " + L("Video jor raha hoon… ", "Putting the video together… ") + Math.round(p * 100) + "%")); }
     catch (e) { v = null; }
     if (!v || !v.blob.size) { // recorder not available: still give the pictures
+      if (window.jaMark) for (let k = 0; k < imgs.length; k++) imgs[k] = await jaMark(imgs[k]);
       imgs.forEach((g, k) => { const id = uid(); genImgs[id] = g; c2.push({ r: "a", t: prompt + " (" + (k + 1) + ")", gimg: id }); });
       c2.push({ r: "a", t: L("Is phone par video jorna mumkin nahi hua, tasveerein upar hain.", "This phone could not join the video, so here are the pictures.") }); saveChat(c2); renderChat(); hfArmFinish(); return;
     }

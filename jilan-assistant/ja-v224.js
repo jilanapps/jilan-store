@@ -8,7 +8,7 @@
    - big generated images with Save/Share, bottom nav hidden while the keyboard is open. */
 (function () {
   "use strict";
-  var WEBV = "2.2.6";
+  var WEBV = "2.2.7";
   window.JA_WEBV = WEBV;
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -527,6 +527,7 @@
     if (ctx.fromAction) dropMaking(l);
     var c2 = getChat(), m;
     if (res) {
+      if (window.jaMark) res = await jaMark(res);
       var id = uid(); genImgs[id] = res;
       m = edited ? "" : itx(edit ? "editDone" : "ready", l);
       c2.push({ r: "a", t: m, cap: enP || undefined, gimg: id, edit: (edit && !edited) || undefined }); saveChat(c2);
