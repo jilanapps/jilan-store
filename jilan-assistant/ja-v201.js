@@ -692,7 +692,7 @@ window.v201FirstRun = function () {
   if (localStorage.getItem("ja_v201_setup")) return false;
   const opts = [["en", "English"], ["ur", "اردو"], ["ru", "Roman Urdu"], ["hi", "हिन्दी"], ["ar", "العربية"]].map(o => '<option value="' + o[0] + '"' + (o[0] === uiLang() ? " selected" : "") + ">" + o[1] + "</option>").join("");
   dialog("👋 Welcome to Jilan Assistant", '<div class="note" style="color:var(--txt)">Choose your language and tell me your name (optional).</div>', [{ label: "Skip", cls: "ghost", v: "skip" }, { label: "Continue", v: "ok" }],
-    '<label class="lb" for="frLang">Language</label><select id="frLang">' + opts + '</select><label class="lb" for="frName">Your name</label><input id="frName" maxlength="40" placeholder="e.g. Dr Asif" value="' + esc(userName()) + '"><button class="btn ghost sm full" id="frAcct" style="margin-top:8px">Use my Google account (optional)</button><div class="note" id="frNote" style="margin-top:6px">Sign-in is optional — the app works fully without it.</div>'
+    '<label class="lb" for="frLang">Language</label><select id="frLang">' + opts + '</select><label class="lb" for="frName">Your name</label><input id="frName" maxlength="40" placeholder="Enter your name" value="' + esc(userName()) + '"><button class="btn ghost sm full" id="frAcct" style="margin-top:8px">Use my Google account (optional)</button><div class="note" id="frNote" style="margin-top:6px">Sign-in is optional — the app works fully without it.</div>'
   ).then(v => {
     Sraw("ja_v201_setup", "1");
     if (v === "ok") { Sraw("ja_uilang", $("frLang").value); const nm = $("frName").value.trim().slice(0, 40); if (nm) { Sraw("ja_name", nm); N.call("setUserName", nm); } }
