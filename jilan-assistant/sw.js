@@ -1,7 +1,7 @@
 /* Jilan Assistant v2.0.1 — service worker
    Network-first for the app shell (so updates arrive immediately), cache fallback when offline. */
-const CACHE = "ja-v35";
-const ASSETS = ["./", "index.html", "ja-core.js", "ja-app.js", "ja-i18n.js", "ja-v201.js", "NotoNaskhArabic-Regular.ttf", "manifest.json", "icon-192.png", "icon-512.png", "privacy-policy.html", "ja-v21.js", "ja-ui21.js", "ja-v214.js", "ja-v215.js", "ja-v216.js", "ja-v217.js", "ja-v218.js", "ja-v219.js", "ja-v220.js", "ja-v221.js", "ja-v221.css", "ja-v222.js", "ja-v222.css", "ja-hl.js", "ja-v224.js", "ja-v224.css", "ja-v225.js", "ja-v225.css", "ja-v226.js", "ja-v226.css", "ja-v227.js", "ja-v228.js", "ja-v229.js", "ja-v230.js", "jsqr.js", "app-icon-96.png"];
+const CACHE = "ja-v36";
+const ASSETS = ["./", "index.html", "ja-core.js", "ja-app.js", "ja-i18n.js", "ja-v201.js", "NotoNaskhArabic-Regular.ttf", "manifest.json", "icon-192.png", "icon-512.png", "privacy-policy.html", "ja-v21.js", "ja-ui21.js", "ja-v214.js", "ja-v215.js", "ja-v216.js", "ja-v217.js", "ja-v218.js", "ja-v219.js", "ja-v220.js", "ja-v221.js", "ja-v221.css", "ja-v222.js", "ja-v222.css", "ja-hl.js", "ja-v224.js", "ja-v224.css", "ja-v225.js", "ja-v225.css", "ja-v226.js", "ja-v226.css", "ja-v227.js", "ja-v228.js", "ja-v229.js", "ja-v230.js", "ja-v231.js", "jsqr.js", "app-icon-96.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS.map((u) => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
