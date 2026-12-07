@@ -225,7 +225,7 @@
     return _ask.apply(this, arguments);
   };
 
-  function boot() { onAiCls(); ensureBack(); setRec(false); try { var vl = $("verLine"); if (vl) vl.textContent = vl.textContent.replace(/web [0-9]+\.[0-9]+(\.[0-9]+)?/, "web 2.2.7"); } catch (e) {} }
+  function boot() { onAiCls(); ensureBack(); setRec(false); try { var vl = $("verLine"); if (vl) vl.textContent = vl.textContent.replace(/web [0-9]+\.[0-9]+(\.[0-9]+)?/, "web 2.2.8"); } catch (e) {} }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
   setTimeout(boot, 800);
 })();

@@ -31,7 +31,7 @@
       return o;
     } catch (e) { return img; }
   };
-  function boot() { try { var vl = document.getElementById("verLine"); if (vl) vl.textContent = vl.textContent.replace(/web [0-9]+\.[0-9]+(\.[0-9]+)?/, "web 2.2.7"); } catch (e) {} }
+  function boot() { try { var vl = document.getElementById("verLine"); if (vl) vl.textContent = vl.textContent.replace(/web [0-9]+\.[0-9]+(\.[0-9]+)?/, "web 2.2.8"); } catch (e) {} }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
   setTimeout(boot, 1500);
 })();
