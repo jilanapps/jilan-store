@@ -6,7 +6,7 @@
    3) A reply cut off mid-stream (no finish from Google) is asked again once without streaming, so the line is complete. */
 (function () {
   "use strict";
-  var WEBV = "2.2.9";
+  var WEBV = "2.3.0";
   window.JA_WEBV = WEBV;
 
   function lg(t) { try { return JA.detectLang(t || ""); } catch (e) { return "en"; } }

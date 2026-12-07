@@ -7,7 +7,7 @@
       (Speaker identification is not possible; the APK update also stops listening ~1 s after you finish.) */
 (function () {
   "use strict";
-  var WEBV = "2.2.9";
+  var WEBV = "2.3.0";
   window.JA_WEBV = WEBV;
 
   /* ---------- 1) wake-name aliases ---------- */

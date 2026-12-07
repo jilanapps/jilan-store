@@ -8,7 +8,7 @@
    - big generated images with Save/Share, bottom nav hidden while the keyboard is open. */
 (function () {
   "use strict";
-  var WEBV = "2.2.9";
+  var WEBV = "2.3.0";
   window.JA_WEBV = WEBV;
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
