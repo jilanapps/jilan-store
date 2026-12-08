@@ -240,7 +240,7 @@
     var setDur = function () {
       var d = isFinite(pv.duration) && pv.duration > 0 ? pv.duration : (picked.recordedSec || 0);
       if (!d) return;
-      ed.dur = d; if (!ed.trim[1]) ed.trim = [0, d];
+      ed.dur = d; if (!ed.trim[1]) ed.trim = [0, Math.min(d, L.MAX_SEC * ed.speed)];
       layoutLayer(); paintItems(); paintNote();
     };
     if (pv.readyState >= 1) setDur(); else pv.addEventListener('loadedmetadata', setDur, { once: true });
@@ -360,6 +360,7 @@
         var upd = function (which) {
           var a = +$('#trS', sh).value, b = +$('#trE', sh).value;
           if (b - a < 1) { if (which === 's') a = Math.max(0, b - 1); else b = Math.min(d, a + 1); $('#trS', sh).value = a; $('#trE', sh).value = b; }
+          var mx = L.MAX_SEC * ed.speed; if (b - a > mx) { if (which === 's') b = Math.min(d, a + mx); else a = Math.max(0, b - mx); $('#trS', sh).value = a; $('#trE', sh).value = b; }
           ed.trim = [a, b]; $('#trA', sh).textContent = L.fmtTime(a); $('#trB', sh).textContent = L.fmtTime(b);
           $('#trLen', sh).textContent = 'Length: ' + ((b - a) / ed.speed).toFixed(1) + ' s';
           pv.currentTime = which === 's' ? a : Math.max(a, b - 0.5);

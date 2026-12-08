@@ -1087,7 +1087,7 @@
     // handle can stop being readable later, which made the upload fail.
     var keep = (f.size <= 60 * 1024 * 1024 && f.arrayBuffer) ? f.arrayBuffer().then(function (b) { return new Blob([b], { type: f.type || 'video/mp4' }); }, function () { return f; }) : Promise.resolve(f);
     keep.then(function (fb) { f = fb; return M.probe(f); }).then(function (info) {
-      if (info.duration && info.duration > MAX_SEC + 0.5) { URL.revokeObjectURL(info.url); toast('Please choose a video of 60 seconds or less.'); return; }
+      if (info.duration && info.duration > MAX_SEC + 0.5) { toast('Long video: first 60 seconds selected. Tap Trim to choose another part.'); }
       showPreview(f, info.url, 0);
     }).catch(function (e) { toast(errMsg(e)); });
   });
