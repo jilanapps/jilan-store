@@ -353,20 +353,70 @@
         }); });
       });
     } else if (name === 'trim') {
-      var d = ed.dur || 1;
-      sheet('Trim', '<div class="field"><label>Start: <b id="trA">' + L.fmtTime(ed.trim[0]) + '</b></label><input type="range" id="trS" min="0" max="' + d + '" step="0.1" value="' + ed.trim[0] + '"></div>' +
-        '<div class="field"><label>End: <b id="trB">' + L.fmtTime(ed.trim[1]) + '</b></label><input type="range" id="trE" min="0" max="' + d + '" step="0.1" value="' + ed.trim[1] + '"></div>' +
-        '<p class="note" id="trLen"></p><button class="bigbtn small" id="trOk">Done</button>', function (sh) {
-        var upd = function (which) {
-          var a = +$('#trS', sh).value, b = +$('#trE', sh).value;
-          if (b - a < 1) { if (which === 's') a = Math.max(0, b - 1); else b = Math.min(d, a + 1); $('#trS', sh).value = a; $('#trE', sh).value = b; }
-          var mx = L.MAX_SEC * ed.speed; if (b - a > mx) { if (which === 's') b = Math.min(d, a + mx); else a = Math.max(0, b - mx); $('#trS', sh).value = a; $('#trE', sh).value = b; }
-          ed.trim = [a, b]; $('#trA', sh).textContent = L.fmtTime(a); $('#trB', sh).textContent = L.fmtTime(b);
-          $('#trLen', sh).textContent = 'Length: ' + ((b - a) / ed.speed).toFixed(1) + ' s';
-          pv.currentTime = which === 's' ? a : Math.max(a, b - 0.5);
+      var d = ed.dur || 1, mx = Math.min(d, L.MAX_SEC * ed.speed), MIN = 1;
+      sheet('Trim', '<div class="jt-wrap"><div class="jt-strip" id="jtStrip"></div>' +
+        '<div class="jt-dim" id="jtDimL"></div><div class="jt-dim" id="jtDimR"></div>' +
+        '<div class="jt-win" id="jtWin"><div class="jt-h jt-hl" id="jtHL"><i></i></div><div class="jt-h jt-hr" id="jtHR"><i></i></div></div>' +
+        '<div class="jt-ph" id="jtPh"></div></div>' +
+        '<div class="jt-times"><span>Start <b id="trA"></b></span><span id="trLen"></span><span>End <b id="trB"></b></span></div>' +
+        '<div class="jt-btns"><button class="chip" data-n="s-">Start -1s</button><button class="chip" data-n="s+">Start +1s</button><button class="chip" data-n="e-">End -1s</button><button class="chip" data-n="e+">End +1s</button></div>' +
+        '<div class="jt-btns"><button class="chip" data-n="first">First 60s</button><button class="chip" data-n="mid">Middle</button><button class="chip" data-n="last">Last 60s</button><button class="chip" data-n="all">Reset</button></div>' +
+        '<p class="note">Drag the left or right handle, or drag the middle box to move the part. Max 60 seconds.</p>' +
+        '<button class="bigbtn small" id="trOk">Done</button>', function (sh) {
+        var strip = $('#jtStrip', sh), win = $('#jtWin', sh);
+        var a = ed.trim[0], b = ed.trim[1] || mx;
+        var W = function () { return strip.getBoundingClientRect().width || 1; };
+        var paint = function (seekTo) {
+          var w = W(), x1 = a / d * w, x2 = b / d * w;
+          win.style.left = x1 + 'px'; win.style.width = Math.max(24, x2 - x1) + 'px';
+          $('#jtDimL', sh).style.width = x1 + 'px'; $('#jtDimR', sh).style.left = x2 + 'px';
+          $('#trA', sh).textContent = L.fmtTime(a); $('#trB', sh).textContent = L.fmtTime(b);
+          $('#trLen', sh).textContent = ((b - a) / ed.speed).toFixed(1) + ' s';
+          ed.trim = [a, b];
+          if (seekTo != null) { try { pv.pause(); pv.currentTime = seekTo; } catch (e) {} }
         };
-        $('#trS', sh).addEventListener('input', function () { upd('s'); }); $('#trE', sh).addEventListener('input', function () { upd('e'); });
-        upd('s');
+        var fix = function (which) {
+          a = Math.max(0, Math.min(a, d)); b = Math.max(0, Math.min(b, d));
+          if (b - a < MIN) { if (which === 's') a = Math.max(0, b - MIN); else b = Math.min(d, a + MIN); }
+          if (b - a > mx) { if (which === 's') b = a + mx; else a = b - mx; }
+          if (a < 0) { b -= a; a = 0; } if (b > d) { a -= b - d; b = d; }
+        };
+        var drag = function (el, which) {
+          el.addEventListener('pointerdown', function (e) {
+            e.preventDefault(); e.stopPropagation(); try { el.setPointerCapture(e.pointerId); } catch (x) {}
+            var x0 = e.clientX, a0 = a, b0 = b, len = b - a;
+            var mv = function (ev) {
+              var dt = (ev.clientX - x0) / W() * d;
+              if (which === 's') { a = a0 + dt; fix('s'); paint(a); }
+              else if (which === 'e') { b = b0 + dt; fix('e'); paint(Math.max(a, b - 0.3)); }
+              else { a = Math.max(0, Math.min(d - len, a0 + dt)); b = a + len; paint(a); }
+            };
+            var up = function () { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); };
+            el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+          });
+        };
+        drag($('#jtHL', sh), 's'); drag($('#jtHR', sh), 'e'); drag(win, 'm');
+        strip.addEventListener('pointerdown', function (e) {
+          var t = (e.clientX - strip.getBoundingClientRect().left) / W() * d, len = b - a;
+          a = Math.max(0, Math.min(d - len, t - len / 2)); b = a + len; paint(a);
+        });
+        $$('.jt-btns .chip', sh).forEach(function (c) { c.addEventListener('click', function () {
+          var n = c.dataset.n;
+          if (n === 's-') { a -= 1; fix('s'); } else if (n === 's+') { a += 1; fix('s'); }
+          else if (n === 'e-') { b -= 1; fix('e'); } else if (n === 'e+') { b += 1; fix('e'); }
+          else if (n === 'first') { a = 0; b = mx; } else if (n === 'last') { b = d; a = d - mx; }
+          else if (n === 'mid') { a = (d - mx) / 2; b = a + mx; } else if (n === 'all') { a = 0; b = mx; }
+          paint(n.charAt(0) === 'e' && n.length === 2 ? Math.max(a, b - 0.3) : a);
+        }); });
+        // filmstrip thumbnails
+        var N = 8, tv = document.createElement('video'); tv.muted = true; tv.playsInline = true; tv.preload = 'auto'; tv.src = pv.currentSrc || pv.src;
+        for (var i = 0; i < N; i++) { var cv = document.createElement('canvas'); cv.width = 54; cv.height = 96; strip.appendChild(cv); }
+        var k = 0, cvs = strip.querySelectorAll('canvas');
+        var next = function () { if (k >= N || !document.body.contains(strip)) { tv.removeAttribute('src'); return; } try { tv.currentTime = Math.min(d - 0.1, (k + 0.5) * d / N); } catch (e) {} };
+        tv.addEventListener('seeked', function () { try { var c = cvs[k].getContext('2d'), vw = tv.videoWidth, vh = tv.videoHeight, s = Math.max(54 / vw, 96 / vh); c.drawImage(tv, (54 - vw * s) / 2, (96 - vh * s) / 2, vw * s, vh * s); } catch (e) {} k++; next(); });
+        tv.addEventListener('loadeddata', next, { once: true });
+        var tick = setInterval(function () { if (!document.body.contains(strip)) return clearInterval(tick); $('#jtPh', sh).style.left = (pv.currentTime / d * W()) + 'px'; }, 120);
+        setTimeout(function () { paint(a); }, 30);
         $('#trOk', sh).addEventListener('click', function () { JR().closeSheet(function () { pv.currentTime = ed.trim[0]; pv.play().catch(function () {}); paintNote(); }); });
       });
     } else if (name === 'cover') {
