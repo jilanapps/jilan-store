@@ -207,12 +207,13 @@
         fresh = fresh.filter(function (v) { return !shown[v.id]; });
         f.cached = false;
       }
+      if (mode === 'foryou' && window.JRW) fresh = JRW.preferNew(fresh, f); // v1.8.2: unwatched reels first
       f.items = f.items.concat(fresh);
       if (feedMode === mode) appendReels($('#feed'), fresh);
       showFeedEmpty();
       if (window.JRSplashDone) window.JRSplashDone();
       // a page that was all filtered out: fetch the next one
-      if (!fresh.length && !f.done && feedMode === mode && f.items.length < 3) return loadFeedPage(mode);
+      if (!fresh.length && !f.done && feedMode === mode) return loadFeedPage(mode); // never stall on a page with nothing new
     }).catch(function (e) {
       f.loading = false; console.error(e);
       if (window.JRSplashDone) window.JRSplashDone();
@@ -261,6 +262,18 @@
     }
     else { appendReels($('#feed'), feeds[mode].items.filter(visible)); showFeedEmpty(); }
   }
+  // v1.8.2: new reels keep coming — every 2 min (app open, online) look for posts newer than the feed and add them
+  setInterval(function () {
+    var f = feeds.foryou;
+    if (!f || f.loading || !A.ready || !navigator.onLine || document.hidden || !f.items.length) return;
+    Api.feedPage(null, 10).then(function (r) {
+      var have = {}; f.items.concat(f.later || []).forEach(function (v) { have[v.id] = 1; });
+      var add = remember(r.items).filter(visible).filter(function (v) { return !have[v.id] && !(window.JRW && JRW.isSeen(v.id)); });
+      if (!add.length) return;
+      f.items = f.items.concat(add);
+      if (feedMode === 'foryou') { appendReels($('#feed'), add); toast(add.length === 1 ? '1 new reel added' : add.length + ' new reels added'); }
+    }).catch(function () {});
+  }, 120000);
   function maybeMore(reel) {
     var c = reel.parentNode; if (!c || c.id !== 'feed') return;
     var list = $$('.reel', c);
@@ -793,6 +806,7 @@
       '<button class="opt" data-a="blocked">' + ICON.block + 'Blocked accounts</button>' +
       '<button class="opt" data-a="offline">' + (ICON.download || ICON.play) + 'Offline videos</button>' +
       (window.JRX ? JRX.settingsHtml() : '') +
+      (window.JRW ? JRW.settingsHtml() : '') +
       (Api.isAdmin ? '<div class="opt-sec">Admin</div><button class="opt" data-a="admin">' + ICON.shield + 'Admin panel</button>' : '') +
       '<div class="opt-sec">Support and legal</div>' +
       (shell ? '<button class="opt" data-a="update">' + ICON.refresh + 'Check for updates' + (availableVersion ? ' (v' + esc(availableVersion) + ' ready)' : '') + '</button>' : '') +
@@ -806,6 +820,7 @@
       '<button class="opt red" data-a="delete">' + ICON.trash + 'Delete account</button></div>', function (sh) {
       var on = function (a, fn) { var b = $('[data-a=' + a + ']', sh); if (b) b.addEventListener('click', function () { closeSheet(fn); }); };
       if (window.JRX) JRX.wireSettings(sh, on);
+      if (window.JRW) JRW.wireSettings(sh, on);
       on('edit', editProfile);
       on('offline', function () { if (window.JR16) JR16.openOffline(); });
       on('pass', openChangePassword);
