@@ -155,8 +155,8 @@
   // =====================================================================
   // 2. Video status (chunked into hidden part docs)
   // =====================================================================
-  JC.STATUS_VIDEO_MAX_SEC = 30;
-  JC.STATUS_VIDEO_MAX_BYTES = 2900000;
+  JC.STATUS_VIDEO_MAX_SEC = 90;   // v4.28: was 30 (1:30)
+  JC.STATUS_VIDEO_MAX_BYTES = 3145728; // v4.28: 6 parts x 700k chars
   JC.STATUS_VIDEO_PART_CHARS = 700000;
   JC.STATUS_VIDEO_MAX_PARTS = 6;
   function itemsCol(uid) { return JC.db.collection("statuses").doc(uid).collection("items"); }
@@ -196,9 +196,19 @@
       return seekTo(v, Math.min(0.6, (meta.dur || 1) / 3)).then(function () {
         meta.thumb = thumbOf(v);
         var limit = Math.min(JC.STATUS_VIDEO_MAX_SEC, meta.dur || JC.STATUS_VIDEO_MAX_SEC);
-        if (meta.dur > JC.STATUS_VIDEO_MAX_SEC) toast("Only the first 30 seconds will be posted.");
+        if (meta.dur > JC.STATUS_VIDEO_MAX_SEC) toast("Only the first " + JC.STATUS_VIDEO_MAX_SEC + " seconds will be posted.");
         var small = file.size <= 1500000 && meta.dur <= JC.STATUS_VIDEO_MAX_SEC && /^video\/(mp4|webm)$/.test(file.type);
-        if (small) return { blob: file, mime: file.type, w: v.videoWidth, h: v.videoHeight };
+        // v4.28: in-app camera clips are already low bitrate — post as they are.
+        var cam = JC._camDur > 0 && JC._camDur <= JC.STATUS_VIDEO_MAX_SEC + 0.5 && file.size <= JC.STATUS_VIDEO_MAX_BYTES && /^video\/(mp4|webm)$/.test(file.type);
+        if (small || cam) return { blob: file, mime: file.type, w: v.videoWidth, h: v.videoHeight };
+        // v4.28: robust compressor (retries other format / smaller size, checks size).
+        if (JC.compressVideoRange) {
+          var lp = -1;
+          return JC.compressVideoRange(url, 0, limit, function (f) {
+            var pct = Math.round((f || 0) * 10) * 10;
+            if (pct !== lp && pct > 0 && pct < 100) { lp = pct; toast("Preparing video status… " + pct + "%"); }
+          });
+        }
         if (!JC.compressVideo) throw new Error("no-encoder");
         var lastPct = -1;
         // compressVideo sizes its bitrate for 3 MB; for 30 s that is ~2.6 MB.

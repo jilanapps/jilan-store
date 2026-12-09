@@ -1,5 +1,5 @@
 // Jilan Chat v4.27 — camera for Status.
-// Add status sheet gets "Camera photo" and "Camera video (up to 30 s)".
+// Add status sheet gets "Camera photo" and "Camera video (up to 1:30)".
 // Uses the in-app camera (getUserMedia), because the APK's file chooser
 // opens only the gallery (it ignores the HTML capture attribute).
 // Photo/video then go through the normal status posting (JC.postMediaStatus).
@@ -7,7 +7,7 @@
   var JC = window.JC = window.JC || {};
   function $(id) { return document.getElementById(id); }
   function toast(t) { if (JC.toast) JC.toast(t); }
-  var MAX = 30;
+  var MAX = 90; // v4.28: was 30 (1:30)
   var stream = null, facing = "environment", mode = "photo", rec = null, chunks = [], recStart = 0, tick = null, captured = null, capUrl = "";
 
   function svg(p) { return '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="' + p + '"/></svg>'; }
@@ -21,11 +21,11 @@
     a.innerHTML = '<span class="sas-ic">' + svg(CAM) + '</span><span>Camera photo</span>';
     var b = document.createElement("button");
     b.type = "button"; b.className = "sas-row"; b.id = "sasCamVideo";
-    b.innerHTML = '<span class="sas-ic">' + svg(VID) + '</span><span>Camera video (up to 30 s)</span>';
+    b.innerHTML = '<span class="sas-ic">' + svg(VID) + '</span><span>Camera video (up to 1:30)</span>';
     p.parentNode.insertBefore(a, p);
     p.parentNode.insertBefore(b, p);
     var pl = p.querySelector("span:last-child"); if (pl) pl.textContent = "Photo from gallery";
-    var v = $("sasVideo"), vl = v && v.querySelector("span:last-child"); if (vl) vl.textContent = "Video from gallery (up to 30 s)";
+    var v = $("sasVideo"), vl = v && v.querySelector("span:last-child"); if (vl) vl.textContent = "Video from gallery (up to 1:30)";
     a.addEventListener("click", function () { if (JC.closeStatusAddSheet) JC.closeStatusAddSheet(); openCam("photo"); });
     b.addEventListener("click", function () { if (JC.closeStatusAddSheet) JC.closeStatusAddSheet(); openCam("video"); });
   }
@@ -38,7 +38,7 @@
       '<video id="scVideo" autoplay playsinline muted></video>' +
       '<img id="scShot" class="hidden" alt="Captured photo">' +
       '<video id="scPlay" class="hidden" playsinline controls loop></video>' +
-      '<div class="sc-top"><button type="button" id="scClose" class="sc-btn" aria-label="Close">✕</button><span id="scTimer" class="sc-timer hidden">0:00 / 0:30</span><span></span></div>' +
+      '<div class="sc-top"><button type="button" id="scClose" class="sc-btn" aria-label="Close">✕</button><span id="scTimer" class="sc-timer hidden">0:00 / 1:30</span><span></span></div>' +
       '<div class="sc-bottom" id="scLive"><span class="sc-side"></span><button type="button" id="scShutter" class="sc-shutter" aria-label="Take"></button><button type="button" id="scFlip" class="sc-btn" aria-label="Flip camera">Flip</button></div>' +
       '<div class="sc-bottom hidden" id="scReview"><button type="button" id="scRetake" class="sc-pill">Retake</button><button type="button" id="scPost" class="sc-pill sc-post">Post status</button></div>';
     document.body.appendChild(d);
@@ -58,7 +58,7 @@
   function showLive() {
     $("scVideo").classList.remove("hidden"); $("scShot").classList.add("hidden"); $("scPlay").classList.add("hidden");
     $("scLive").classList.remove("hidden"); $("scReview").classList.add("hidden");
-    $("scTimer").classList.toggle("hidden", mode !== "video"); $("scTimer").textContent = "0:00 / 0:30";
+    $("scTimer").classList.toggle("hidden", mode !== "video"); $("scTimer").textContent = "0:00 / 1:30";
     $("scShutter").classList.toggle("video", mode === "video"); $("scShutter").classList.remove("rec");
     $("scFlip").classList.remove("hidden");
   }
@@ -121,13 +121,13 @@
     for (var i = 0; i < list.length; i++) { try { if (MediaRecorder.isTypeSupported(list[i])) return list[i]; } catch (e) {} }
     return "";
   }
-  function fmt(s) { s = Math.floor(s); return "0:" + (s < 10 ? "0" : "") + s; }
+  function fmt(s) { s = Math.floor(s); var m = Math.floor(s / 60); s = s % 60; return m + ":" + (s < 10 ? "0" : "") + s; }
   function startRec() {
     if (!stream) { toast("Camera is not ready yet."); return; }
     var mime = pickMime();
     if (mime === null) { toast("Video recording is not supported here. Use Video from gallery."); return; }
     chunks = [];
-    try { rec = new MediaRecorder(stream, { mimeType: mime || undefined, videoBitsPerSecond: 320000, audioBitsPerSecond: 48000 }); }
+    try { rec = new MediaRecorder(stream, { mimeType: mime || undefined, videoBitsPerSecond: 900000, audioBitsPerSecond: 48000 }); }
     catch (e) { try { rec = new MediaRecorder(stream); } catch (e2) { toast("Video recording is not supported here."); rec = null; return; } }
     rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
     rec.onstop = function () {
@@ -147,7 +147,7 @@
     $("scShutter").classList.add("rec"); $("scFlip").classList.add("hidden");
     tick = setInterval(function () {
       var s = (Date.now() - recStart) / 1000;
-      $("scTimer").textContent = fmt(Math.min(MAX, s)) + " / 0:30";
+      $("scTimer").textContent = fmt(Math.min(MAX, s)) + " / 1:30";
       if (s >= MAX) stopRec();
     }, 250);
   }
@@ -161,7 +161,7 @@
     captured = null;
     closeCam();
     JC._camDur = f._jcDur || 0;
-    setTimeout(function () { JC._camDur = 0; }, 60000);
+    setTimeout(function () { JC._camDur = 0; }, 180000);
     if (JC.postMediaStatus) JC.postMediaStatus(f);
   }
 

@@ -3,7 +3,7 @@
 //     order, with a clear "Sending 2 of 5" progress and a reason when one fails.
 //  2. WhatsApp-style preview before sending: photo CROP (free / square / 4:3 /
 //     16:9) + ROTATE; video TRIM (pick the part to send).
-//  3. Videos longer than 1 minute: the trim screen opens with the first minute
+//  3. Videos longer than the limit (1 min; 5 min from v4.28): the trim screen opens with the first minute
 //     selected; the chosen part (max 1 min) is made smaller on the phone and
 //     sent. Compression: retries another format / a smaller size if needed.
 //  4. Faster start: QR library loads only when "My QR code" opens; unused
@@ -487,7 +487,7 @@
     var len = (it.end || d) - it.start, MAX = JC.VIDEO_MAX_SEC || 60;
     $("meTrimText").textContent = d ? fmtDur(it.start) + " – " + fmtDur(it.end) + "  ·  " + fmtDur(len) + " selected of " + fmtDur(d) : "Loading video…";
     $("meTrimNote").textContent = d > MAX + 0.5
-      ? "This video is longer than 1 minute. Drag the handles to pick the part to send (max 1 minute)."
+      ? "This video is longer than " + (MAX >= 120 ? Math.round(MAX / 60) + " minutes" : "1 minute") + ". Drag the handles to pick the part to send (max " + (MAX >= 120 ? Math.round(MAX / 60) + " minutes" : "1 minute") + ")."
       : "Drag the handles to cut the start or end. Videos are made smaller to send, so quality is lower.";
     paintPlayhead();
   }
@@ -640,7 +640,7 @@
   JC._mimeList420 = mimeList;
   function bitrateFor(sec, factor) {
     var max = JC.VIDEO_MAX_BYTES || 3145728;
-    var total = (max * 0.82 * 8) / Math.max(1, sec);
+    var total = (max * 0.66 * 8) / Math.max(1, sec);
     return Math.max(150000, Math.min(1200000, Math.round((total - 48000) * (factor || 1))));
   }
   function scaleFor(w, h, short) {
@@ -815,8 +815,14 @@
       ghost.setSize(fmtSize(out.blob.size));
       if (out.silent && !opts.quiet) toast("This phone could not keep the sound. Sending video without sound.");
       return readBase64(out.blob).then(function (b64) {
-        var parts = JC.splitVideoChunks(b64);
-        if (parts.length > (JC.VIDEO_MAX_CHUNKS || 6)) throw new Error("too-big");
+        // v4.28: spread the video over up to 6 smaller pieces (each write is
+        // smaller, so it gets through on a weak mobile connection).
+        var MAXC = JC.VIDEO_MAX_CHUNKS || 6, CH = JC.VIDEO_CHUNK_CHARS || 700000;
+        var per = Math.min(CH, Math.max(240000, Math.ceil(b64.length / MAXC)));
+        var parts = [];
+        for (var pi = 0; pi < b64.length; pi += per) parts.push(b64.slice(pi, pi + per));
+        if (!parts.length) parts.push("");
+        if (parts.length > MAXC) throw new Error("too-big");
         var video = { thumb: meta.thumb, chunks: parts.length, size: out.blob.size, mime: out.mime, w: out.w | 0, h: out.h | 0 };
         var dur = Math.max(1, Math.min(MAXS, Math.round(len || meta.dur || 1)));
         return new Promise(function (resolveAll) {
@@ -824,11 +830,31 @@
             var col = JC.db.collection(isGroup ? "groups" : "chats").doc(chatId).collection("messages");
             var id = col.doc().id, i = 0;
             ghost.progress("Sending 0 of " + parts.length, 0.5);
+            // v4.28: one piece write, with a watchdog. Cancel (X) works at once,
+            // a stuck write gives up after ~2 minutes with no progress (Retry),
+            // and the send queue never hangs behind a stuck video.
+            function putChunk(n) {
+              return new Promise(function (res, rej) {
+                var done = false, waited = 0, last = Date.now();
+                var w = setInterval(function () {
+                  if (done) return;
+                  if (ghost.cancelled) { done = true; clearInterval(w); rej(new Error("cancelled")); return; }
+                  var now = Date.now(), dt = now - last; last = now;
+                  if (navigator.onLine === false) { ghost.progress("Waiting for internet… " + n + " of " + parts.length, 0.5 + 0.5 * (n / parts.length)); return; }
+                  waited += dt;
+                  if (waited > 20000) ghost.progress("Sending " + n + " of " + parts.length + " · slow internet…", 0.5 + 0.5 * (n / parts.length));
+                  if (waited > (JC.VIDEO_CHUNK_TIMEOUT_MS || 120000)) { done = true; clearInterval(w); rej(new Error("chunk-timeout")); }
+                }, 500);
+                JC.videoChunkRef(chatId, isGroup, id, n).set({ d: parts[n], i: n, by: JC.currentUser.uid }).then(function () {
+                  if (done) return; done = true; clearInterval(w); res();
+                }, function (e) { if (done) return; done = true; clearInterval(w); rej(e); });
+              });
+            }
             function next() {
               if (ghost.cancelled) return Promise.reject(new Error("cancelled"));
               if (i >= parts.length) return Promise.resolve();
               var n = i;
-              return JC.videoChunkRef(chatId, isGroup, id, n).set({ d: parts[n], i: n, by: JC.currentUser.uid }).then(function () {
+              return putChunk(n).then(function () {
                 i++; ghost.progress("Sending " + i + " of " + parts.length, 0.5 + 0.5 * (i / parts.length));
                 return next();
               });
@@ -840,11 +866,24 @@
               if (viewOnce) pendingVO = "video";
               return JC.sendCurrentMessage({ type: "video", _docId: id, durationSec: dur, video: video, viewOnce: viewOnce || undefined });
             }).then(function () { resolveAll({ ok: true }); }).catch(function (e) {
-              for (var k = 0; k < i; k++) JC.videoChunkRef(chatId, isGroup, id, k).delete().catch(function () {});
-              if (ghost.cancelled) { resolveAll({ ok: false, why: "cancelled" }); return; }
+              var sent = i;
+              // Pieces of this try are removed (a retry uses a fresh message id).
+              setTimeout(function () { for (var k = 0; k <= Math.min(sent, parts.length - 1); k++) JC.videoChunkRef(chatId, isGroup, id, k).delete().catch(function () {}); }, 1500);
+              if (ghost.cancelled || (e && e.message === "cancelled")) { ghost.remove(); resolveAll({ ok: false, why: "cancelled" }); return; }
               if (!ghost.el.parentNode) appendGhost(ghost.el);
-              ghost.fail("Not sent", function () { var vb = ghost.el.querySelector(".vbub"); vb.classList.remove("failed"); vb.classList.add("sending"); upload(); });
-              resolveAll({ ok: false, why: "upload failed — tap Retry on the video" });
+              var slow = e && e.message === "chunk-timeout";
+              ghost.fail(slow ? "Internet too slow — tap Retry" : "Not sent — tap Retry", function () {
+                if (JC.currentChatId !== chatId) { toast("Open the same chat to retry."); return; }
+                ghost.cancelled = false;
+                var vb = ghost.el.querySelector(".vbub"); vb.classList.remove("failed"); vb.classList.add("sending");
+                var ov = ghost.el.querySelector(".vb-overlay");
+                ov.innerHTML = '<div class="vb-ring"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" class="vr-bg"/><circle cx="20" cy="20" r="17" class="vr-fg" stroke-dasharray="106.8" stroke-dashoffset="106.8"/></svg><button type="button" class="vb-cancel" aria-label="Cancel">✕</button></div>';
+        var tk = ghost.el.querySelector(".meta .ticks"); if (tk) tk.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm.5 5H11v6l5.2 3.2.8-1.3-4.5-2.7V7z"/></svg>';
+                ov.querySelector(".vb-cancel").addEventListener("click", function (ev) { ev.stopPropagation(); ghost.cancelled = true; ghost.remove(); toast("Video cancelled"); });
+                var m = ghost.el.querySelector(".meta .ticks"); if (m && JC.CLOCK_HTML) m.innerHTML = JC.CLOCK_HTML;
+                upload();
+              });
+              resolveAll({ ok: false, why: slow ? "internet too slow — tap Retry on the video" : "upload failed — tap Retry on the video" });
             });
           }
           upload();
