@@ -23,7 +23,7 @@ footer{text-align:center;color:#5b6675;font-size:.9rem;padding:24px 16px}
 <body>
 <header>
   <h1>Jilan Chat — Privacy Policy</h1>
-  <p>Developer: Jilan Apps Official · Effective date: 23 November 2026</p>
+  <p>Developer: Jilan Apps Official · Effective date: 9 December 2026</p>
 </header>
 <main>
 
@@ -66,6 +66,7 @@ footer{text-align:center;color:#5b6675;font-size:.9rem;padding:24px 16px}
 <li>Data is stored on Google Firebase (Firebase Authentication and Cloud Firestore), operated by Google, in the asia-south1 region. Data is encrypted in transit (HTTPS/TLS) and at rest by Google.</li>
 <li><strong>Important:</strong> messages are private between the participants by access rules, but they are <strong>not end-to-end encrypted</strong>. They are stored on Google's servers in a form that the service infrastructure can technically read. Please do not send highly sensitive information such as passwords or bank details.</li>
 <li><strong>Calls</strong> are peer-to-peer (WebRTC). Audio and video travel directly between the two phones, encrypted by WebRTC (DTLS-SRTP). Google's public STUN servers are used only to help the two phones find each other; call audio/video is not stored by us.</li>
+<li><strong>Videos</strong> in chats (except view-once) and video statuses are stored on <strong>Cloudinary</strong>, a video hosting service, under a long random link. They are not listed publicly, but anyone who is given that exact link can open the video. A small Cloudflare service, operated for us, checks your login and deletes these videos from Cloudinary as described in section 5.</li>
 <li><strong>Nearby chat</strong> (Bluetooth) messages go directly from phone to phone, are kept only in memory while the Nearby screen is open, and are never uploaded.</li>
 </ul>
 </section>
@@ -73,8 +74,11 @@ footer{text-align:center;color:#5b6675;font-size:.9rem;padding:24px 16px}
 <section>
 <h2>5. Data retention</h2>
 <ul>
-<li>Photos and voice notes are kept in compressed form with the chat. We are adding automatic deletion of chat media after <strong>3 days</strong>; until that is live, media stays until the chat or account is deleted. Media you save to your own phone's gallery stays on your phone.</li>
-<li>Status updates disappear after 24 hours.</li>
+<li>There is <strong>no automatic deletion</strong> of chats or media unless you choose it. Photos, voice notes and videos stay until the sender deletes them for everyone, or the chat or account is deleted.</li>
+<li><strong>Delete for everyone:</strong> when the sender deletes a message for everyone, it is removed for all participants, and a video is also permanently deleted from our video storage. A copy that someone already forwarded to another chat stays in that chat until its own sender deletes it.</li>
+<li><strong>Disappearing messages</strong> are off by default. Anyone in a chat (in groups, an admin) can turn them on for that chat in the chat menu: "Disappearing messages" (24 hours or 7 days). When the time ends the message is removed, and its video is permanently deleted from our video storage.</li>
+<li><strong>Status updates</strong> disappear after 24 hours. A status video is then permanently deleted from our video storage, or earlier if you delete the status yourself.</li>
+<li>Anything a person has saved to their own phone's gallery stays on their phone; we cannot and do not delete it.</li>
 <li>Text messages and your account remain until you delete them or ask us to delete your account.</li>
 </ul>
 </section>

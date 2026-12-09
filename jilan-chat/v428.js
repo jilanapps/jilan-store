@@ -195,7 +195,8 @@
             cld: { v: 1, dur: dur, w: up.w | 0, h: up.h | 0, bytes: up.bytes | 0 } };
           if (dur <= 70) msg.durationSec = dur;
           ghost.remove();
-          return JC.sendCurrentMessage(msg);
+          var regChat = (JC.currentChatIsGroup ? "groups/" : "chats/") + chatId;
+          return Promise.resolve(JC.sendCurrentMessage(msg)).then(function (x) { if (JC.cldReg) JC.cldReg({ chat: regChat, id: up.id }); return x; });
         }).then(function () { settle({ ok: true }); }, failUI);
       }
       run();
@@ -260,7 +261,8 @@
           createdAt: firebase.firestore.FieldValue.serverTimestamp(),
           expiresAt: firebase.firestore.Timestamp.fromMillis(exp)
         };
-        return JC.db.collection("statuses").doc(uid).collection("items").doc().set(doc);
+        var sref = JC.db.collection("statuses").doc(uid).collection("items").doc();
+        return sref.set(doc).then(function () { if (JC.cldReg) JC.cldReg({ path: sref.path, id: up.id }); });
       });
     }).then(function () {
       try { if (JC.closeStatusComposer) JC.closeStatusComposer(); } catch (e) {}
@@ -315,6 +317,7 @@
           mediaName: m.mediaName, mediaMime: "video/mp4", cld: { v: 1, dur: c.dur | 0, w: c.w | 0, h: c.h | 0, bytes: c.bytes | 0 } };
         if ((c.dur | 0) > 0 && (c.dur | 0) <= 70) msg.durationSec = c.dur | 0;
         return root.collection("messages").add(msg).then(function () {
+          if (JC.cldReg) JC.cldReg({ chat: root.path, id: m.mediaName });
           if (JC.notifyAfterSend) JC.notifyAfterSend(isGroup, id, entry.otherUid, msg);
           if (isGroup) return root.update({ lastMessage: "Video", lastMessageAt: now });
           return root.update({ lastMessage: "Video", lastMessageAt: now, lastSenderId: uid }).then(function () {
