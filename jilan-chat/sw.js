@@ -9,8 +9,8 @@
 // (never a half-old, half-new app).
 // Never touches Firestore/Firebase traffic (cross-origin), APK files,
 // version.json or this file.
-var VERSION = "jc-shell-v4.29";
-var WEB = "4.29";
+var VERSION = "jc-shell-v4.29.1";
+var WEB = "4.29.1";
 var SHELL = [
   "./", "index.html", "popguard.js", "style.css", "polish.css", "icon-192.png",
   "firebase-app-compat.js", "firebase-auth-compat.js", "firebase-firestore-compat.js",
