@@ -629,10 +629,12 @@
     if (cur) out.push(cur); return out.slice(0, 3);
   }
   function roundRect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
-  function recorderFor(canvas, audioTrack) {
+  function recorderFor(canvas, audioTrack, sec) {
     var st = canvas.captureStream(30); if (audioTrack) st.addTrack(audioTrack);
     var mime = M.pickMime();
-    var mr = new MediaRecorder(st, mime ? { mimeType: mime, videoBitsPerSecond: 1000000, audioBitsPerSecond: 64000 } : undefined);
+    // v1.8: long edits get a lower bitrate so a 5-minute video stays ~16 MB (under the upload cap)
+    var vbps = 1000000; if (sec > 0) vbps = Math.max(350000, Math.min(1000000, Math.floor(16 * 1048576 * 8 / sec) - 64000));
+    var mr = new MediaRecorder(st, mime ? { mimeType: mime, videoBitsPerSecond: vbps, audioBitsPerSecond: 64000 } : undefined);
     return { mr: mr, st: st, mime: mime };
   }
   function render(url, ed, onP) {
@@ -655,7 +657,7 @@
           if (ed.voice) { voiceEl = new Audio(URL.createObjectURL(ed.voice)); var vo = actx.createMediaElementSource(voiceEl); vo.connect(dest); }
           track = dest.stream.getAudioTracks()[0];
         } catch (e) { console.warn('render audio', e); }
-        var R; try { R = recorderFor(out, track); } catch (e) { fail(e); return; }
+        var R; try { R = recorderFor(out, track, Math.min(L.MAX_SEC, ((ed.trim[1] || v.duration || 0) - (ed.trim[0] || 0)) / (ed.speed || 1))); } catch (e) { fail(e); return; }
         var chunks = []; R.mr.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
         var a = ed.trim[0], b = Math.min(ed.trim[1] || v.duration, a + L.MAX_SEC * ed.speed);
         R.mr.onstop = function () {
@@ -791,7 +793,7 @@
       if (sound && AC) {
         try { sv = srcVideo(sound); sv.loop = true; actx = new AC(); var dest = actx.createMediaStreamDestination(); actx.createMediaElementSource(sv).connect(dest); track = dest.stream.getAudioTracks()[0]; } catch (e) { track = null; }
       }
-      var R = recorderFor(out, track), chunks = [], t0 = 0, raf = 0;
+      var R = recorderFor(out, track, total), chunks = [], t0 = 0, raf = 0;
       R.mr.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
       R.mr.onstop = function () { cancelAnimationFrame(raf); if (sv) sv.pause(); if (actx) try { actx.close(); } catch (e) {} res({ blob: new Blob(chunks, { type: (R.mime || 'video/webm').split(';')[0] }), sec: total }); };
       var drawImg = function (im, k, alpha) {

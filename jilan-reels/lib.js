@@ -15,7 +15,9 @@
   L.RULES16 = true;  // rules v1.6 published 2026-12-09 21:30 PKT
   // v1.7: RULES17 = true once Firestore rules v1.7 (message requests) are published.
   L.RULES17 = true;
-  L.MAX_SEC = L.RULES16 ? 180 : 60; // max video length (seconds)
+  // v1.8: RULES18 = true once Firestore rules v1.8 (5-minute videos, cap 301 s) are published.
+  L.RULES18 = false;
+  L.MAX_SEC = L.RULES18 ? 300 : (L.RULES16 ? 180 : 60); // max video length (seconds)
   // v1.6: channels hidden from viewers (owner + admins still see them).
   // Undo = remove the line. Nothing is deleted.
   L.HIDDEN_OWNERS = {
@@ -30,7 +32,7 @@
   L.MAX_TAGS = 10;
   L.PAGE_SIZE = 10;               // videos per feed page (Spark reads)
   L.TARGET_BYTES = 3 * 1024 * 1024;   // aim: <= ~3 MB per upload
-  L.HARD_MAX_BYTES = 20 * 1024 * 1024; // never upload more than this
+  L.HARD_MAX_BYTES = (L.RULES18 ? 30 : 20) * 1024 * 1024; // never upload more than this
   L.USERNAME_DOMAIN = '@jilanreels.local';
   L.RESERVED_USERNAMES = ['drasif', 'asif', 'dr_asif', 'mohammadasif', 'jilan', 'jilanreels', 'jilanchat',
     'jilanapps', 'jilanappofficial', 'jilanappsofficial', 'admin', 'support', 'official', 'system', 'owner',

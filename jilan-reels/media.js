@@ -121,7 +121,7 @@
         return { blob: blob, compressed: false, duration: info.duration };
       });
     }).then(function (r) {
-      if (r.blob.size > L.HARD_MAX_BYTES) throw new Error('This video is too big (over 20 MB). Please choose a shorter or smaller one.');
+      if (r.blob.size > L.HARD_MAX_BYTES) throw new Error('This video is too big (over ' + Math.round(L.HARD_MAX_BYTES / 1048576) + ' MB). Please choose a shorter or smaller one.');
       return r;
     });
   };
@@ -138,7 +138,7 @@
     var c = window.JR_CLOUDINARY || {};
     return new Promise(function (res, rej) {
       if (!c.cloudName || /PLACEHOLDER/.test(c.cloudName)) return rej(new Error("Video upload isn't set up yet."));
-      if (blob.size > L.HARD_MAX_BYTES) return rej(new Error('This video is too big (over 20 MB).'));
+      if (blob.size > L.HARD_MAX_BYTES) return rej(new Error('This video is too big (over ' + Math.round(L.HARD_MAX_BYTES / 1048576) + ' MB).'));
       var fd = new FormData();
       var ext = /mp4/.test(blob.type) ? 'mp4' : (/quicktime/.test(blob.type) ? 'mov' : 'webm');
       fd.append('file', blob, 'reel.' + ext);

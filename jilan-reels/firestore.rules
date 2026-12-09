@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Jilan Reels v1.7 — Firestore Security Rules (2026-12-09; v1.7 = message requests)
+// Jilan Reels v1.8 — Firestore Security Rules (2026-12-09; v1.8 = videos up to 5 minutes; v1.7 = message requests)
 // Public short-video app (Play Store, user-generated content).
 //
 // PUBLIC READ: user profiles, usernames claims, visible videos, comments,
@@ -69,8 +69,8 @@ service cloud.firestore {
          || (('type' in v) && v.type == 'photo'
               && v.url.matches('^https://res[.]cloudinary[.]com/rw1wri3w/image/upload/q_auto,f_auto/' + v.publicId + '$')
               && v.thumb.matches('^https://res[.]cloudinary[.]com/rw1wri3w/image/upload/w_360,c_limit,q_auto/' + v.publicId + '[.]jpg$')))
-        // v1.6: videos up to 3 minutes
-        && v.duration is number && v.duration > 0 && v.duration <= 181
+        // v1.8: videos up to 5 minutes
+        && v.duration is number && v.duration > 0 && v.duration <= 301
         && (!('w' in v) || (v.w is int && v.w >= 0 && v.w <= 4096))
         && (!('h' in v) || (v.h is int && v.h >= 0 && v.h <= 4096))
         && (!('bytes' in v) || (v.bytes is int && v.bytes >= 0 && v.bytes <= 104857600));
@@ -110,7 +110,7 @@ service cloud.firestore {
         && (!('remix' in d) || remixOk(d.remix))
         && (!('link' in d) || linkOk(d.link))
         && (!('allowRemix' in d) || d.allowRemix is bool)
-        && (!('coverSec' in d) || (d.coverSec is number && d.coverSec >= 0 && d.coverSec <= 181))
+        && (!('coverSec' in d) || (d.coverSec is number && d.coverSec >= 0 && d.coverSec <= 301))
         && (!('publishAt' in d) || (d.publishAt is timestamp && d.publishAt > request.time
               && d.publishAt < request.time + duration.value(31, 'd')));
     }
