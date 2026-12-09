@@ -13,6 +13,8 @@
   // v1.6: RULES16 = true once Firestore rules v1.6 (photo posts + 3-minute
   // videos) are published. Until then the old 60 s limit stays.
   L.RULES16 = true;  // rules v1.6 published 2026-12-09 21:30 PKT
+  // v1.7: RULES17 = true once Firestore rules v1.7 (message requests) are published.
+  L.RULES17 = false;
   L.MAX_SEC = L.RULES16 ? 180 : 60; // max video length (seconds)
   // v1.6: channels hidden from viewers (owner + admins still see them).
   // Undo = remove the line. Nothing is deleted.

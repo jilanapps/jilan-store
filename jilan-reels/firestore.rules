@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Jilan Reels v1.4 — Firestore Security Rules (2026-11-25)
+// Jilan Reels v1.7 — Firestore Security Rules (2026-12-09; v1.7 = message requests)
 // Public short-video app (Play Store, user-generated content).
 //
 // PUBLIC READ: user profiles, usernames claims, visible videos, comments,
@@ -162,7 +162,8 @@ service cloud.firestore {
 
       // Owner: name / bio / photo, plus counter moves tied to a real doc.
       allow update: if signedIn() && me() == uid
-        && changed().hasOnly(['name', 'bio', 'photo', 'following', 'videoCount', 'lastFollow', 'lastVideo'])
+        && changed().hasOnly(['name', 'bio', 'photo', 'following', 'videoCount', 'lastFollow', 'lastVideo', 'dm'])
+        && (!('dm' in request.resource.data) || request.resource.data.dm in ['all', 'friends'])
         && nameOk(request.resource.data.name)
         && (!('bio' in request.resource.data) || bioOk(request.resource.data.bio))
         && (!('photo' in request.resource.data) || photoOk(request.resource.data.photo))
@@ -462,36 +463,76 @@ service cloud.firestore {
       }
     }
 
-    // ---------- v1.3 direct messages (mutual followers only) ----------
+    // ---------- v1.7 direct messages + TikTok-style message requests ----------
+    // Mutual followers chat directly (state absent or 'ok'). Anyone else can send
+    // ONE text message as a request (state 'req', reqFrom = sender) unless the
+    // receiver chose "Friends only" (users/{uid}.dm == 'friends') or either side
+    // blocked the other. The receiver can Accept (state 'ok'), Delete (state
+    // 'del', sender is not told) or Block (blocks doc + 'del'). While a request
+    // is pending the receiver cannot write 'seen' or 'typing' (no read receipt)
+    // and the sender cannot send more messages or photos.
+    function dmMutual(a, b) {
+      return exists(docPath('follows/' + a + '_' + b)) && exists(docPath('follows/' + b + '_' + a));
+    }
+    function dmNoBlock(a, b) {
+      return !exists(docPath('users/' + a + '/blocks/' + b)) && !exists(docPath('users/' + b + '/blocks/' + a));
+    }
+    function dmOther(m) { return m[0] == me() ? m[1] : m[0]; }
+    function dmOpen(uid) {
+      return exists(userDoc(uid)) && get(userDoc(uid)).data.get('dm', 'all') != 'friends';
+    }
+    function dmState(d) { return d.get('state', 'ok'); }
+
     match /threads/{tid} {
       allow read: if signedIn() && me() in resource.data.members;
       allow create: if active()
-        && request.resource.data.keys().hasOnly(['members', 'names', 'last', 'lastAt', 'lastFrom', 'createdAt', 'seen'])
+        && request.resource.data.keys().hasOnly(['members', 'names', 'last', 'lastAt', 'lastFrom', 'createdAt', 'seen', 'state', 'reqFrom'])
         && request.resource.data.members is list && request.resource.data.members.size() == 2
         && me() in request.resource.data.members
         && request.resource.data.members[0] < request.resource.data.members[1]
         && tid == request.resource.data.members[0] + '_' + request.resource.data.members[1]
-        && exists(docPath('follows/' + request.resource.data.members[0] + '_' + request.resource.data.members[1]))
-        && exists(docPath('follows/' + request.resource.data.members[1] + '_' + request.resource.data.members[0]))
-        && !exists(docPath('users/' + request.resource.data.members[0] + '/blocks/' + request.resource.data.members[1]))
-        && !exists(docPath('users/' + request.resource.data.members[1] + '/blocks/' + request.resource.data.members[0]))
+        && dmNoBlock(request.resource.data.members[0], request.resource.data.members[1])
         && request.resource.data.names is map
         && request.resource.data.last is string && request.resource.data.last.size() <= 100
         && request.resource.data.lastFrom == me()
         && request.resource.data.lastAt == request.time
-        && request.resource.data.createdAt == request.time;
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.get('seen', {}) is map
+        && (
+          // mutual followers: normal chat
+          (!('state' in request.resource.data) && !('reqFrom' in request.resource.data)
+            && dmMutual(request.resource.data.members[0], request.resource.data.members[1]))
+          // everyone else: a message request
+          || (request.resource.data.state == 'req' && request.resource.data.reqFrom == me()
+            && dmOpen(dmOther(request.resource.data.members)))
+        );
       allow update: if signedIn() && me() in resource.data.members
-        && ((request.resource.data.diff(resource.data).affectedKeys().hasOnly(['last', 'lastAt', 'lastFrom', 'seen'])
-             && request.resource.data.last is string && request.resource.data.last.size() <= 100
-             && request.resource.data.lastFrom == me() && request.resource.data.lastAt == request.time)
-          || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seen'])
-          // v1.5: typing indicator - only my own key changes, value is a time number
-          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['typing'])
+        && request.resource.data.get('seen', {}) is map
+        && request.resource.data.members == resource.data.members
+        && (
+          // a new message in a normal chat (state may only move to 'ok', and only between mutual followers)
+          (changed().hasOnly(['last', 'lastAt', 'lastFrom', 'seen', 'state'])
+            && request.resource.data.last is string && request.resource.data.last.size() <= 100
+            && request.resource.data.lastFrom == me() && request.resource.data.lastAt == request.time
+            && dmState(request.resource.data) == 'ok'
+            && (dmState(resource.data) == 'ok' || dmMutual(resource.data.members[0], resource.data.members[1]))
+            && (!changed().hasAny(['state']) || dmMutual(resource.data.members[0], resource.data.members[1])))
+          // seen: in a normal chat, or the request sender on their own request
+          || (changed().hasOnly(['seen'])
+            && (dmState(resource.data) == 'ok' || resource.data.get('reqFrom', '') == me()))
+          // v1.5 typing indicator (normal chats only)
+          || (changed().hasOnly(['typing']) && dmState(resource.data) == 'ok'
               && request.resource.data.typing is map
               && request.resource.data.typing.keys().hasOnly(resource.data.members)
               && request.resource.data.typing.diff(resource.data.get('typing', {})).affectedKeys().hasOnly([me()])
-              && request.resource.data.typing[me()] is number))
-        && request.resource.data.get('seen', {}) is map;
+              && request.resource.data.typing[me()] is number)
+          // receiver accepts a request
+          || (changed().hasOnly(['state', 'seen']) && dmState(resource.data) == 'req'
+              && resource.data.reqFrom != me() && request.resource.data.state == 'ok')
+          // receiver deletes (or blocks) a request
+          || (changed().hasOnly(['state']) && dmState(resource.data) == 'req'
+              && resource.data.reqFrom != me() && request.resource.data.state == 'del')
+        );
       allow delete: if false;
 
       match /messages/{mid} {
@@ -506,13 +547,23 @@ service cloud.firestore {
           && (!('once' in request.resource.data) || (request.resource.data.once is bool && 'media' in request.resource.data))
           && request.resource.data.text is string && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 500
           && request.resource.data.createdAt == request.time
-          && exists(docPath('follows/' + getAfter(docPath('threads/' + tid)).data.members[0] + '_' + getAfter(docPath('threads/' + tid)).data.members[1]))
-          && exists(docPath('follows/' + getAfter(docPath('threads/' + tid)).data.members[1] + '_' + getAfter(docPath('threads/' + tid)).data.members[0]))
-          && !exists(docPath('users/' + getAfter(docPath('threads/' + tid)).data.members[0] + '/blocks/' + me()))
-          && !exists(docPath('users/' + getAfter(docPath('threads/' + tid)).data.members[1] + '/blocks/' + me()));
+          && dmNoBlock(getAfter(docPath('threads/' + tid)).data.members[0], getAfter(docPath('threads/' + tid)).data.members[1])
+          && (
+            // accepted request
+            getAfter(docPath('threads/' + tid)).data.get('state', '') == 'ok'
+            // old-style chat between mutual followers
+            || (!('state' in getAfter(docPath('threads/' + tid)).data)
+                && dmMutual(getAfter(docPath('threads/' + tid)).data.members[0], getAfter(docPath('threads/' + tid)).data.members[1]))
+            // the single request message: text only, written together with the new thread
+            || (getAfter(docPath('threads/' + tid)).data.get('state', '') == 'req'
+                && getAfter(docPath('threads/' + tid)).data.reqFrom == me()
+                && !exists(docPath('threads/' + tid))
+                && !('media' in request.resource.data))
+          );
         allow delete: if signedIn() && resource.data.from == me();
         // v1.5: quick emoji reactions (each member sets only their own) and "view once" opened flag
         allow update: if signedIn() && me() in get(docPath('threads/' + tid)).data.members
+          && dmState(get(docPath('threads/' + tid)).data) == 'ok'
           && ((request.resource.data.diff(resource.data).affectedKeys().hasOnly(['react'])
                && request.resource.data.react is map
                && request.resource.data.react.diff(resource.data.get('react', {})).affectedKeys().hasOnly([me()])

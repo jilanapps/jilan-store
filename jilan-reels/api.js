@@ -545,24 +545,61 @@
       .then(function (qs) { return qs.docs.map(docData); });
   };
   Api.threadRef = function (other) { return db().collection('threads').doc(L.threadId(uid(), other)); };
+  // v1.7 message requests: non-mutual first message goes as a request (state 'req').
+  Api.tState = function (t) { return (t && t.state) || 'ok'; };
+  Api.isRequestToMe = function (t) { return !!(t && t.state === 'req' && t.reqFrom !== uid()); };
+  Api.isHiddenForMe = function (t) { return !!(t && t.state === 'del' && t.reqFrom !== uid()); };
+  Api.isMyPendingRequest = function (t) { return !!(t && (t.state === 'req' || t.state === 'del') && t.reqFrom === uid()); };
   Api.sendMessage = function (other, otherUser, text) {
     needMe(); text = L.cleanText(text, 500);
     if (!text) return Promise.reject(new Error('Write a message first.'));
     var tref = Api.threadRef(other), mref = tref.collection('messages').doc();
-    return tref.get().then(function (t) {
+    return Promise.all([tref.get(), Api.followsMe(other)]).then(function (r) {
+      var t = r[0], mutual = r[1] && Api.isFollowing(other);
       var b = db().batch(), last = text.slice(0, 100), seenMap = {}; seenMap[uid()] = Date.now();
       if (!t.exists) {
         var mem = [uid(), other].sort(), names = {};
         names[uid()] = { name: Api.me.name, username: Api.me.username };
         names[other] = { name: (otherUser && otherUser.name) || '', username: (otherUser && otherUser.username) || '' };
-        b.set(tref, { members: mem, names: names, last: last, lastAt: ST(), lastFrom: uid(), createdAt: ST(), seen: seenMap });
-      } else b.update(tref, { last: last, lastAt: ST(), lastFrom: uid(), seen: Object.assign({}, t.data().seen || {}, seenMap) });
+        var doc = { members: mem, names: names, last: last, lastAt: ST(), lastFrom: uid(), createdAt: ST(), seen: seenMap };
+        var pre = Promise.resolve();
+        if (!mutual) {
+          if (!L.RULES17) throw new Error('You can message people who follow you back.');
+          pre = Api.getUser(other).then(function (u) {
+            if (u && u.dm === 'friends') throw new Error('This account only gets messages from friends.');
+          });
+          doc.state = 'req'; doc.reqFrom = uid();
+        }
+        return pre.then(function () { b.set(tref, doc); b.set(mref, { from: uid(), text: text, createdAt: ST() }); return b.commit(); })
+          .then(function () { return { request: !mutual }; });
+      }
+      var td = t.data(), st = td.state || 'ok', up = { last: last, lastAt: ST(), lastFrom: uid(), seen: Object.assign({}, td.seen || {}, seenMap) };
+      if (st !== 'ok') {
+        if (td.reqFrom !== uid() && st === 'req') throw new Error('Accept the message request first.');
+        if (!mutual) throw new Error('Your message request is waiting. You can send more after they accept.');
+        up.state = 'ok';
+      }
+      b.update(tref, up);
       b.set(mref, { from: uid(), text: text, createdAt: ST() });
-      return b.commit();
+      return b.commit().then(function () { return { request: false }; });
     }).catch(function (e) {
-      if (e && e.code === 'permission-denied') throw new Error('You can message people who follow you back.');
+      if (e && e.code === 'permission-denied') throw new Error(L.RULES17 ? 'This message could not be sent.' : 'You can message people who follow you back.');
       throw e;
     });
+  };
+  Api.acceptRequest = function (t) {
+    var s = Object.assign({}, t.seen || {}); s[uid()] = Date.now();
+    return db().collection('threads').doc(t.id).update({ state: 'ok', seen: s }).then(function () { t.state = 'ok'; t.seen = s; });
+  };
+  Api.deleteRequest = function (t) {
+    return db().collection('threads').doc(t.id).update({ state: 'del' }).then(function () { t.state = 'del'; });
+  };
+  Api.blockRequest = function (t, other) {
+    return Api.setBlock(other, true).then(function () { return Api.deleteRequest(t); });
+  };
+  Api.setDm = function (v) {
+    needMe(); v = v === 'friends' ? 'friends' : 'all';
+    return db().collection('users').doc(uid()).update({ dm: v }).then(function () { Api.me.dm = v; });
   };
   // v1.5 inbox extras: photo / view once, reactions, typing
   Api.sendPhoto = function (other, otherUser, dataUrl, once) {
@@ -571,6 +608,7 @@
     var tref = Api.threadRef(other), mref = tref.collection('messages').doc();
     return tref.get().then(function (t) {
       if (!t.exists) throw new Error('Send a text message first.');
+      if ((t.data().state || 'ok') !== 'ok') throw new Error('Photos can be sent after the request is accepted.');
       var b = db().batch(), seenMap = {}; seenMap[uid()] = Date.now();
       b.update(tref, { last: once ? 'View once photo' : 'Photo', lastAt: ST(), lastFrom: uid(), seen: Object.assign({}, t.data().seen || {}, seenMap) });
       var m = { from: uid(), text: once ? 'View once photo' : 'Photo', createdAt: ST(), media: dataUrl }; if (once) m.once = true;
@@ -589,11 +627,13 @@
   Api.openOnce = function (tid, m) {
     return db().collection('threads').doc(tid).collection('messages').doc(m.id).update({ opened: true, media: firebase.firestore.FieldValue.delete() });
   };
-  Api.setTyping = function (tid, typing) {
+  Api.setTyping = function (tid, typing, th) {
+    if (th && (th.state || 'ok') !== 'ok') return Promise.resolve();
     var t = Object.assign({}, typing || {}); t[uid()] = Date.now();
     return db().collection('threads').doc(tid).update({ typing: t }).catch(function () {});
   };
   Api.markThreadSeen = function (t) {
+    if (t && t.state && t.state !== 'ok' && t.reqFrom !== uid()) return Promise.resolve();  // no read receipt on requests
     var s = Object.assign({}, t.seen || {}); s[uid()] = Date.now();
     return db().collection('threads').doc(t.id).update({ seen: s }).then(function () { t.seen = s; }).catch(function () {});
   };

@@ -244,14 +244,14 @@
   }
 
   /* ---------- inbox: Activity + Messages ---------- */
-  var inboxTab = 'activity', unread = 0;
+  var inboxTab = 'activity', unread = 0, reqView = false;
   function inboxEl() { return $('#screen-inbox'); }
   function showInbox() {
     var sc = inboxEl();
     if (!$('#ibTabs', sc)) {
       sc.innerHTML = '<div class="pagebar"><h2>Inbox</h2><span class="spacer"></span><button class="iconbtn" id="ibNew" aria-label="New message">' + JR().ICON.plus + '</button></div>' +
         '<div class="chips" id="ibTabs"><button data-ib="activity" class="on">Activity</button><button data-ib="messages">Messages</button></div><div id="ibBody" class="ib-body"></div>';
-      $('#ibTabs', sc).addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { inboxTab = b.dataset.ib; paintInbox(); } });
+      $('#ibTabs', sc).addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { inboxTab = b.dataset.ib; reqView = false; paintInbox(); } });
       $('#ibNew', sc).addEventListener('click', newMessage);
     }
     paintInbox();
@@ -278,11 +278,17 @@
     } else {
       Api.listThreads().then(function (ts) {
         var me = Api.me.uid;
-        ts = ts.filter(function (t) { var o = t.members.filter(function (m) { return m !== me; })[0]; return !Api.isBlocked(o); });
-        body.innerHTML = ts.length ? ts.map(function (t, i) {
+        ts = ts.filter(function (t) { var o = t.members.filter(function (m) { return m !== me; })[0]; return !Api.isBlocked(o) && !Api.isHiddenForMe(t); });
+        var reqs = ts.filter(function (t) { return Api.isRequestToMe(t); });
+        if (reqView) ts = reqs; else ts = ts.filter(function (t) { return !Api.isRequestToMe(t); });
+        var top = reqView ? '<button class="comment req-back" id="ibReqBack"><div class="c-body"><div class="c-text"><b>&larr; Message requests</b></div><div class="c-name">Accept to chat. They won\'t know you saw it until you accept.</div></div></button>'
+          : (reqs.length ? '<button class="comment req-row unread" id="ibReqs"><span class="req-ic">' + reqs.length + '</span><div class="c-body"><div class="c-text"><b>Message requests</b></div><div class="c-name">' + reqs.length + (reqs.length === 1 ? ' person wants' : ' people want') + ' to send you a message</div></div></button>' : '');
+        body.innerHTML = top + (ts.length ? ts.map(function (t, i) {
           var o = t.members.filter(function (m) { return m !== me; })[0], nm = (t.names || {})[o] || {}, isNew = t.lastFrom !== me && Api.ms(t.lastAt) > ((t.seen || {})[me] || 0);
-          return '<button class="comment thread' + (isNew ? ' unread' : '') + '" data-i="' + i + '">' + JR().avatarHtml(nm.name || '?', '', o, 'sm') + '<div class="c-body"><div class="c-text"><b>' + esc(nm.name || '') + '</b> <span class="muted">@' + esc(nm.username || '') + '</span></div><div class="c-name">' + esc(t.last || '') + '</div><div class="c-time">' + L.ago(Api.ms(t.lastAt)) + '</div></div></button>';
-        }).join('') : '<div class="empty small"><b>No messages yet</b><span>You can message people who follow you back. Tap + to start.</span></div>';
+          return '<button class="comment thread' + (isNew ? ' unread' : '') + '" data-i="' + i + '">' + JR().avatarHtml(nm.name || '?', '', o, 'sm') + '<div class="c-body"><div class="c-text"><b>' + esc(nm.name || '') + '</b> <span class="muted">@' + esc(nm.username || '') + '</span></div><div class="c-name">' + (Api.isMyPendingRequest(t) ? '<span class="req-tag">Request sent</span> ' : '') + esc(t.last || '') + '</div><div class="c-time">' + L.ago(Api.ms(t.lastAt)) + '</div></div></button>';
+        }).join('') : (reqView ? '<div class="empty small"><b>No message requests</b></div>' : '<div class="empty small"><b>No messages yet</b><span>' + (L.RULES17 ? 'Tap + to message anyone. People who don\'t follow you back get a message request.' : 'You can message people who follow you back. Tap + to start.') + '</span></div>'));
+        var rb = $('#ibReqs', body); if (rb) rb.addEventListener('click', function () { reqView = true; paintInbox(); });
+        var bb = $('#ibReqBack', body); if (bb) bb.addEventListener('click', function () { reqView = false; paintInbox(); });
         $$('.thread', body).forEach(function (b) { b.addEventListener('click', function () {
           var t = ts[+b.dataset.i], o = t.members.filter(function (m) { return m !== me; })[0]; openChat(o, (t.names || {})[o] || {}, t);
         }); });
@@ -312,7 +318,7 @@
 
   function newMessage() {
     JR().requireLogin(function () {
-      sheet('New message', '<div class="field"><label>Username</label><input id="nmU" maxlength="21" placeholder="@username"></div><p class="note">You can message people who follow you and whom you follow.</p><button class="bigbtn small" id="nmGo">Next</button>', function (sh) {
+      sheet('New message', '<div class="field"><label>Username</label><input id="nmU" maxlength="21" placeholder="@username"></div><p class="note">' + (L.RULES17 ? 'Message anyone. If they don\'t follow you back, your first message goes as a message request.' : 'You can message people who follow you and whom you follow.') + '</p><button class="bigbtn small" id="nmGo">Next</button>', function (sh) {
         $('#nmGo', sh).addEventListener('click', function () {
           var u = L.normalizeUsername($('#nmU', sh).value);
           Api.uidForUsername(u).then(function (uid) {
@@ -383,12 +389,52 @@
       $('#chatSub', sc).textContent = '';
       $('#chatList', sc).innerHTML = '<div class="skel-chat"><i></i><i class="r"></i><i></i></div>';
       JR().show('chat');
+      (function () { var ob = $('.req-banner', sc); if (ob) ob.remove(); var cl0 = $('#chatList', sc); if (cl0) cl0.style.top = ''; var i0 = $('#chatIn', sc), s0 = $('#chatSend', sc), p0 = $('#chatPhoto', sc); if (i0) { i0.disabled = false; i0.placeholder = 'Message...'; } if (s0) s0.disabled = false; if (p0) p0.disabled = false; })();
       var me = Api.me.uid, ref = Api.threadRef(other), tid = L.threadId(me, other), msgs = [], th = thread || null, typT = null, lastTypingSent = 0;
       function cleanup() { if (chat.unsub) { chat.unsub(); chat.unsub = null; } if (chat.unsubT) { chat.unsubT(); chat.unsubT = null; } clearInterval(typT); }
       JR().pushLayer(function () { cleanup(); JR().show(prev === 'chat' ? 'inbox' : prev); if (prev === 'inbox') paintInbox(); });
+      var mutual = null;
       Api.followsMe(other).then(function (f) {
-        if (!f || !Api.isFollowing(other)) $('#chatList', sc).innerHTML = '<div class="empty small"><b>You can message people who follow you back</b><span>Both of you need to follow each other.</span></div>';
+        mutual = !!(f && Api.isFollowing(other));
+        if (!mutual && !L.RULES17) $('#chatList', sc).innerHTML = '<div class="empty small"><b>You can message people who follow you back</b><span>Both of you need to follow each other.</span></div>';
+        paintReq();
       });
+      // v1.7 message requests: banner + Accept / Delete / Block
+      function paintReq() {
+        var old = $('.req-banner', sc); if (old) old.remove();
+        var inp = $('#chatIn', sc), snd = $('#chatSend', sc), ph = $('#chatPhoto', sc);
+        var lock = false, html = '', st = th ? (th.state || 'ok') : null;
+        if (L.RULES17) {
+          if (th && Api.isRequestToMe(th)) {
+            lock = true;
+            html = '<div class="req-banner"><b>' + esc((ou && ou.name) || 'Someone') + ' wants to send you a message</b><span>@' + esc((ou && ou.username) || '') + ' doesn\'t follow you back. Accept to reply. They won\'t see that you read it until you accept.</span>' +
+              '<div class="req-btns"><button class="bigbtn small" data-rq="accept">Accept</button><button class="bigbtn alt small" data-rq="delete">Delete</button><button class="bigbtn alt small red" data-rq="block">Block</button></div></div>';
+          } else if (th && Api.isMyPendingRequest(th) && mutual !== true) {
+            lock = true;
+            html = '<div class="req-banner mine"><b>Message request sent</b><span>You can send more messages after they accept.</span></div>';
+          } else if (!th && mutual === false) {
+            html = '<div class="req-banner mine"><b>Send a message request</b><span>@' + esc((ou && ou.username) || '') + ' doesn\'t follow you back. Your first message goes as a request. You can send more after they accept.</span></div>';
+          }
+        }
+        var cl = $('#chatList', sc);
+        if (html) { var d = document.createElement('div'); d.innerHTML = html; $('.pagebar', sc).insertAdjacentElement('afterend', d.firstChild); }
+        if (cl) { var bnr = $('.req-banner', sc); cl.style.top = bnr ? (bnr.offsetTop + bnr.offsetHeight + 6) + 'px' : ''; }
+        if (inp) { inp.disabled = lock; inp.placeholder = lock ? (th && Api.isRequestToMe(th) ? 'Accept to reply' : 'Waiting for them to accept') : 'Message...'; }
+        if (snd) snd.disabled = lock;
+        if (ph) ph.disabled = lock || (L.RULES17 && st !== null && st !== 'ok') || (!th && mutual === false);
+        var bn = $('.req-banner', sc);
+        if (bn) bn.onclick = function (e) {
+          var b = e.target.closest('[data-rq]'); if (!b || !th) return;
+          var a = b.dataset.rq, t0 = Object.assign({ id: tid }, th);
+          if (a === 'accept') Api.acceptRequest(t0).then(function () { th.state = 'ok'; thread = th; toast('Request accepted'); paintReq(); paint(); }, function (er) { toast(nice(er)); });
+          else if (a === 'delete') JR().openSheet(JR().head('Delete this request?') + '<div class="sh-body"><p class="muted" style="padding:0 16px">The message is removed from your inbox. They are not told.</p><button class="opt red" data-y="1">Delete</button></div>', function (sh) {
+              $('[data-y]', sh).addEventListener('click', function () { JR().closeSheet(); Api.deleteRequest(t0).then(function () { toast('Request deleted'); JR().closeTop(); }, function (er) { toast(nice(er)); }); });
+            });
+          else if (a === 'block') JR().openSheet(JR().head('Block @' + esc((ou && ou.username) || '') + '?') + '<div class="sh-body"><p class="muted" style="padding:0 16px">They can\'t message you, send requests, follow you or comment on your videos. You can unblock them in Settings &gt; Blocked accounts.</p><button class="opt red" data-y="1">Block</button></div>', function (sh) {
+              $('[data-y]', sh).addEventListener('click', function () { JR().closeSheet(); Api.blockRequest(t0, other).then(function () { toast('Blocked'); JR().closeTop(); }, function (er) { toast(nice(er)); }); });
+            });
+        };
+      }
       cleanup();
       function seenByOther() {
         var mine = msgs.filter(function (m) { return m.from === me; }).pop(); if (!mine || !th) return false;
@@ -413,7 +459,7 @@
         if (thread) Api.markThreadSeen(thread);
       }, function () { /* no thread yet or rules not published */ var el = $('#chatList', sc); if (el && $('.skel-chat', el)) el.innerHTML = '<div class="empty small"><b>Say hello</b></div>'; });
       try {
-        chat.unsubT = ref.onSnapshot(function (d) { if (!d.exists) return; var x = d.data(); x.id = d.id; th = x; if (thread) { thread.seen = x.seen; } else { thread = { id: tid, seen: x.seen || {} }; Api.markThreadSeen(thread); } paint(); paintSub(); }, function () {});
+        chat.unsubT = ref.onSnapshot(function (d) { if (!d.exists) return; var x = d.data(); x.id = d.id; th = x; if (thread) { thread.seen = x.seen; thread.state = x.state; thread.reqFrom = x.reqFrom; } else { thread = { id: tid, seen: x.seen || {}, state: x.state, reqFrom: x.reqFrom }; Api.markThreadSeen(thread); } paint(); paintSub(); paintReq(); }, function () {});
       } catch (e) {}
       typT = setInterval(paintSub, 2000);
       // react: long-press (or right-click / double-tap) a message
@@ -458,17 +504,18 @@
       var send = function () {
         var inp = $('#chatIn', sc), t = inp.value; if (!L.cleanText(t, 500)) return;
         $('#chatSend', sc).disabled = true;
-        Api.sendMessage(other, ou, t).then(function () { inp.value = ''; if (!thread) thread = { id: tid, seen: {} }; if (navigator.vibrate) try { navigator.vibrate(8); } catch (er) {} }).catch(function (e) { toast(e && e.message && /follow you back/.test(e.message) ? e.message : nice(e)); })
+        Api.sendMessage(other, ou, t).then(function (res) { inp.value = ''; if (res && res.request) toast('Message request sent'); if (!thread) thread = { id: tid, seen: {} }; if (navigator.vibrate) try { navigator.vibrate(8); } catch (er) {} }).catch(function (e) { toast(e && e.message && /follow you back|request|friends|could not be sent/.test(e.message) ? e.message : nice(e)); })
           .then(function () { $('#chatSend', sc).disabled = false; });
       };
       $('#chatSend', sc).onclick = send;
       $('#chatIn', sc).onkeydown = function (e) { if (e.key === 'Enter') send(); };
       $('#chatIn', sc).oninput = function () {
         if (!th || Date.now() - lastTypingSent < 4000) return;
-        lastTypingSent = Date.now(); Api.setTyping(tid, th.typing);
+        lastTypingSent = Date.now(); Api.setTyping(tid, th.typing, th);
       };
       $('#chatPhoto', sc).onclick = function () {
         if (!th) { toast('Send a text message first.'); return; }
+        if ((th.state || 'ok') !== 'ok') { toast('Photos can be sent after the request is accepted.'); return; }
         JR().openSheet(JR().head('Send a photo') + '<div class="sh-body"><button class="opt" data-ph="once">' + JR().ICON.eye + 'View once (removed after it is opened)</button><button class="opt" data-ph="keep">' + JR().ICON.download + 'Normal photo (stays in the chat)</button></div>', function (sh) {
           $('.sh-body', sh).addEventListener('click', function (e) {
             var b = e.target.closest('[data-ph]'); if (!b) return;
@@ -493,6 +540,7 @@
       '<button class="opt" data-a="theme">' + I.eye + 'Theme<em>' + ({ dark: 'Dark', light: 'Light', system: 'System' })[themeMode()] + '</em></button>' +
       '<button class="opt" data-a="saver">' + I.download + 'Data saver<em>' + (saver() ? 'On' : 'Off') + '</em></button>' +
       '<button class="opt" data-a="lang">' + I.comment + 'Language<em>' + (ur ? 'اردو' : 'English') + '</em></button>' +
+      (L.RULES17 && Api.me ? '<button class="opt" data-a="dm">' + I.comment + 'Who can message me<em>' + (Api.me.dm === 'friends' ? 'Friends only' : 'Everyone') + '</em></button>' : '') +
       '<div class="opt-sec">Your stuff</div>' +
       '<button class="opt" data-a="favs">' + I.bookmark + 'Favourites</button>' +
       ((window.JRS || window.JRLazy) ? '<button class="opt" data-a="drafts">' + I.edit + 'Drafts</button>' : '');
@@ -512,6 +560,17 @@
     on('lang', function () {
       sheet('Language', '<button class="opt" data-l="en">English</button><button class="opt" data-l="ur">اردو (Urdu)</button>', function (s2) {
         $$('[data-l]', s2).forEach(function (b) { b.addEventListener('click', function () { var l = b.dataset.l; JR().closeSheet(function () { if (window.JRI) JRI.setLang(l); }); }); });
+      });
+    });
+    on('dm', function () {
+      var cur = (Api.me && Api.me.dm) === 'friends' ? 'friends' : 'all';
+      sheet('Who can message me', [['all', 'Everyone (others send a message request)'], ['friends', 'Friends only (people who follow each other)']].map(function (k) {
+        return '<button class="opt radio' + (k[0] === cur ? ' on' : '') + '" data-dm="' + k[0] + '">' + k[1] + '</button>';
+      }).join(''), function (s2) {
+        $$('[data-dm]', s2).forEach(function (b) { b.addEventListener('click', function () {
+          var v = b.dataset.dm; JR().closeSheet();
+          Api.setDm(v).then(function () { toast(v === 'friends' ? 'Only friends can message you' : 'Everyone can send you a message request'); }, function (e) { toast(nice(e)); });
+        }); });
       });
     });
     on('favs', function () { JR().goTab('profile'); setTimeout(function () { if ($('#pTabs [data-pt=favs]')) selTab('favs'); }, 600); });
