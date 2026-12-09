@@ -142,7 +142,7 @@
   function reelHtml(v) {
     var mine = isMine(v), followed = Api.isFollowing(v.ownerUid), liked = Api.isLiked(v.id);
     return '<div class="reel" data-id="' + esc(v.id) + '">' +
-      (L.isPhoto(v) ? '<div class="photo-bg" style="background-image:url(\'' + esc(v.video.thumb) + '\')"></div><img class="photo-main" src="' + esc(v.video.url) + '" alt="" loading="lazy" decoding="async">'
+      (L.isPhoto(v) ? '<div class="photo-bg" style="background-image:url(\'' + esc(v.video.thumb) + '\')"></div><img class="photo-main" src="' + esc(L.origUrl(v.video.url)) + '" alt="" loading="lazy" decoding="async">'
         : '<video data-src="' + esc(L.playUrl(v.video.url, window.JRX && JRX.saver())) + '" poster="' + esc(L.coverUrl(v.video.thumb, v.coverSec)) + '" playsinline webkit-playsinline loop muted preload="none"></video>') +
       '<div class="shade"></div><div class="pause-ico">' + ICON.play + '</div><div class="tapflash"></div>' +
       (L.isPhoto(v) ? '' : '<button class="mute-btn" aria-label="Sound on or off">' + (soundOn ? ICON.sound : ICON.mute) + '</button>' +

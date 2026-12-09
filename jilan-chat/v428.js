@@ -21,7 +21,8 @@
   JC.CLD_STALL_MS = 90000;                   // no upload progress for 90 s -> Retry
 
   var ID_RE = /^[A-Za-z0-9_\-\/]{6,120}$/;
-  JC.cldVideoUrl = function (id) { return "https://res.cloudinary.com/" + JC.CLD.cloud + "/video/upload/q_auto/" + id + ".mp4"; };
+  // original file, no q_auto/.mp4 derived copy (each derived video costs Cloudinary credits)
+  JC.cldVideoUrl = function (id) { return "https://res.cloudinary.com/" + JC.CLD.cloud + "/video/upload/" + id; };
   JC.cldThumbUrl = function (id) { return "https://res.cloudinary.com/" + JC.CLD.cloud + "/video/upload/so_1,w_360,c_limit,q_auto/" + id + ".jpg"; };
   JC.isCldVideoMsg = function (m) { return !!(m && m.type === "video" && !m.video && m.cld && typeof m.mediaName === "string" && ID_RE.test(m.mediaName)); };
 

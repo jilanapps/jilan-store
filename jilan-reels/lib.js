@@ -159,7 +159,19 @@
   };
   // Playback: quality + format chosen by Cloudinary for each phone.
   L.videoUrl = function (cloud, publicId) {
+    // Stored form must stay q_auto,f_auto (Firestore rules check it); playback uses L.origUrl().
     return 'https://res.cloudinary.com/' + cloud + '/video/upload/q_auto,f_auto/' + publicId;
+  };
+  // v1.8.1 quota fix: play/show the ORIGINAL uploaded file. Any q_auto/f_auto/w_/c_ URL makes
+  // Cloudinary build a new derived video per format/size = transformation credits. Strip them.
+  var TX_SEG = /^(v\d+|[a-z]{1,3}_[^\/]*)$/;
+  L.origUrl = function (url) {
+    if (typeof url !== 'string' || url.indexOf('res.cloudinary.com/') < 0) return url;
+    var m = url.match(/^(https:\/\/res\.cloudinary\.com\/[^\/]+\/(?:video|image)\/upload\/)(.+)$/);
+    if (!m) return url;
+    var parts = m[2].split('/');
+    while (parts.length > 1 && TX_SEG.test(parts[0])) parts.shift();
+    return m[1] + parts.join('/');
   };
   // Poster: first frame as a small JPG.
   L.thumbUrl = function (cloud, publicId) {
@@ -208,8 +220,7 @@
   };
   // Data saver: smaller Cloudinary rendition for playback only.
   L.playUrl = function (url, saver) {
-    if (!saver || typeof url !== 'string') return url;
-    return url.replace('/video/upload/q_auto,f_auto/', '/video/upload/q_auto:low,f_auto,w_480,c_limit/');
+    return L.origUrl(url); // data saver no longer asks Cloudinary for a smaller copy (costs credits)
   };
   L.coverUrl = function (thumb, sec) {
     sec = Number(sec) || 0;
@@ -269,10 +280,11 @@
   };
   // Watermarked download: Cloudinary burns "Jilan Reels @user" into the file (free on-the-fly transform).
   L.downloadUrl = function (url, username) {
-    if (typeof url !== 'string' || url.indexOf('/video/upload/q_auto,f_auto/') < 0) return url;
+    var o = L.origUrl(url);
+    if (typeof o !== 'string' || o.indexOf('res.cloudinary.com/') < 0 || o.indexOf('/video/upload/') < 0) return url;
     var un = String(username || '').toLowerCase().replace(/[^a-z0-9_]/g, '');
     var tx = encodeURIComponent('Jilan Reels @' + un).replace(/%2C/g, '%252C');
-    var pid = url.split('/video/upload/q_auto,f_auto/')[1].replace(/\.[a-z0-9]+$/i, '');
+    var pid = o.split('/video/upload/')[1].replace(/\.[a-z0-9]+$/i, '');
     return url.split('/video/upload/')[0] + '/video/upload/l_text:Arial_26_bold:' + tx + ',co_white,o_85,g_south_east,x_18,y_150/q_auto,fl_attachment:jilan-reels-' + un + '/' + pid + '.mp4';
   };
   /* ---------- v1.6 photo posts, downloads, offline ---------- */
@@ -285,12 +297,11 @@
     return { type: 'photo', publicId: r.public_id, url: L.photoUrl(cloud, r.public_id), thumb: L.photoThumb(cloud, r.public_id), duration: L.PHOTO_SEC,
       w: Math.max(0, Math.min(4096, parseInt(r.width, 10) || 0)), h: Math.max(0, Math.min(4096, parseInt(r.height, 10) || 0)), bytes: Math.max(0, parseInt(r.bytes, 10) || 0) };
   };
-  function pidOf(url, kind) { var k = '/' + kind + '/upload/q_auto,f_auto/'; return (typeof url === 'string' && url.indexOf(k) >= 0) ? url.split(k)[1].replace(/\.[a-z0-9]+$/i, '') : ''; }
+  function pidOf(url, kind) { var o = L.origUrl(url), k = '/' + kind + '/upload/'; return (typeof o === 'string' && o.indexOf('res.cloudinary.com/') >= 0 && o.indexOf(k) >= 0) ? o.split(k)[1].replace(/\.[a-z0-9]+$/i, '') : ''; }
   // plain file for "Save offline" (mp4 / jpg that every WebView can play)
   L.offlineUrl = function (v) {
     if (!v || !v.video) return '';
-    if (L.isPhoto(v)) { var ip = pidOf(v.video.url, 'image'); return ip ? v.video.url.split('/image/upload/')[0] + '/image/upload/q_auto,w_1080,c_limit/' + ip + '.jpg' : v.video.url; }
-    var vp = pidOf(v.video.url, 'video'); return vp ? v.video.url.split('/video/upload/')[0] + '/video/upload/q_auto,w_720,c_limit/' + vp + '.mp4' : v.video.url;
+    return L.origUrl(v.video.url); // original file, no derived copy (quota fix 1.8.1)
   };
   L.photoDownloadUrl = function (url, username) {
     var pid = pidOf(url, 'image'); if (!pid) return url;

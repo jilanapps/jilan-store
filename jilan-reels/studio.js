@@ -114,7 +114,7 @@
   function srcVideo(v) {
     var el = document.createElement('video');
     el.crossOrigin = 'anonymous'; el.playsInline = true; el.setAttribute('playsinline', ''); el.preload = 'auto';
-    el.src = v.video.url; return el;
+    el.src = L.origUrl(v.video.url); return el;
   }
   // Called when the camera screen opens (after startCam).
   function onCamOpen() {
