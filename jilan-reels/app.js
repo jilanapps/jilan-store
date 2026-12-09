@@ -54,7 +54,8 @@
   var notInterested = {};
   try { notInterested = JSON.parse(localStorage.getItem('jr-not-interested') || '{}') || {}; } catch (e) {}
   function saveNI() { try { var k = Object.keys(notInterested); if (k.length > 500) k.slice(0, k.length - 500).forEach(function (x) { delete notInterested[x]; }); localStorage.setItem('jr-not-interested', JSON.stringify(notInterested)); } catch (e) {} }
-  function visible(v) { return v && !v.hidden && !Api.isBlocked(v.ownerUid) && !notInterested[v.id] && (!L.isScheduled(v) || isMine(v)); }
+  function chanHidden(v) { return !!(v && L.HIDDEN_OWNERS && L.HIDDEN_OWNERS[v.ownerUid]) && !isMine(v) && !Api.isAdmin; }
+  function visible(v) { return v && !v.hidden && !chanHidden(v) && !Api.isBlocked(v.ownerUid) && !notInterested[v.id] && (!L.isScheduled(v) || isMine(v)); }
   var cache = {}; // id -> video
   function remember(list) { list.forEach(function (v) { cache[v.id] = v; }); return list; }
   function isMine(v) { return !!(Api.me && v.ownerUid === Api.me.uid); }
@@ -101,7 +102,15 @@
   var playObserver = new IntersectionObserver(function (entries) {
     entries.forEach(function (en) {
       var v = en.target.querySelector('video');
-      if (!v) return;
+      if (!v) {
+        if (en.isIntersecting && en.intersectionRatio > 0.6 && isVisibleScreen(en.target)) {
+          current = en.target; loadAround(en.target);
+          $$('.reel video').forEach(function (o) { o.pause(); });
+          maybeMore(en.target);
+          var pv = cache[en.target.dataset.id]; if (pv) Api.markView(pv);
+        }
+        return;
+      }
       if (en.isIntersecting && en.intersectionRatio > 0.6 && isVisibleScreen(en.target)) {
         current = en.target;
         loadAround(en.target);
@@ -133,10 +142,11 @@
   function reelHtml(v) {
     var mine = isMine(v), followed = Api.isFollowing(v.ownerUid), liked = Api.isLiked(v.id);
     return '<div class="reel" data-id="' + esc(v.id) + '">' +
-      '<video data-src="' + esc(L.playUrl(v.video.url, window.JRX && JRX.saver())) + '" poster="' + esc(L.coverUrl(v.video.thumb, v.coverSec)) + '" playsinline webkit-playsinline loop muted preload="none"></video>' +
+      (L.isPhoto(v) ? '<div class="photo-bg" style="background-image:url(\'' + esc(v.video.thumb) + '\')"></div><img class="photo-main" src="' + esc(v.video.url) + '" alt="" loading="lazy" decoding="async">'
+        : '<video data-src="' + esc(L.playUrl(v.video.url, window.JRX && JRX.saver())) + '" poster="' + esc(L.coverUrl(v.video.thumb, v.coverSec)) + '" playsinline webkit-playsinline loop muted preload="none"></video>') +
       '<div class="shade"></div><div class="pause-ico">' + ICON.play + '</div><div class="tapflash"></div>' +
-      '<button class="mute-btn" aria-label="Sound on or off">' + (soundOn ? ICON.sound : ICON.mute) + '</button>' +
-      (soundOn ? '' : '<button class="sound-pill">' + ICON.mute + 'Tap for sound</button>') +
+      (L.isPhoto(v) ? '' : '<button class="mute-btn" aria-label="Sound on or off">' + (soundOn ? ICON.sound : ICON.mute) + '</button>' +
+      (soundOn ? '' : '<button class="sound-pill">' + ICON.mute + 'Tap for sound</button>')) +
       '<div class="rail">' +
         '<div class="creator"><button class="open-creator' + (L.isFresh && L.isFresh(v) ? ' ring' : '') + '" data-u="' + esc(v.ownerUid) + '">' + avatarHtml(v.ownerName, v.ownerPhoto, v.ownerUid) + '</button>' +
           (mine ? '' : '<button class="follow' + (followed ? ' done' : '') + '" data-u="' + esc(v.ownerUid) + '" aria-label="Follow">' + (followed ? ICON.check : ICON.plus) + '</button>') + '</div>' +
@@ -144,6 +154,7 @@
         '<button class="comments" aria-label="Comments">' + ICON.comment + '<span>' + fmt(v.commentCount) + '</span></button>' +
         '<button class="fav' + (Api.isFav(v.id) ? ' on' : '') + '" aria-label="Save">' + ICON.bookmark + '<span>Save</span></button>' +
         '<button class="share" aria-label="Share">' + ICON.share + '<span>Share</span></button>' +
+        '<button class="dl" aria-label="Download">' + (ICON.download || ICON.share) + '<span>Download</span></button>' +
         '<button class="more" aria-label="More">' + ICON.more + '</button>' +
         '<button class="disc open-sound" aria-label="Sound" data-sid="' + esc(v.soundId || v.id) + '" data-sname="' + esc(v.soundName || ('Original sound - ' + v.ownerName)) + '">' + avatarHtml(v.ownerName, v.ownerPhoto, v.ownerUid) + '</button>' +
       '</div>' +
@@ -158,6 +169,7 @@
   function wireReel(r) {
     playObserver.observe(r);
     var v = r.querySelector('video'), bar = r.querySelector('.progress i');
+    if (!v) return;
     v.addEventListener('timeupdate', function () { if (v.duration) bar.style.width = (v.currentTime / v.duration * 100) + '%'; });
   }
   function appendReels(container, list) {
@@ -318,7 +330,7 @@
     if (on) $$('.sound-pill').forEach(function (e) { e.remove(); });
     $$('.mute-btn').forEach(function (b) { b.innerHTML = soundOn ? ICON.sound : ICON.mute; b.classList.toggle('on', soundOn); });
     $$('.reel video').forEach(function (v) { v.muted = !soundOn; });
-    if (current && soundOn) { var v = current.querySelector('video'); v.play().catch(function () {}); }
+    if (current && soundOn) { var v = current.querySelector('video'); if (v) v.play().catch(function () {}); }
   }
   function enableSound() { setSound(true); }
   function tapFlash(reel, playing) {
@@ -346,6 +358,7 @@
     if (t.closest('.open-user')) { var ou = t.closest('.open-user').dataset.un; Api.uidForUsername(ou).then(function (u) { if (u) openProfile(u); }); return; }
     if (t.closest('.comments')) { openComments(id); return; }
     if (t.closest('.share')) { shareVideo(id); return; }
+    if (t.closest('.dl')) { if (window.JR16 && v) JR16.download(v); return; }
     if (t.closest('.more')) { openMore(id); return; }
     if (t.closest('.sound-pill')) { enableSound(); return; }
     if (t.closest('.mute-btn')) { setSound(!soundOn); return; }
@@ -360,6 +373,7 @@
     tapTimer = setTimeout(function () {
       tapTimer = null;
       var vid = reel.querySelector('video');
+      if (!vid) return;
       // first tap ever (sound pill still showing) turns sound on; after that tap = play/pause, the mute button handles sound
       if (!soundOn && !soundChosen) { enableSound(); return; }
       if (vid.paused) { vid.play().catch(function () {}); reel.classList.remove('paused'); tapFlash(reel, true); }
@@ -602,7 +616,7 @@
     if (name === 'home') {
       if (!feeds[feedMode]) showMode(feedMode);
       else if (!$$('#feed .reel').length && feeds[feedMode].items.length) showMode(feedMode);
-      if (current && current.closest('#feed')) { var v = current.querySelector('video'); v.muted = !soundOn; v.play().catch(function () {}); }
+      if (current && current.closest('#feed')) { var v = current.querySelector('video'); if (v) { v.muted = !soundOn; v.play().catch(function () {}); } }
     }
   }
   function goTab(name) {
@@ -675,6 +689,7 @@
       if (tok !== profileToken) return;
       if (!pu) { $('#profileName').textContent = 'Account not found'; $('#profileUser').textContent = ''; return; }
       profileUser = Object.assign({ id: u }, pu); renderProfileHead();
+      if (!mine && !Api.isAdmin && L.HIDDEN_OWNERS && L.HIDDEN_OWNERS[u]) { $('#profileEmpty').innerHTML = '<b>No videos</b><span>This account is not showing videos right now.</span>'; $('#profileEmpty').classList.remove('hidden'); return; }
       if (!mine && Api.isBlocked(u)) { $('#profileEmpty').innerHTML = '<b>You blocked this account</b><span>Unblock it from Settings to see videos.</span>'; $('#profileEmpty').classList.remove('hidden'); return; }
       loadProfileVideos(tok);
       if (window.JRX) JRX.profileLoaded(u, profileUser);
@@ -692,7 +707,7 @@
   function paintProfileGrid() {
     var mine = loggedIn() && profileOf === Api.me.uid;
     $('#profileGrid').innerHTML = profileList.map(function (v, i) {
-      return '<button class="cell" data-id="' + esc(v.id) + '" data-i="' + i + '" style="background-image:url(\'' + esc(v.video.thumb) + '\')"><em>' + esc(v.caption || '') + '</em><span>' + ICON.eye + fmt(v.views || 0) + '</span>' + (L.isScheduled(v) ? '<span class="hid">Scheduled</span>' : '') + (v.hidden ? '<span class="hid">Hidden</span>' : '') + '</button>';
+      return '<button class="cell" data-id="' + esc(v.id) + '" data-i="' + i + '" style="background-image:url(\'' + esc(v.video.thumb) + '\')"><em>' + esc(v.caption || '') + '</em><span>' + ICON.eye + fmt(v.views || 0) + '</span>' + (L.isScheduled(v) ? '<span class="hid">Scheduled</span>' : '') + (v.hidden ? '<span class="hid">Hidden</span>' : '') + (L.isPhoto(v) ? '<span class="hid ph">Photo</span>' : '') + '</button>';
     }).join('');
     $$('#profileGrid .cell').forEach(function (b) { b.addEventListener('click', function () { openPlayer(profileList, +b.dataset.i); }); });
     var em = $('#profileEmpty');
@@ -776,6 +791,7 @@
       '<button class="opt" data-a="edit">' + ICON.edit + 'Edit profile</button>' +
       (pwAcc() ? '<button class="opt" data-a="pass">' + ICON.edit + 'Change password</button>' : '') +
       '<button class="opt" data-a="blocked">' + ICON.block + 'Blocked accounts</button>' +
+      '<button class="opt" data-a="offline">' + (ICON.download || ICON.play) + 'Offline videos</button>' +
       (window.JRX ? JRX.settingsHtml() : '') +
       (Api.isAdmin ? '<div class="opt-sec">Admin</div><button class="opt" data-a="admin">' + ICON.shield + 'Admin panel</button>' : '') +
       '<div class="opt-sec">Support and legal</div>' +
@@ -791,6 +807,7 @@
       var on = function (a, fn) { var b = $('[data-a=' + a + ']', sh); if (b) b.addEventListener('click', function () { closeSheet(fn); }); };
       if (window.JRX) JRX.wireSettings(sh, on);
       on('edit', editProfile);
+      on('offline', function () { if (window.JR16) JR16.openOffline(); });
       on('pass', openChangePassword);
       on('blocked', openBlockedList);
       on('admin', function () { if (window.JRAdmin) window.JRAdmin.open(); else if (window.JRLazy) JRLazy.admin().then(function () { window.JRAdmin.open(); }, function (e) { toast(e.message); }); });
@@ -854,7 +871,7 @@
     try { if (window.Android && Android.appVersion) ver = Android.appVersion(); } catch (e) {}
     openSheet(head('About Jilan Reels') + '<div class="sh-body"><div class="field">' +
       '<label>Version ' + esc(ver) + '</label>' +
-      '<div class="c-text">Short videos with friends. Videos up to 60 seconds.</div>' +
+      '<div class="c-text">Short videos and photos with friends. Videos up to ' + L.fmtTime(L.MAX_SEC) + ' minutes.</div>' +
       '<label style="margin-top:10px">Made by Jilan Apps Official, Basti Malook (Multan), Pakistan.</label>' +
       '<label>Contact: jilanappsofficial@gmail.com</label></div></div>');
   }
@@ -1087,7 +1104,7 @@
     // handle can stop being readable later, which made the upload fail.
     var keep = (f.size <= 60 * 1024 * 1024 && f.arrayBuffer) ? f.arrayBuffer().then(function (b) { return new Blob([b], { type: f.type || 'video/mp4' }); }, function () { return f; }) : Promise.resolve(f);
     keep.then(function (fb) { f = fb; return M.probe(f); }).then(function (info) {
-      if (info.duration && info.duration > MAX_SEC + 0.5) { toast('Long video: first 60 seconds selected. Tap Trim to choose another part.'); }
+      if (info.duration && info.duration > MAX_SEC + 0.5) { toast('Long video: first ' + L.fmtTime(MAX_SEC) + ' selected. Tap Trim to choose another part.'); }
       showPreview(f, info.url, 0);
     }).catch(function (e) { toast(errMsg(e)); });
   });
@@ -1158,7 +1175,7 @@
     startCam().then(function (r) {
       if (r === false) return;
       $('#createPick').classList.add('hidden'); $('#createRec').classList.remove('hidden');
-      $('#recTimer').textContent = '0:00 / 1:00'; $('#recProgress').style.width = '0';
+      $('#recTimer').textContent = '0:00 / ' + L.fmtTime(MAX_SEC); $('#recProgress').style.width = '0';
     }).catch(function () {});
   });
   $('#btnFlip').addEventListener('click', function () { if (recorder && recorder.state === 'recording') return; facing = facing === 'user' ? 'environment' : 'user'; startCam().catch(function () {}); });
@@ -1200,7 +1217,7 @@
     if (window.JRS) JRS.onRecordStart(recStart);
     recTimer = setInterval(function () {
       var s = (Date.now() - recStart) / 1000;
-      var _t = Math.min(MAX_SEC, Math.floor(s)); $('#recTimer').textContent = Math.floor(_t / 60) + ':' + String(_t % 60).padStart(2, '0') + ' / 1:00';
+      var _t = Math.min(MAX_SEC, Math.floor(s)); $('#recTimer').textContent = Math.floor(_t / 60) + ':' + String(_t % 60).padStart(2, '0') + ' / ' + L.fmtTime(MAX_SEC);
       $('#recProgress').style.width = Math.min(100, s / MAX_SEC * 100) + '%';
       if (s >= MAX_SEC && recorder && recorder.state === 'recording') recorder.stop();
     }, 200);
@@ -1251,6 +1268,7 @@
   /* ---------- deep links: #v=<videoId>  #u=<username> ---------- */
   function openHash() {
     var h = location.hash || '';
+    if (/offline/.test(h) && window.JR16) { JR16.openOffline(); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} return; }
     var mv = h.match(/v=([A-Za-z0-9_-]{1,64})/), mu = h.match(/u=([a-z0-9_]{3,20})/);
     if (mv && A.ready) {
       Api.getVideo(mv[1]).then(function (v) {
@@ -1269,7 +1287,7 @@
     openComments: openComments, openMore: openMore, openReport: openReport, showPreview: showPreview, feeds: feeds, errMsg: errMsg,
     openCreate: function () { requireLogin(openCreate); }, startCam: startCam, stopCam: stopCam, requireLogin: requireLogin, avatarHtml: avatarHtml, fmt: fmt,
     copyText: copyText, isMine: isMine, updateReels: updateReels, showProfile: showProfile, upStatus: upStatus, shareUrl: shareUrl,
-    camFacing: function () { return facing; }, camStream: function () { return camStream; }, openDiscover: openDiscover, visible: visible, resetCreate: resetCreate, isRecording: function () { return !!(recorder && recorder.state === 'recording'); } };
+    camFacing: function () { return facing; }, camStream: function () { return camStream; }, openDiscover: openDiscover, visible: visible, resetCreate: resetCreate, requireLoginFn: requireLogin, cacheVideo: function (v) { cache[v.id] = v; }, feedAdd: function (v) { remember([v]); if (feeds.foryou) feeds.foryou.items.unshift(v); }, isRecording: function () { return !!(recorder && recorder.state === 'recording'); } };
   var started = false;
   // Start-up: the For You feed starts at once (cached copy first, then the
   // server), without waiting for sign-in. Like/follow marks and blocks are

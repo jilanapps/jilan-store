@@ -275,6 +275,7 @@
       return Promise.reject(new Error(L.BAD_MSG));
     var ref = vids().doc(), b = db().batch();
     var video = { publicId: up.publicId, url: up.url, thumb: up.thumb, duration: up.duration };
+    if (up.type === 'photo') video.type = 'photo';
     if (up.w) video.w = up.w; if (up.h) video.h = up.h; if (up.bytes) video.bytes = up.bytes;
     var data = {
       ownerUid: uid(), ownerName: Api.me.name, ownerUsername: Api.me.username, ownerPhoto: Api.me.photo || '',
@@ -286,7 +287,7 @@
     if (x.remix) data.remix = { type: x.remix.type, vid: String(x.remix.vid), username: String(x.remix.username || '').slice(0, 20) };
     if (x.link) { var lk = L.cleanLink(x.link.title, x.link.url); if (lk) data.link = lk; }
     if (x.allowRemix === false) data.allowRemix = false;
-    if (x.coverSec) data.coverSec = Math.max(0, Math.min(60, Math.round(x.coverSec * 10) / 10));
+    if (x.coverSec) data.coverSec = Math.max(0, Math.min(L.MAX_SEC, Math.round(x.coverSec * 10) / 10));
     if (x.publishAt && x.publishAt > Date.now() + 60000) data.publishAt = firebase.firestore.Timestamp.fromMillis(x.publishAt);
     b.set(ref, data);
     b.update(db().collection('users').doc(uid()), { videoCount: inc(1), lastVideo: ref.id });

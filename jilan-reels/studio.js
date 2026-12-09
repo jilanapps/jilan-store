@@ -360,8 +360,8 @@
         '<div class="jt-ph" id="jtPh"></div></div>' +
         '<div class="jt-times"><span>Start <b id="trA"></b></span><span id="trLen"></span><span>End <b id="trB"></b></span></div>' +
         '<div class="jt-btns"><button class="chip" data-n="s-">Start -1s</button><button class="chip" data-n="s+">Start +1s</button><button class="chip" data-n="e-">End -1s</button><button class="chip" data-n="e+">End +1s</button></div>' +
-        '<div class="jt-btns"><button class="chip" data-n="first">First 60s</button><button class="chip" data-n="mid">Middle</button><button class="chip" data-n="last">Last 60s</button><button class="chip" data-n="all">Reset</button></div>' +
-        '<p class="note">Drag the left or right handle, or drag the middle box to move the part. Max 60 seconds.</p>' +
+        '<div class="jt-btns"><button class="chip" data-n="first">First ' + L.fmtTime(L.MAX_SEC) + '</button><button class="chip" data-n="mid">Middle</button><button class="chip" data-n="last">Last ' + L.fmtTime(L.MAX_SEC) + '</button><button class="chip" data-n="all">Reset</button></div>' +
+        '<p class="note">Drag the left or right handle, or drag the middle box to move the part. Max ' + L.fmtTime(L.MAX_SEC) + '.</p>' +
         '<button class="bigbtn small" id="trOk">Done</button>', function (sh) {
         var strip = $('#jtStrip', sh), win = $('#jtWin', sh);
         var a = ed.trim[0], b = ed.trim[1] || mx;
@@ -431,7 +431,7 @@
         '<p class="note">0.5x = slow motion, 2x = fast. The video is played at this speed and recorded again on your phone, so posting takes as long as the new video plays.</p>', function (sh) {
         $$('.seg button', sh).forEach(function (b) { b.addEventListener('click', function () {
           ed.speed = +b.dataset.s; pv.playbackRate = ed.speed;
-          if ((ed.trim[1] - ed.trim[0]) / ed.speed > L.MAX_SEC) { ed.trim[1] = ed.trim[0] + L.MAX_SEC * ed.speed; toast('Trimmed to 60 seconds at this speed.'); }
+          if ((ed.trim[1] - ed.trim[0]) / ed.speed > L.MAX_SEC) { ed.trim[1] = ed.trim[0] + L.MAX_SEC * ed.speed; toast('Trimmed to ' + L.fmtTime(L.MAX_SEC) + ' at this speed.'); }
           JR().closeSheet(paintNote);
         }); });
       });

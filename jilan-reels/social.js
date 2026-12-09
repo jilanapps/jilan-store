@@ -99,8 +99,9 @@
     return '<div class="opt-row">' +
       '<button class="mini" data-x="fav">' + I.bookmark + '<span>' + (Api.isFav(v.id) ? 'Saved' : 'Save') + '</span></button>' +
       '<button class="mini" data-x="dl">' + I.download + '<span>Download</span></button>' +
-      '<button class="mini" data-x="sound">' + I.music + '<span>Use sound</span></button>' +
-      (remixOk || mine ? '<button class="mini" data-x="duet">' + I.user + '<span>Duet</span></button><button class="mini" data-x="stitch">' + I.play + '<span>Stitch</span></button>' : '') +
+      (v.offline ? '' : '<button class="mini" data-x="off">' + I.download + '<span>Save offline</span></button>') +
+      (L.isPhoto(v) ? '' : '<button class="mini" data-x="sound">' + I.music + '<span>Use sound</span></button>') +
+      (!L.isPhoto(v) && (remixOk || mine) ? '<button class="mini" data-x="duet">' + I.user + '<span>Duet</span></button><button class="mini" data-x="stitch">' + I.play + '<span>Stitch</span></button>' : '') +
       '</div>' +
       (mine ? '<button class="opt" data-x="playlist">' + I.plus + 'Add to playlist</button>' +
         '<button class="opt" data-x="remixtoggle">' + I.user + (remixOk ? 'Turn off duet and stitch' : 'Allow duet and stitch') + '</button>' : '');
@@ -109,6 +110,7 @@
     var on = function (x, fn) { var b = $('[data-x=' + x + ']', sh); if (b) b.addEventListener('click', function () { JR().closeSheet(fn); }); };
     on('fav', function () { toggleFav(v.id); });
     on('dl', function () { download(v); });
+    on('off', function () { if (window.JR16) JR16.saveOffline(v); });
     on('sound', function () { pickSoundUse(v); });
     on('duet', function () { withS(function () { window.JRS.startRemix('duet', v); }); });
     on('stitch', function () { withS(function () { window.JRS.startRemix('stitch', v); }); });
@@ -118,6 +120,7 @@
 
   /* ---------- download with watermark (Cloudinary burns the text in) ---------- */
   function download(v) {
+    if (window.JR16) { JR16.download(v); return; }
     var url = L.downloadUrl(v.video.url, v.ownerUsername);
     if (window.Android && Android.openLink) { try { Android.openLink(url); toast('Downloading in your browser...'); return; } catch (e) {} }
     var a = document.createElement('a'); a.href = url; a.download = 'jilan-reels-' + v.ownerUsername + '.mp4'; a.rel = 'noopener';

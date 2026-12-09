@@ -10,7 +10,17 @@
   'use strict';
   var L = {};
 
-  L.MAX_SEC = 60;                 // max video length (seconds)
+  // v1.6: RULES16 = true once Firestore rules v1.6 (photo posts + 3-minute
+  // videos) are published. Until then the old 60 s limit stays.
+  L.RULES16 = false;
+  L.MAX_SEC = L.RULES16 ? 180 : 60; // max video length (seconds)
+  // v1.6: channels hidden from viewers (owner + admins still see them).
+  // Undo = remove the line. Nothing is deleted.
+  L.HIDDEN_OWNERS = {
+    'ZdrGUSq3n7WX6OLY5jQB9Y3GS3v1': 'jilanappstech',   // Jilan Apps Tech (Dr Asif 2026-12-09)
+    'ycpnxzr0YWOr6HVO2cJfKTLC4rF3': 'learnultrasound'  // Learn Ultrasound with Dr Asif (Dr Asif 2026-12-09)
+  };
+  L.PHOTO_SEC = 7;                 // a photo post shows like a 7 s reel
   L.MAX_CAPTION = 150;
   L.MAX_COMMENT = 150;
   L.MAX_BIO = 150;
@@ -260,6 +270,28 @@
     var tx = encodeURIComponent('Jilan Reels @' + un).replace(/%2C/g, '%252C');
     var pid = url.split('/video/upload/q_auto,f_auto/')[1].replace(/\.[a-z0-9]+$/i, '');
     return url.split('/video/upload/')[0] + '/video/upload/l_text:Arial_26_bold:' + tx + ',co_white,o_85,g_south_east,x_18,y_150/q_auto,fl_attachment:jilan-reels-' + un + '/' + pid + '.mp4';
+  };
+  /* ---------- v1.6 photo posts, downloads, offline ---------- */
+  L.isPhoto = function (v) { return !!(v && v.video && v.video.type === 'photo'); };
+  L.imageUploadUrl = function (cloud) { return 'https://api.cloudinary.com/v1_1/' + encodeURIComponent(cloud) + '/image/upload'; };
+  L.photoUrl = function (cloud, publicId) { return 'https://res.cloudinary.com/' + cloud + '/image/upload/q_auto,f_auto/' + publicId; };
+  L.photoThumb = function (cloud, publicId) { return 'https://res.cloudinary.com/' + cloud + '/image/upload/w_360,c_limit,q_auto/' + publicId + '.jpg'; };
+  L.pickPhotoUpload = function (r, cloud) {
+    if (!r || !L.validPublicId(r.public_id)) throw new Error('Upload failed: bad response.');
+    return { type: 'photo', publicId: r.public_id, url: L.photoUrl(cloud, r.public_id), thumb: L.photoThumb(cloud, r.public_id), duration: L.PHOTO_SEC,
+      w: Math.max(0, Math.min(4096, parseInt(r.width, 10) || 0)), h: Math.max(0, Math.min(4096, parseInt(r.height, 10) || 0)), bytes: Math.max(0, parseInt(r.bytes, 10) || 0) };
+  };
+  function pidOf(url, kind) { var k = '/' + kind + '/upload/q_auto,f_auto/'; return (typeof url === 'string' && url.indexOf(k) >= 0) ? url.split(k)[1].replace(/\.[a-z0-9]+$/i, '') : ''; }
+  // plain file for "Save offline" (mp4 / jpg that every WebView can play)
+  L.offlineUrl = function (v) {
+    if (!v || !v.video) return '';
+    if (L.isPhoto(v)) { var ip = pidOf(v.video.url, 'image'); return ip ? v.video.url.split('/image/upload/')[0] + '/image/upload/q_auto,w_1080,c_limit/' + ip + '.jpg' : v.video.url; }
+    var vp = pidOf(v.video.url, 'video'); return vp ? v.video.url.split('/video/upload/')[0] + '/video/upload/q_auto,w_720,c_limit/' + vp + '.mp4' : v.video.url;
+  };
+  L.photoDownloadUrl = function (url, username) {
+    var pid = pidOf(url, 'image'); if (!pid) return url;
+    var un = String(username || '').toLowerCase().replace(/[^a-z0-9_]/g, '');
+    return url.split('/image/upload/')[0] + '/image/upload/q_auto,fl_attachment:jilan-reels-' + un + '/' + pid + '.jpg';
   };
   L.fmtTime = function (s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
