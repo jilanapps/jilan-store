@@ -144,7 +144,7 @@
     var mine = isMine(v), followed = Api.isFollowing(v.ownerUid), liked = Api.isLiked(v.id);
     return '<div class="reel" data-id="' + esc(v.id) + '">' +
       (L.isPhoto(v) ? '<div class="photo-bg" style="background-image:url(\'' + esc(v.video.thumb) + '\')"></div><img class="photo-main" src="' + esc(L.origUrl(v.video.url)) + '" alt="" loading="lazy" decoding="async">'
-        : '<video data-src="' + esc(L.playUrl(v.video.url, window.JRX && JRX.saver())) + '" poster="' + esc(L.coverUrl(v.video.thumb, v.coverSec)) + '" data-end="' + (+(v.video && v.video.duration) || 0) + '" playsinline webkit-playsinline loop muted preload="none"></video>') +
+        : '<video data-src="' + esc(L.playUrl(v.video.url, window.JRX && JRX.saver())) + '" poster="' + esc(L.coverUrl(v.video.thumb, v.coverSec)) + '" data-end="' + (v.fx ? 0 : (+(v.video && v.video.duration) || 0)) + '"' + (v.fx ? ' data-fx="' + esc(v.fx) + '"' : '') + ' playsinline webkit-playsinline loop muted preload="none"></video>') +
       '<div class="shade"></div><div class="pause-ico">' + ICON.play + '</div><div class="tapflash"></div>' +
       (L.isPhoto(v) ? '' : '<button class="mute-btn" aria-label="Sound on or off">' + (soundOn ? ICON.sound : ICON.mute) + '</button>' +
       (soundOn ? '' : '<button class="sound-pill">' + ICON.mute + 'Tap for sound</button>')) +
@@ -171,7 +171,7 @@
     playObserver.observe(r);
     var v = r.querySelector('video'), bar = r.querySelector('.progress i');
     if (!v) return;
-    v.addEventListener('timeupdate', function () { var d = window.JRT ? JRT.effDur(v) : v.duration; if (d) bar.style.width = Math.min(100, v.currentTime / d * 100) + '%'; });
+    v.addEventListener('timeupdate', function () { if (window.JRFX && v.dataset.fx) { bar.style.width = Math.min(100, JRFX.frac(v) * 100) + '%'; return; } var d = window.JRT ? JRT.effDur(v) : v.duration; if (d) bar.style.width = Math.min(100, v.currentTime / d * 100) + '%'; });
   }
   function appendReels(container, list) {
     var tmp = document.createElement('div');
@@ -1332,9 +1332,22 @@
       if (window.JRNativeUp) { var nat = JRNativeUp.start(job, r, MAX_SEC, web, st); if (nat) return nat; }
       return web();
     })
-      .then(function (up) { st('Saving...', 0.97); return Api.createVideo(up, job.cap, job.extras); })
+      .then(function (up) {
+        // v1.9.6: edits saved as data (rules v1.9) -> add them (and the voice-over link) to the post
+        if (up && up.fx) { job.extras = Object.assign({}, job.extras || {}, { fx: JSON.stringify(up.fx) }); delete up.fx; }
+        st('Saving...', 0.97); return Api.createVideo(up, job.cap, job.extras); })
       .then(done, failed);
     function webUp(r) {
+      if (r && r.fxOnly) {
+        // v1.9.6: original file + edit data; the player applies the edits (no re-encode, no wait)
+        if (r.blob.size > L.HARD_MAX_BYTES) return fin(true).then(normal);
+        var fx = Object.assign({}, r.fx);
+        var vo = r.voice ? M.upload(r.voice, function () {}, { maxSec: 100000 }).then(function (u) { fx.vo = L.origUrl(u.url); }, function () { delete fx.vo; fx.vv = 1; }) : Promise.resolve();
+        return vo.then(function () { return up1(r.blob, { maxSec: 100000 }); }).then(function (up) { up.duration = r.sec; up.fx = fx; return up; }, function (e) {
+          if (e && e.netFail) throw e;
+          return fin(true).then(normal);
+        });
+      }
       if (r && r.trimOnly) {
         // Only the end was cut: upload the original (no re-encode, no wait) and store the trimmed length.
         return up1(r.blob, { maxSec: MAX_SEC * 2 }).then(function (up) { up.duration = r.sec; return up; }, function (e) {
@@ -1403,7 +1416,7 @@
     openCreate: function () { requireLogin(openCreate); }, startCam: startCam, stopCam: stopCam, requireLogin: requireLogin, avatarHtml: avatarHtml, fmt: fmt,
     copyText: copyText, isMine: isMine, updateReels: updateReels, showProfile: showProfile, upStatus: upStatus, shareUrl: shareUrl,
     camFacing: function () { return facing; }, camStream: function () { return camStream; }, openDiscover: openDiscover, visible: visible, resetCreate: resetCreate, requireLoginFn: requireLogin, cacheVideo: function (v) { cache[v.id] = v; }, feedAdd: function (v) { remember([v]); if (feeds.foryou) feeds.foryou.items.unshift(v); }, isRecording: function () { return !!(recorder && recorder.state === 'recording'); } };
-  if (window.JilanNative && JilanNative.startUpload) { var nus = document.createElement('script'); nus.src = 'native-up.js?v=1.9.5'; nus.defer = true; document.head.appendChild(nus); }
+  if (window.JilanNative && JilanNative.startUpload) { var nus = document.createElement('script'); nus.src = 'native-up.js?v=1.9.6'; nus.defer = true; document.head.appendChild(nus); }
   var started = false;
   // Start-up: the For You feed starts at once (cached copy first, then the
   // server), without waiting for sign-in. Like/follow marks and blocks are

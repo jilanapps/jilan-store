@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Jilan Reels v1.8 — Firestore Security Rules (2026-12-09; v1.8 = videos up to 5 minutes; v1.7 = message requests)
+// Jilan Reels v1.9 — Firestore Security Rules (2026-12-10; v1.9 = optional 'fx' edit data string; v1.8 = videos up to 5 minutes; v1.7 = message requests)
 // Public short-video app (Play Store, user-generated content).
 //
 // PUBLIC READ: user profiles, usernames claims, visible videos, comments,
@@ -112,7 +112,9 @@ service cloud.firestore {
         && (!('allowRemix' in d) || d.allowRemix is bool)
         && (!('coverSec' in d) || (d.coverSec is number && d.coverSec >= 0 && d.coverSec <= 301))
         && (!('publishAt' in d) || (d.publishAt is timestamp && d.publishAt > request.time
-              && d.publishAt < request.time + duration.value(31, 'd')));
+              && d.publishAt < request.time + duration.value(31, 'd')))
+        // v1.9: edits saved as data (text, filter, trim, speed, captions, voice-over link), applied while playing
+        && (!('fx' in d) || (d.fx is string && d.fx.size() <= 8000 && clean(d.fx)));
     }
 
     // ---------- config (admin list) ----------
@@ -309,7 +311,7 @@ service cloud.firestore {
 
       allow create: if active()
         && request.resource.data.keys().hasOnly(['ownerUid', 'ownerName', 'ownerUsername', 'ownerPhoto', 'caption', 'tags', 'video', 'likeCount', 'commentCount', 'createdAt', 'hidden',
-                                                 'soundId', 'soundName', 'remix', 'link', 'allowRemix', 'coverSec', 'publishAt'])
+                                                 'soundId', 'soundName', 'remix', 'link', 'allowRemix', 'coverSec', 'publishAt', 'fx'])
         && extrasOk(request.resource.data)
         && request.resource.data.keys().hasAll(['ownerUid', 'ownerName', 'ownerUsername', 'caption', 'tags', 'video', 'likeCount', 'commentCount', 'createdAt', 'hidden'])
         && request.resource.data.ownerUid == me()

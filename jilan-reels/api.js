@@ -289,6 +289,8 @@
     if (x.link) { var lk = L.cleanLink(x.link.title, x.link.url); if (lk) data.link = lk; }
     if (x.allowRemix === false) data.allowRemix = false;
     if (x.coverSec) data.coverSec = Math.max(0, Math.min(L.MAX_SEC, Math.round(x.coverSec * 10) / 10));
+    // v1.9.6 (rules v1.9): edits saved as data, applied by the player (v196fx.js)
+    if (x.fx && L.RULES19) { var fxs = String(x.fx); if (fxs.length > L.FX_MAX || L.badWord(fxs)) return Promise.reject(new Error(L.BAD_MSG)); data.fx = fxs; }
     if (x.publishAt && x.publishAt > Date.now() + 60000) data.publishAt = firebase.firestore.Timestamp.fromMillis(x.publishAt);
     b.set(ref, data);
     b.update(db().collection('users').doc(uid()), { videoCount: inc(1), lastVideo: ref.id });

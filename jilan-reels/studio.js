@@ -428,7 +428,7 @@
       });
     } else if (name === 'speed') {
       sheet('Speed', '<div class="seg">' + [0.5, 1, 2].map(function (x) { return '<button data-s="' + x + '" class="' + (ed.speed === x ? 'on' : '') + '">' + x + 'x</button>'; }).join('') + '</div>' +
-        '<p class="note">0.5x = slow motion, 2x = fast. The video is played at this speed and recorded again on your phone, so posting takes as long as the new video plays.</p>', function (sh) {
+        '<p class="note">0.5x = slow motion, 2x = fast. ' + (L.RULES19 ? 'The video plays at this speed for everyone. Posting stays fast.' : 'The video is played at this speed and recorded again on your phone, so posting takes as long as the new video plays.') + '</p>', function (sh) {
         $$('.seg button', sh).forEach(function (b) { b.addEventListener('click', function () {
           ed.speed = +b.dataset.s; pv.playbackRate = ed.speed;
           if ((ed.trim[1] - ed.trim[0]) / ed.speed > L.MAX_SEC) { ed.trim[1] = ed.trim[0] + L.MAX_SEC * ed.speed; toast('Trimmed to ' + L.fmtTime(L.MAX_SEC) + ' at this speed.'); }
@@ -696,14 +696,43 @@
     return !!ed && ed.trim[0] <= 0.05 && !!ed.dur && ed.trim[1] < ed.dur - 0.05 && ed.trim[1] > 1 &&
       ed.speed === 1 && !ed.items.length && !ed.captions.length && !ed.voice && ed.filter === 'normal' && !ed.gs;
   }
+  // v1.9.6: with rules v1.9 every edit except green screen is saved as data ("fx") and
+  // applied by the player (v196fx.js). The original file is uploaded as it is, so the
+  // upload never waits for a re-encode and can run in the background (APK 1.4).
+  function r1(x) { return Math.round((+x || 0) * 100) / 100; }
+  function fxData(ed) {
+    var d = ed.dur || 0, a = Math.max(0, ed.trim[0] || 0), b = ed.trim[1] || d;
+    if (d) b = Math.min(b, d);
+    b = Math.min(b, a + L.MAX_SEC * (ed.speed || 1));
+    var o = { v: 1, s: r1(a), e: r1(b), sp: ed.speed || 1 };
+    if (ed.filter && ed.filter !== 'normal') o.f = String(ed.filter).slice(0, 20);
+    if (ed.items.length) o.it = ed.items.slice(0, 30).map(function (it) {
+      var x = { t: String(it.text || '').slice(0, 80), x: r1(it.x), y: r1(it.y), z: Math.round((+it.size || 0.06) * 1000) / 1000, c: String(it.color || '#fff').slice(0, 9) };
+      if (it.bg) x.b = 1; if (it.rot) x.r = r1(it.rot); if (it.kind === 'sticker') x.k = 's';
+      return x;
+    });
+    if (ed.captions.length) o.cc = ed.captions.slice(0, 40).map(function (c) { return { a: r1(c.t0), b: r1(c.t1), t: String(c.text || '').slice(0, 80) }; });
+    if (ed.voice) { o.vv = 0.35; o.vo = 1; }   // vo = voice-over URL, filled in after its upload
+    return o;
+  }
+  function fxOnly(ed) {
+    if (!L.RULES19 || !ed || ed.gs || !needsRender(ed) || trimOnly(ed)) return false;
+    if (/^(mirror|hearts|sparkle)$/.test(ed.filter || '')) return false;   // moving effects still need a render
+    var s = JSON.stringify(fxData(ed));
+    return s.length <= L.FX_MAX - 200 && !L.badWord(s);
+  }
   function finalize(picked, upStatus, edIn) {
     var ed = edIn || S.ed;
     if (!needsRender(ed)) return Promise.resolve(null);
     if (trimOnly(ed) && picked && picked.blob && picked.blob.size <= L.HARD_MAX_BYTES && !picked.noFast)
       return Promise.resolve({ blob: picked.blob, sec: Math.min(L.MAX_SEC, Math.floor(ed.trim[1] * 10) / 10), trimOnly: true });
-    upStatus('Adding your edits... 0%', 0);
-    return render(picked.url, ed, function (f) { upStatus('Adding your edits... ' + Math.round(f * 100) + '%', f * 0.05); }).then(function (r) {
-      ed.rendered = true; return r;
+    if (fxOnly(ed) && picked && picked.blob && !picked.noFast) {
+      var fx = fxData(ed);
+      return Promise.resolve({ blob: picked.blob, sec: Math.max(0.5, Math.min(L.MAX_SEC, Math.floor((fx.e - fx.s) / fx.sp * 10) / 10)), fxOnly: true, fx: fx, voice: ed.voice || null });
+    }
+    upStatus(document.hidden ? 'Open Jilan Reels to finish your edits' : 'Adding your edits... 0%', 0);
+    return render(picked.url, ed, function (f) { upStatus('Adding your edits, keep app open... ' + Math.round(f * 100) + '%', f * 0.05); }).then(function (r) {
+      ed.rendered = true; if (r) r.rendered = true; return r;
     });
   }
   function extras() {
@@ -714,7 +743,8 @@
     if (r && (r.type === 'duet' || r.type === 'stitch')) x.remix = { type: r.type, vid: r.v.id, username: r.v.ownerUsername };
     if (ed.link) x.link = ed.link;
     if (!ed.allowRemix) x.allowRemix = false;
-    if (ed.cover) x.coverSec = Math.max(0, needsRender(ed) ? (ed.cover - ed.trim[0]) / ed.speed : ed.cover);
+    if (ed.cover) x.coverSec = Math.max(0, (needsRender(ed) && !fxOnly(ed)) ? (ed.cover - ed.trim[0]) / ed.speed : ed.cover);
+    else if (fxOnly(ed) && ed.trim[0] > 0.05) x.coverSec = Math.max(0, ed.trim[0]);   // poster from the first kept second
     if (ed.publishAt) x.publishAt = ed.publishAt;
     return x;
   }
@@ -851,7 +881,8 @@
     videoStream: videoStream, audioTracks: audioTracks, onRecordStart: onRecordStart, onRecordStop: onRecordStop,
     onCamOpen: onCamOpen, stopLive: function () { stopRx(); }, onPreview: onPreview, finalize: finalize, extras: extras, trimOnly: function () { return trimOnly(S.ed); }, currentEd: function () { if (S.ed) S.ed._draftId = S.draftId; return S.ed; }, detach: function () {},
     posted: posted, reset: reset, startRemix: startRemix, slideshow: slideshow, openDrafts: openDrafts,
-    setTorch: setTorch, _render: render, _makeSlides: makeSlides, _state: S, _needsRender: needsRender
+    setTorch: setTorch, _render: render, _makeSlides: makeSlides, _state: S, _needsRender: needsRender,
+    fxOnly: function (ed) { return fxOnly(ed || S.ed); }, _fxData: fxData
   };
   initPick();
   (function () { var b = document.getElementById('btnSaveDraft'); if (b) b.addEventListener('click', function () { if (!S.ed) { toast('Record or pick a video first.'); return; } saveDraft(); }); })();

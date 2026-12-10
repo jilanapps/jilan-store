@@ -17,6 +17,10 @@
   L.RULES17 = true;
   // v1.8: RULES18 = true once Firestore rules v1.8 (5-minute videos, cap 301 s) are published.
   L.RULES18 = true;
+  // v1.9.6: RULES19 = true once Firestore rules v1.9 (optional 'fx' edit field) are published.
+  // Then text / stickers / filter / speed / trim / captions / voice-over are saved as data and
+  // applied while playing, so the original file uploads in the background (no re-encode).
+  L.RULES19 = false;
   L.MAX_SEC = L.RULES18 ? 300 : (L.RULES16 ? 180 : 60); // max video length (seconds)
   // v1.6: channels hidden from viewers (owner + admins still see them).
   // Undo = remove the line. Nothing is deleted.
@@ -33,6 +37,8 @@
   L.PAGE_SIZE = 10;               // videos per feed page (Spark reads)
   L.TARGET_BYTES = 3 * 1024 * 1024;   // aim: <= ~3 MB per upload
   L.HARD_MAX_BYTES = (L.RULES18 ? 30 : 20) * 1024 * 1024; // never upload more than this
+  L.NATIVE_MAX_BYTES = 100 * 1024 * 1024; // v1.9.6 APK 1.4: phone uploads the original up to 100 MB (Cloudinary free max)
+  L.FX_MAX = 8000;                          // v1.9.6: max length of the saved edit data (rules v1.9)
   L.USERNAME_DOMAIN = '@jilanreels.local';
   L.RESERVED_USERNAMES = ['drasif', 'asif', 'dr_asif', 'mohammadasif', 'jilan', 'jilanreels', 'jilanchat',
     'jilanapps', 'jilanappofficial', 'jilanappsofficial', 'admin', 'support', 'official', 'system', 'owner',

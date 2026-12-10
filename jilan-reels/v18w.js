@@ -76,9 +76,10 @@
     var c = function (x) { return x && x.toMillis ? x.toMillis() : (typeof x === 'number' ? x : Date.now()); };
     var m = { id: v.id, ownerUid: v.ownerUid, ownerName: v.ownerName, ownerUsername: v.ownerUsername, ownerPhoto: '', caption: v.caption || '',
       tags: v.tags || [], likeCount: v.likeCount || 0, commentCount: v.commentCount || 0, views: v.views || 0, soundName: v.soundName || '', soundId: v.soundId || '',
-      coverSec: v.coverSec || 0, createdAt: c(v.createdAt), hidden: false, link: v.link || null,
+      coverSec: v.coverSec || 0, createdAt: c(v.createdAt), hidden: false, link: v.link || null, fx: v.fx || '',
       video: { type: v.video.type, url: v.video.url, thumb: v.video.thumb, duration: v.video.duration, publicId: v.video.publicId } };
     if (!m.video.type) delete m.video.type;
+    if (!m.fx) delete m.fx;
     return m;
   }
   function savePics(urls) {
