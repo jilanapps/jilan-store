@@ -22,7 +22,7 @@
   // applied while playing, so the original file uploads in the background (no re-encode).
   L.RULES19 = true;
   // v1.9.9: RULES20 = true once Firestore rules v2.0 (captions up to 2200 characters) are published.
-  L.RULES20 = false;
+  L.RULES20 = true;
   L.MAX_SEC = L.RULES18 ? 300 : (L.RULES16 ? 180 : 60); // max video length (seconds)
   // v1.6: channels hidden from viewers (owner + admins still see them).
   // Undo = remove the line. Nothing is deleted.

@@ -13,17 +13,18 @@
  *  - v1.9.5: APK 1.3 background upload (native-up.js).
  *  - v1.9.4: TikTok-style feed (v194feed.js/css).
  *  - v1.9.6: APK 1.4 camera videos + edits as data (v196fx.js/css).
+ *  - v1.9.10: editor is full-screen (no bottom bar), leaving asks Save draft / Discard, unfinished video kept and offered back (vguard.js/css).
  *  - v1.9.8: never shows "Log in" while a saved sign-in is still loading (after updates / weak net).
  *  - v1.9.2: trim-only posts skip re-encode, chunked upload with resume, background upload pill (v192.js).
  * A new version = new CACHE name; old caches are deleted on activate.
  */
 var PFX = /preview/.test(self.registration ? self.registration.scope : '') ? 'jrp-shell-' : 'jr-shell-';
-var CACHE = PFX + '1.9.8';
+var CACHE = PFX + '1.9.10r';
 var SHELL = [
   './', 'index.html', 'style.css?v=1.9.2', 'v15.css?v=1.9.2', 'v15.js?v=1.9.2', 'v16.js?v=1.9.2', 'v16.css?v=1.9.2', 'v18w.js?v=1.9.6', 'v183.js?v=1.9.2', 'v190.js?v=1.9.8', 'v193p.js?v=1.9.3', 'v193p.css?v=1.9.3', 'v194feed.js?v=1.9.4', 'v194feed.css?v=1.9.4', 'v196fx.js?v=1.9.6', 'v196fx.css?v=1.9.6', 'v190.css?v=1.9.2', 'v192.js?v=1.9.2', 'v192.css?v=1.9.2', 'v18w.css?v=1.9.2',
   'firebase-app-compat.js', 'firebase-auth-compat.js', 'firebase-firestore-compat.js', 'firebase-config.js',
-  'lib.js?v=1.9.6r', 'i18n.js?v=1.9.2', 'auth.js?v=1.9.2', 'api.js?v=1.9.6', 'media.js?v=1.9.2',
-  'social.js?v=1.9.2', 'app.js?v=1.9.8', 'native-up.js?v=1.9.6', 'fx.js?v=1.9.6', 'studio.js?v=1.9.6', 'admin.js?v=1.9.6',
+  'lib.js?v=1.9.9r', 'i18n.js?v=1.9.2', 'auth.js?v=1.9.2', 'api.js?v=1.9.6', 'media.js?v=1.9.2',
+  'social.js?v=1.9.2', 'app.js?v=1.9.10', 'vguard.js?v=1.9.10', 'vguard.css?v=1.9.10', 'native-up.js?v=1.9.6', 'fx.js?v=1.9.6', 'studio.js?v=1.9.6', 'admin.js?v=1.9.6',
   'icon-192.png', 'manifest.json'
 ];
 
