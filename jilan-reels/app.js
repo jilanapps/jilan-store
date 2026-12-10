@@ -71,6 +71,10 @@
       fn(); return;
     }
     afterLogin = fn;
+    /* 1.9.8: never show "Log in" while a saved sign-in is still loading (app start,
+       after an update, weak internet). The action runs once the account is ready. */
+    if (!A.known || (A.user && !Api.me && meLoading)) { toast('Loading your account…'); return; }
+    if (A.user && !Api.me && meFailed) { toast('Loading your account… check your internet.'); retryMe(0); return; }
     openLogin();
   }
 
@@ -638,7 +642,7 @@
     if (name === 'create') { requireLogin(openCreate); return; }
     if (name === 'home') { if (tabLayer) closeTop(); else show('home'); return; }
     if (!tabLayer) { tabLayer = true; pushLayer(function () { tabLayer = false; show('home'); }); }
-    if (name === 'profile') showProfile(loggedIn() ? Api.me.uid : null);
+    if (name === 'profile') { if (!loggedIn() && A.ready && (!A.known || A.user)) { toast('Loading your account…'); if (meFailed) retryMe(0); } showProfile(loggedIn() ? Api.me.uid : null); }
     if (name === 'discover') { renderChips(); if (window.JRV) JRV.discoverHome(); }
     if (name === 'inbox' && window.JRX) JRX.showInbox();
     show(name);
@@ -1006,14 +1010,21 @@
   }
   function closeGate() { var g = $('#screen-gate'); g.classList.remove('active'); g.innerHTML = ''; }
 
-  var lastUid = null;
+  var lastUid = null, meLoading = false, meFailed = false, meRetryT = null;
+  function retryMe(delay) {
+    if (meRetryT || meLoading) return;
+    meRetryT = setTimeout(function () { meRetryT = null; var u = A.auth && A.auth.currentUser; if (u && !Api.me) onUser(u); }, delay);
+  }
+  window.addEventListener('online', function () { if (meFailed) retryMe(300); });
   function onUser(u) {
     if (!u) {
+      meLoading = false; meFailed = false;
       Api.loadMe(null); closeGate();
       if (lastUid) { lastUid = null; feeds.following = null; refreshAfterAuth(); }
       return Promise.resolve();
     }
     var signup = pendingSignup; pendingSignup = null;
+    meLoading = true; meFailed = false;
     var p = Api.loadMe(u).then(function (me) {
       if (me) return me;
       // brand-new username account: create the profile now
@@ -1022,14 +1033,22 @@
       return null;
     });
     return p.then(function (me) {
+      meLoading = false; meFailed = false; meTries = 0;
       if (!me) { if (sheetOpen()) closeSheet(); openUsernameGate(u); return; }
       closeGate();
       var changed = lastUid !== u.uid; lastUid = u.uid;
       if (sheetOpen() && $('#lgGo')) closeSheet(function () { runAfterLogin(); });
       else runAfterLogin();
       if (changed) refreshAfterAuth();
-    }).catch(function (e) { console.error(e); toast('Could not load your account. Check your internet.'); });
+    }).catch(function (e) {
+      console.error(e); meLoading = false; meFailed = true;
+      // keep the saved sign-in: retry quietly instead of looking logged out
+      meTries = Math.min(meTries + 1, 6);
+      if (meTries === 2) toast('Could not load your account. Check your internet.');
+      retryMe(Math.min(30000, 2000 * Math.pow(2, meTries - 1)));
+    });
   }
+  var meTries = 0;
   function runAfterLogin() { var f = afterLogin; afterLogin = null; if (f && Api.me && !Api.me.banned) setTimeout(f, 50); }
   function refreshAfterAuth() {
     // repaint like/follow state and drop blocked creators; re-read nothing.
