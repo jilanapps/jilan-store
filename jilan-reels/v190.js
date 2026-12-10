@@ -10,7 +10,7 @@
  */
 (function () {
   'use strict';
-  var WEB_VER = '1.9.2';
+  var WEB_VER = '1.9.3';
   function JR() { return window.JR; }
   function Api() { return window.JRApi; }
   function $(s, r) { return (r || document).querySelector(s); }
