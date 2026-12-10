@@ -6,7 +6,7 @@
  * RULES21 must stay false until Firestore rules allow 'pinned' in the owner's profile update. */
 (function () {
   'use strict';
-  var RULES21 = false;
+  var RULES21 = true;
   var MAX = 3;
   function on() { return RULES21 || window.__JR_PIN_TEST === true; }
   function $(s, r) { return (r || document).querySelector(s); }
