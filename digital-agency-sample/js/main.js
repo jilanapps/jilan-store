@@ -1,3 +1,7 @@
+/* ==========================================================
+   Unified — site scripts (no libraries).
+   WA = WhatsApp number in international format, digits only.
+   ========================================================== */
 (function () {
   var WA = '923007955183'; // Unified WhatsApp
   var $ = function (s) { return document.querySelector(s); };
@@ -7,7 +11,12 @@
 
   // header shadow
   var header = $('.header');
-  function onScroll() { header.classList.toggle('scrolled', window.scrollY > 10); }
+  var bar = document.getElementById('progress');
+  function onScroll() {
+    header.classList.toggle('scrolled', window.scrollY > 10);
+    // scroll progress
+    if (bar) { var h = document.documentElement.scrollHeight - innerHeight; bar.style.width = (h > 0 ? scrollY / h * 100 : 0) + '%'; }
+  }
   window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
 
   // mobile menu
@@ -44,6 +53,17 @@
     var co = new IntersectionObserver(function (en) { en.forEach(function (x) { if (x.isIntersecting) { count(x.target); co.unobserve(x.target); } }); }, { threshold: 0.5 });
     nums.forEach(function (n) { co.observe(n); });
   } else nums.forEach(count);
+
+  // active nav link while scrolling
+  var navLinks = document.querySelectorAll('.links a[href^="#"]');
+  if ('IntersectionObserver' in window) {
+    var so = new IntersectionObserver(function (en) {
+      en.forEach(function (x) {
+        if (x.isIntersecting) navLinks.forEach(function (a) { a.classList.toggle('active', a.getAttribute('href') === '#' + x.target.id); });
+      });
+    }, { rootMargin: '-45% 0px -50% 0px' });
+    navLinks.forEach(function (a) { var t = document.querySelector(a.getAttribute('href')); if (t) so.observe(t); });
+  }
 
   // FAQ: one open at a time
   document.querySelectorAll('.faq details').forEach(function (d) {
