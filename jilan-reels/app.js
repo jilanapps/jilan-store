@@ -276,7 +276,7 @@
       var add = remember(r.items).filter(visible).filter(function (v) { return !have[v.id] && !(window.JRW && JRW.isSeen(v.id)); });
       if (!add.length) return;
       f.items = f.items.concat(add);
-      if (feedMode === 'foryou') { appendReels($('#feed'), add); toast(add.length === 1 ? '1 new reel added' : add.length + ' new reels added'); }
+      if (feedMode === 'foryou') { appendReels($('#feed'), add); if ($('#screen-home').classList.contains('active')) toast(add.length === 1 ? '1 new reel added' : add.length + ' new reels added'); }
     }).catch(function () {});
   }, 120000);
   function maybeMore(reel) {
