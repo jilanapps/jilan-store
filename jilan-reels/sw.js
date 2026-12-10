@@ -10,17 +10,18 @@
  *  - v1.9.0: update button + banner, share sheet + QR, speed, long-press, auto-scroll, pull-to-refresh, emoji bar, Liked/History tabs (v190.js).
  *  - v1.9.1: new accounts with Google only; old username login kept; Link Google account in Settings.
  *  - v1.9.3: TikTok-style profile (v193p.js/css).
+ *  - v1.9.5: APK 1.3 background upload (native-up.js).
  *  - v1.9.4: TikTok-style feed (v194feed.js/css).
  *  - v1.9.2: trim-only posts skip re-encode, chunked upload with resume, background upload pill (v192.js).
  * A new version = new CACHE name; old caches are deleted on activate.
  */
 var PFX = /preview/.test(self.registration ? self.registration.scope : '') ? 'jrp-shell-' : 'jr-shell-';
-var CACHE = PFX + '1.9.4';
+var CACHE = PFX + '1.9.5';
 var SHELL = [
-  './', 'index.html', 'style.css?v=1.9.2', 'v15.css?v=1.9.2', 'v15.js?v=1.9.2', 'v16.js?v=1.9.2', 'v16.css?v=1.9.2', 'v18w.js?v=1.9.2', 'v183.js?v=1.9.2', 'v190.js?v=1.9.2', 'v193p.js?v=1.9.3', 'v193p.css?v=1.9.3', 'v194feed.js?v=1.9.4', 'v194feed.css?v=1.9.4', 'v190.css?v=1.9.2', 'v192.js?v=1.9.2', 'v192.css?v=1.9.2', 'v18w.css?v=1.9.2',
+  './', 'index.html', 'style.css?v=1.9.2', 'v15.css?v=1.9.2', 'v15.js?v=1.9.2', 'v16.js?v=1.9.2', 'v16.css?v=1.9.2', 'v18w.js?v=1.9.2', 'v183.js?v=1.9.2', 'v190.js?v=1.9.5', 'v193p.js?v=1.9.3', 'v193p.css?v=1.9.3', 'v194feed.js?v=1.9.4', 'v194feed.css?v=1.9.4', 'v190.css?v=1.9.2', 'v192.js?v=1.9.2', 'v192.css?v=1.9.2', 'v18w.css?v=1.9.2',
   'firebase-app-compat.js', 'firebase-auth-compat.js', 'firebase-firestore-compat.js', 'firebase-config.js',
-  'lib.js?v=1.9.2a', 'i18n.js?v=1.9.2', 'auth.js?v=1.9.2', 'api.js?v=1.9.2', 'media.js?v=1.9.2',
-  'social.js?v=1.9.2', 'app.js?v=1.9.2', 'fx.js?v=1.9.2', 'studio.js?v=1.9.2', 'admin.js?v=1.9.2',
+  'lib.js?v=1.9.2a', 'i18n.js?v=1.9.2', 'auth.js?v=1.9.2', 'api.js?v=1.9.5', 'media.js?v=1.9.2',
+  'social.js?v=1.9.2', 'app.js?v=1.9.5', 'native-up.js?v=1.9.5', 'fx.js?v=1.9.2', 'studio.js?v=1.9.2', 'admin.js?v=1.9.2',
   'icon-192.png', 'manifest.json'
 ];
 

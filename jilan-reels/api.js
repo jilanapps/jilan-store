@@ -273,7 +273,8 @@
     var xx = extras || {};
     if (L.badWord(caption) || (xx.soundName && L.badWord(xx.soundName)) || (xx.link && L.badWord(xx.link.title)))
       return Promise.reject(new Error(L.BAD_MSG));
-    var ref = vids().doc(), b = db().batch();
+    // v1.9.4: APK background upload passes a fixed id, so a retry can never post twice.
+    var ref = (xx.docId && /^[A-Za-z0-9]{6,40}$/.test(String(xx.docId))) ? vids().doc(String(xx.docId)) : vids().doc(), b = db().batch();
     var video = { publicId: up.publicId, url: up.url, thumb: up.thumb, duration: up.duration };
     if (up.type === 'photo') video.type = 'photo';
     if (up.w) video.w = up.w; if (up.h) video.h = up.h; if (up.bytes) video.bytes = up.bytes;

@@ -1293,6 +1293,7 @@
     if (bgJob && bgJob.thumb) { var t = el.querySelector('.bgup-thumb'); if (!t.style.backgroundImage) t.style.backgroundImage = 'url(' + bgJob.thumb + ')'; }
   }
   function endJob() {
+    if (bgJob && bgJob.nativeId && !bgJob.posted && window.JRNativeUp) JRNativeUp.drop(bgJob.nativeId);
     if (bgJob && bgJob.url) try { URL.revokeObjectURL(bgJob.url); } catch (e) {}
     bgJob = null; var el = $('#bgUp'); if (el) { el.classList.add('hidden'); el.querySelector('.bgup-thumb').style.backgroundImage = ''; }
   }
@@ -1326,6 +1327,14 @@
       return JRS.finalize({ blob: job.blob, url: job.url, recordedSec: job.sec, noFast: noFast }, function (t, f) { st(t, f); }, job.ed);
     };
     return fin(false).then(function (r) {
+      var web = function () { return webUp(r); };
+      // APK 1.3+: no re-encode needed -> the phone uploads it (keeps going in other apps)
+      if (window.JRNativeUp) { var nat = JRNativeUp.start(job, r, MAX_SEC, web, st); if (nat) return nat; }
+      return web();
+    })
+      .then(function (up) { st('Saving...', 0.97); return Api.createVideo(up, job.cap, job.extras); })
+      .then(done, failed);
+    function webUp(r) {
       if (r && r.trimOnly) {
         // Only the end was cut: upload the original (no re-encode, no wait) and store the trimmed length.
         return up1(r.blob, { maxSec: MAX_SEC * 2 }).then(function (up) { up.duration = r.sec; return up; }, function (e) {
@@ -1334,20 +1343,22 @@
         });
       }
       return normal(r);
-    })
-      .then(function (up) { st('Saving...', 0.97); return Api.createVideo(up, job.cap, job.extras); })
-      .then(function (v) {
+    }
+    function done(v) {
         job.posted = v; remember([v]);
+        if (job.nativeId && window.JRNativeUp) JRNativeUp.ack(job.nativeId, true, '');
         if (feeds.foryou) feeds.foryou.items.unshift(v);
         if (window.JRS && JRS.posted) try { JRS.posted(job.ed); } catch (e) {}
         if (bgJob === job) { pill(L.isScheduled(v) ? 'Scheduled. Only you can see it until then.' : 'Posted. Tap to watch', 1, 'ok'); setTimeout(function () { if (bgJob === job) endJob(); }, 6000); }
         toast(L.isScheduled(v) ? 'Scheduled. Only you can see it until then.' : 'Posted');
-      })
-      .catch(function (e) {
+    }
+    function failed(e) {
         job.failed = true;
+        if (job.nativeId && window.JRNativeUp && job.nativeUp) JRNativeUp.ack(job.nativeId, false, errMsg(e));
+        if (e && e.cancelled) { if (bgJob === job) endJob(); toast('Upload cancelled.'); return; }
         if (bgJob === job) pill(errMsg(e) + ' Tap Retry.', 0, 'fail');
         toast(errMsg(e));
-      });
+    }
   }
   $('#btnPost').addEventListener('click', function () {
     if (!picked || uploading) return;
@@ -1359,7 +1370,8 @@
     if (bgJob) endJob();
     $('#previewVideo').pause();
     var job = bgJob = { blob: picked.blob, url: picked.url, sec: picked.recordedSec, cap: cap,
-      extras: window.JRS ? JRS.extras() : null, ed: window.JRS && JRS.currentEd ? JRS.currentEd() : null, thumb: grabThumb() };
+      extras: window.JRS ? JRS.extras() : null, ed: window.JRS && JRS.currentEd ? JRS.currentEd() : null, thumb: grabThumb(),
+      dur: (function () { try { return $('#previewVideo').duration || 0; } catch (e) { return 0; } })() };
     picked = null;                       // the job owns the file now (resetCreate must not revoke it)
     if (window.JRS && JRS.detach) JRS.detach();
     pill('Posting...', 0.01);
@@ -1391,6 +1403,7 @@
     openCreate: function () { requireLogin(openCreate); }, startCam: startCam, stopCam: stopCam, requireLogin: requireLogin, avatarHtml: avatarHtml, fmt: fmt,
     copyText: copyText, isMine: isMine, updateReels: updateReels, showProfile: showProfile, upStatus: upStatus, shareUrl: shareUrl,
     camFacing: function () { return facing; }, camStream: function () { return camStream; }, openDiscover: openDiscover, visible: visible, resetCreate: resetCreate, requireLoginFn: requireLogin, cacheVideo: function (v) { cache[v.id] = v; }, feedAdd: function (v) { remember([v]); if (feeds.foryou) feeds.foryou.items.unshift(v); }, isRecording: function () { return !!(recorder && recorder.state === 'recording'); } };
+  if (window.JilanNative && JilanNative.startUpload) { var nus = document.createElement('script'); nus.src = 'native-up.js?v=1.9.5'; nus.defer = true; document.head.appendChild(nus); }
   var started = false;
   // Start-up: the For You feed starts at once (cached copy first, then the
   // server), without waiting for sign-in. Like/follow marks and blocks are
