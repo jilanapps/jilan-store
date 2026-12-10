@@ -13,11 +13,11 @@
  * A new version = new CACHE name; old caches are deleted on activate.
  */
 var PFX = /preview/.test(self.registration ? self.registration.scope : '') ? 'jrp-shell-' : 'jr-shell-';
-var CACHE = PFX + '1.9.2';
+var CACHE = PFX + '1.9.2a';
 var SHELL = [
   './', 'index.html', 'style.css?v=1.9.2', 'v15.css?v=1.9.2', 'v15.js?v=1.9.2', 'v16.js?v=1.9.2', 'v16.css?v=1.9.2', 'v18w.js?v=1.9.2', 'v183.js?v=1.9.2', 'v190.js?v=1.9.2', 'v190.css?v=1.9.2', 'v192.js?v=1.9.2', 'v192.css?v=1.9.2', 'v18w.css?v=1.9.2',
   'firebase-app-compat.js', 'firebase-auth-compat.js', 'firebase-firestore-compat.js', 'firebase-config.js',
-  'lib.js?v=1.9.2', 'i18n.js?v=1.9.2', 'auth.js?v=1.9.2', 'api.js?v=1.9.2', 'media.js?v=1.9.2',
+  'lib.js?v=1.9.2a', 'i18n.js?v=1.9.2', 'auth.js?v=1.9.2', 'api.js?v=1.9.2', 'media.js?v=1.9.2',
   'social.js?v=1.9.2', 'app.js?v=1.9.2', 'fx.js?v=1.9.2', 'studio.js?v=1.9.2', 'admin.js?v=1.9.2',
   'icon-192.png', 'manifest.json'
 ];
