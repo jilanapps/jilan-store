@@ -806,6 +806,7 @@
     openSheet(head('Settings') + '<div class="sh-body settings">' + '<div class="opt-sec">Account</div>' +
       '<button class="opt" data-a="edit">' + ICON.edit + 'Edit profile</button>' +
       (pwAcc() ? '<button class="opt" data-a="pass">' + ICON.edit + 'Change password</button>' : '') +
+      (pwAcc() ? (A.hasGoogle && A.hasGoogle() ? '<div class="opt" data-a="glinked" style="opacity:.8"><b style="margin-right:10px">G</b>Google linked \u2713</div>' : '<button class="opt" data-a="glink"><b style="margin-right:10px">G</b>Link Google account</button>') : '') +
       '<button class="opt" data-a="blocked">' + ICON.block + 'Blocked accounts</button>' +
       '<button class="opt" data-a="offline">' + (ICON.download || ICON.play) + 'Offline videos</button>' +
       (window.JRX ? JRX.settingsHtml() : '') +
@@ -829,6 +830,7 @@
       on('edit', editProfile);
       on('offline', function () { if (window.JR16) JR16.openOffline(); });
       on('pass', openChangePassword);
+      on('glink', linkGoogle);
       on('blocked', openBlockedList);
       on('admin', function () { if (window.JRAdmin) window.JRAdmin.open(); else if (window.JRLazy) JRLazy.admin().then(function () { window.JRAdmin.open(); }, function (e) { toast(e.message); }); });
       on('update', function () { if (window.JR19) JR19.checkNow(true); else { try { Android.checkUpdate(); } catch (e) {} } });
@@ -841,6 +843,13 @@
       on('delete', openDeleteAccount);
     });
   }
+  function linkGoogle() {
+    A.linkGoogle().then(function () { toast('Google linked \u2713 Now you can always log in with Continue with Google.'); })
+      .catch(function (e) { toast(errMsg(e)); });
+  }
+  A.onGoogleLinked = function () { toast('Google linked \u2713 Now you can always log in with Continue with Google.'); };
+  A.onLinkError = function (m) { toast(m); };
+  if (!A.onGoogleError) A.onGoogleError = function (m) { toast(m); };
   function pwAcc() { var u = A.auth && A.auth.currentUser; return !!(u && L.isUsernameEmail(u.email)); }
   function openChangePassword() {
     var u = A.auth && A.auth.currentUser; if (!u) return;
@@ -929,39 +938,45 @@
 
   /* ---------- login / sign up ---------- */
   function openLogin(mode) {
-    mode = mode || 'login';
-    openSheet(head(mode === 'login' ? 'Log in' : 'Sign up') + '<div class="sh-body"><div class="gate" style="padding:14px 18px">' +
-      '<div class="seg"><button data-m="login" class="' + (mode === 'login' ? 'on' : '') + '">Log in</button><button data-m="signup" class="' + (mode === 'signup' ? 'on' : '') + '">Sign up</button></div>' +
-      (mode === 'signup' ? '<div class="field"><label>Your name</label><input id="lgName" maxlength="40" autocomplete="name"></div>' : '') +
-      '<div class="field"><label>Username</label><input id="lgUser" maxlength="20" autocapitalize="none" autocomplete="username" placeholder="e.g. ali_khan"></div>' +
-      '<div class="field"><label>Password</label><input id="lgPw" type="password" autocomplete="' + (mode === 'login' ? 'current-password' : 'new-password') + '" placeholder="At least 6 characters"></div>' +
-      (mode === 'signup' ? '<p>Username: 3-20 letters a-z, numbers or _. It can\'t be changed later. There is no password reset for username accounts, so keep your password safe.</p>' : '') +
+    // 1.9.1: new accounts are made with Google only. Old username accounts can still log in.
+    mode = mode === 'old' ? 'old' : 'google';
+    var gHtml = '<div class="sh-body"><div class="gate" style="padding:14px 18px">' +
+      '<img class="logo" src="icon-192.png" alt="" style="width:64px;height:64px;margin:4px auto 8px;display:block">' +
+      '<p style="text-align:center;margin:0 0 14px">Sign up or log in with your Google account. It\'s quick and safe, and you can always get back in with Google.</p>' +
       '<div class="err" id="lgErr"></div>' +
-      '<button class="bigbtn" id="lgGo">' + (mode === 'login' ? 'Log in' : 'Create account') + '</button>' +
-      '<div class="or">or</div>' +
       '<button class="bigbtn gbtn" id="lgGoogle"><b>G</b> Continue with Google</button>' +
-      (mode === 'signup' ? '<p>By signing up you agree to the <a href="#" data-p="terms.html">Terms</a> and <a href="#" data-p="privacy.html">Privacy Policy</a>. You must be 18 or older.</p>' : '') +
-      '</div></div>', function (sh) {
-      $$('[data-m]', sh).forEach(function (b) { b.addEventListener('click', function () { if (b.dataset.m !== mode) openLogin(b.dataset.m); }); });
+      '<p>By continuing you agree to the <a href="#" data-p="terms.html">Terms</a> and <a href="#" data-p="privacy.html">Privacy Policy</a>. You must be 18 or older.</p>' +
+      '<button class="textbtn" id="lgOld" style="margin:10px auto 0;display:block">Old account? Sign in with username</button>' +
+      '</div></div>';
+    var oHtml = '<div class="sh-body"><div class="gate" style="padding:14px 18px">' +
+      '<div class="field"><label>Username</label><input id="lgUser" maxlength="20" autocapitalize="none" autocomplete="username" placeholder="e.g. ali_khan"></div>' +
+      '<div class="field"><label>Password</label><input id="lgPw" type="password" autocomplete="current-password"></div>' +
+      '<div class="err" id="lgErr"></div>' +
+      '<button class="bigbtn" id="lgGo">Log in</button>' +
+      '<button class="textbtn" id="lgForgot" style="margin:10px auto 0;display:block">Forgot password?</button>' +
+      '<p class="hidden" id="lgForgotMsg">Tap Continue with Google if you linked Google. Otherwise contact support on WhatsApp 0300-7379385.</p>' +
+      '<p>New here? New accounts are made with Google only.</p>' +
+      '<button class="textbtn" id="lgBack" style="margin:6px auto 0;display:block">Back to Continue with Google</button>' +
+      '</div></div>';
+    openSheet(head(mode === 'old' ? 'Log in with username' : 'Log in or sign up') + (mode === 'old' ? oHtml : gHtml), function (sh) {
       $$('[data-p]', sh).forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); openPage(a.dataset.p); }); });
       var err = $('#lgErr', sh);
       A.onGoogleError = function (m) { var el = $('#lgErr'); if (el) el.textContent = m; else toast(m); };
+      if (mode === 'google') {
+        $('#lgGoogle', sh).addEventListener('click', function () {
+          err.textContent = '';
+          A.googleSignIn().catch(function (e) { err.textContent = errMsg(e); });
+        });
+        $('#lgOld', sh).addEventListener('click', function () { openLogin('old'); });
+        return;
+      }
       $('#lgGo', sh).addEventListener('click', function () {
         var btn = this, user = $('#lgUser', sh).value, pw = $('#lgPw', sh).value;
         err.textContent = ''; btn.disabled = true;
-        var p;
-        if (mode === 'signup') {
-          var v = L.validateUsername(user);
-          if (!v.ok) { err.textContent = v.error; btn.disabled = false; return; }
-          pendingSignup = { username: v.username, name: L.cleanName($('#lgName', sh).value) || v.username };
-          p = A.signUp(v.username, pw);
-        } else p = A.signIn(user, pw);
-        p.catch(function (e) { pendingSignup = null; err.textContent = errMsg(e); btn.disabled = false; });
+        A.signIn(user, pw).catch(function (e) { err.textContent = errMsg(e); btn.disabled = false; });
       });
-      $('#lgGoogle', sh).addEventListener('click', function () {
-        err.textContent = '';
-        A.googleSignIn().catch(function (e) { err.textContent = errMsg(e); });
-      });
+      $('#lgForgot', sh).addEventListener('click', function () { $('#lgForgotMsg', sh).classList.remove('hidden'); });
+      $('#lgBack', sh).addEventListener('click', function () { openLogin('google'); });
     });
   }
   var pendingSignup = null;

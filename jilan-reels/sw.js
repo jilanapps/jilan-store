@@ -1,4 +1,4 @@
-/* Jilan Reels — sw.js (v1.9.0)
+/* Jilan Reels — sw.js (v1.9.1)
  * Makes the 2nd and later opens fast:
  *  - app files (js/css/png, Firebase SDK) come from the phone's cache;
  *  - the page itself (index.html) and version.json always try the network
@@ -8,15 +8,16 @@
  *    Firestore and Google sign-in are never touched.
  *  - v1.8.3: Following / Followers lists on your profile (v183.js).
  *  - v1.9.0: update button + banner, share sheet + QR, speed, long-press, auto-scroll, pull-to-refresh, emoji bar, Liked/History tabs (v190.js).
+ *  - v1.9.1: new accounts with Google only; old username login kept; Link Google account in Settings.
  * A new version = new CACHE name; old caches are deleted on activate.
  */
 var PFX = /preview/.test(self.registration ? self.registration.scope : '') ? 'jrp-shell-' : 'jr-shell-';
-var CACHE = PFX + '1.9.0';
+var CACHE = PFX + '1.9.1';
 var SHELL = [
-  './', 'index.html', 'style.css?v=1.9.0', 'v15.css?v=1.9.0', 'v15.js?v=1.9.0', 'v16.js?v=1.9.0', 'v16.css?v=1.9.0', 'v18w.js?v=1.9.0', 'v183.js?v=1.9.0', 'v190.js?v=1.9.0', 'v190.css?v=1.9.0', 'v18w.css?v=1.9.0',
+  './', 'index.html', 'style.css?v=1.9.1', 'v15.css?v=1.9.1', 'v15.js?v=1.9.1', 'v16.js?v=1.9.1', 'v16.css?v=1.9.1', 'v18w.js?v=1.9.1', 'v183.js?v=1.9.1', 'v190.js?v=1.9.1', 'v190.css?v=1.9.1', 'v18w.css?v=1.9.1',
   'firebase-app-compat.js', 'firebase-auth-compat.js', 'firebase-firestore-compat.js', 'firebase-config.js',
-  'lib.js?v=1.9.0', 'i18n.js?v=1.9.0', 'auth.js?v=1.9.0', 'api.js?v=1.9.0', 'media.js?v=1.9.0',
-  'social.js?v=1.9.0', 'app.js?v=1.9.0', 'fx.js?v=1.9.0', 'studio.js?v=1.9.0', 'admin.js?v=1.9.0',
+  'lib.js?v=1.9.1', 'i18n.js?v=1.9.1', 'auth.js?v=1.9.1', 'api.js?v=1.9.1', 'media.js?v=1.9.1',
+  'social.js?v=1.9.1', 'app.js?v=1.9.1', 'fx.js?v=1.9.1', 'studio.js?v=1.9.1', 'admin.js?v=1.9.1',
   'icon-192.png', 'manifest.json'
 ];
 

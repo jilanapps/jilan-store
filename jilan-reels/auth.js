@@ -1,4 +1,4 @@
-/* Jilan Reels v1.0 — auth.js
+/* Jilan Reels v1.0 (1.9.1: Google-only sign up, Link Google) — auth.js
  * Firebase start-up + sign-in.
  *  - Username + password: Firebase Email/Password with the pseudo-email
  *    <username>@jilanreels.local (no real email is asked or sent).
@@ -106,21 +106,55 @@
       + '&nonce=' + encodeURIComponent(nonce)
       + '&prompt=select_account';
   };
+  A.hasGoogle = function (u) {
+    u = u || (A.auth && A.auth.currentUser);
+    return !!(u && (u.providerData || []).some(function (p) { return p && p.providerId === 'google.com'; }));
+  };
+  function linkFriendly(e) {
+    var c = (e && e.code) || '';
+    if (c === 'auth/credential-already-in-use' || c === 'auth/email-already-in-use' || c === 'auth/account-exists-with-different-credential')
+      return 'This Google account is already used by another Jilan Reels account. Please choose a different Google account.';
+    if (c === 'auth/provider-already-linked') return 'Google is already linked to this account.';
+    return friendly(e);
+  }
+  A.linkFriendly = linkFriendly;
+  var MODE_KEY = 'jilanreels-google-mode';
+  // Link Google to the signed-in (username) account, so the user can always get
+  // back in with "Continue with Google" even if the password is forgotten.
+  A.linkGoogle = function () {
+    need();
+    var u = A.auth.currentUser;
+    if (!u) return Promise.reject(new Error('Please log in first.'));
+    if (A.hasGoogle(u)) return Promise.reject(new Error('Google is already linked to this account.'));
+    if (!A.isShell()) {
+      var p = new firebase.auth.GoogleAuthProvider();
+      p.setCustomParameters({ prompt: 'select_account' });
+      return u.linkWithPopup(p).then(function (r) { return r && r.user ? r.user.reload().then(function () { return A.auth.currentUser; }) : u; })
+        .catch(function (e) { throw new Error(linkFriendly(e)); });
+    }
+    if (placeholder(window.JR_GOOGLE_CLIENT_ID)) return Promise.reject(new Error("Google isn't ready in the app yet."));
+    try { localStorage.setItem(MODE_KEY, 'link'); } catch (e) {}
+    return startShellOAuth();
+  };
+  function startShellOAuth() {
+    var state = randomToken(), nonce = randomToken();
+    try { localStorage.setItem(STATE_KEY, state); } catch (e) {}
+    // The Android shell opens accounts.google.com in the system browser.
+    window.location.href = A.buildGoogleOAuthUrl(state, nonce);
+    return new Promise(function () {}); // finishes via __jilanreelsGoogleReturn
+  }
   A.googleSignIn = function () {
     need();
+    try { localStorage.removeItem(MODE_KEY); } catch (e) {}
     if (!A.isShell()) {
       var p = new firebase.auth.GoogleAuthProvider();
       p.setCustomParameters({ prompt: 'select_account' });
       return A.auth.signInWithPopup(p).catch(function (e) { throw new Error(friendly(e)); });
     }
     if (placeholder(window.JR_GOOGLE_CLIENT_ID)) {
-      return Promise.reject(new Error("Google sign-in isn't ready in the app yet. Please use username and password."));
+      return Promise.reject(new Error("Google sign-in isn't ready in the app yet. Please try again later."));
     }
-    var state = randomToken(), nonce = randomToken();
-    try { localStorage.setItem(STATE_KEY, state); } catch (e) {}
-    // The Android shell opens accounts.google.com in the system browser.
-    window.location.href = A.buildGoogleOAuthUrl(state, nonce);
-    return new Promise(function () {}); // finishes via __jilanreelsGoogleReturn
+    return startShellOAuth();
   };
   A.parseReturn = function (uri) {
     var frag = String(uri || '');
@@ -144,8 +178,27 @@
       try { stored = localStorage.getItem(STATE_KEY); localStorage.removeItem(STATE_KEY); } catch (e) {}
       if (!stored || p.state !== stored) { report('Sign-in check failed. Please try again.'); return; }
       if (!A.ready) { report(A.error); return; }
-      A.auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(p.id_token))
-        .catch(function (e) { report(friendly(e)); });
+      var mode = null;
+      try { mode = localStorage.getItem(MODE_KEY); localStorage.removeItem(MODE_KEY); } catch (e) {}
+      var cred = firebase.auth.GoogleAuthProvider.credential(p.id_token);
+      if (mode === 'link' && !A.known) {
+        // page was reloaded while the browser was open: wait for the saved sign-in first
+        var done = false, go = function () { if (done) return; done = true; finish(); };
+        A.listeners.push(go); setTimeout(go, 6000);
+      } else finish();
+      return;
     } catch (e) { report('Google sign-in had a problem. Please try again.'); }
+    function finish() {
+      var cur = A.auth.currentUser;
+      if (mode === 'link' && cur) {
+        cur.linkWithCredential(cred).then(function () { return cur.reload(); }).then(function () {
+          if (A.onGoogleLinked) A.onGoogleLinked(A.auth.currentUser);
+        }).catch(function (e) { var m = linkFriendly(e); if (A.onLinkError) A.onLinkError(m); else report(m); });
+        return;
+      }
+      if (mode === 'link') { report('Please log in first, then link Google from Settings.'); return; }
+      A.auth.signInWithCredential(cred)
+        .catch(function (e) { report(friendly(e)); });
+    }
   };
 })();
