@@ -159,7 +159,7 @@
       $('#profileMore').parentNode.insertBefore(ex, $('#profileMore').nextSibling);
       tabs.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) selTab(b.dataset.pt); });
     }
-    $('#pTabs').innerHTML = '<button data-pt="videos" class="on">Videos</button><button data-pt="playlists">Playlists</button><button data-pt="qa">Q&amp;A</button>' + (mine ? '<button data-pt="favs">Favourites</button>' : '');
+    $('#pTabs').innerHTML = '<button data-pt="videos" class="on">Videos</button><button data-pt="playlists">Playlists</button><button data-pt="qa">Q&amp;A</button>' + (mine ? '<button data-pt="favs">Favourites</button><button data-pt="liked">Liked</button><button data-pt="history">History</button>' : '');
     selTab('videos', true);
     // Message button for other users
     var row = $('#profileAction').parentNode, mb = $('#profileMsg');
@@ -181,11 +181,33 @@
     if (t === 'playlists') paintPlaylists(ex);
     if (t === 'qa') paintQA(ex);
     if (t === 'favs') paintFavs(ex);
+    if (t === 'liked') paintLiked(ex);
+    if (t === 'history') paintHistory(ex);
   }
   function paintGrid(ex, list, emptyText) {
     list = JR().remember(list).filter(function (v) { return !v.hidden || JR().isMine(v); });
     ex.innerHTML = list.length ? '<div class="grid">' + gridHtml(list) + '</div>' : '<div class="empty small"><b>' + esc(emptyText) + '</b></div>';
     $$('.cell', ex).forEach(function (b) { b.addEventListener('click', function () { JR().openPlayer(list, +b.dataset.i); }); });
+  }
+  // v1.9.0: Liked (my likes, newest first) and History (reels I watched on this phone)
+  function idsGrid(ex, ids, emptyText, extra) {
+    if (!ids.length) { ex.innerHTML = '<div class="empty small"><b>' + esc(emptyText) + '</b></div>'; return; }
+    Promise.all(ids.map(Api.getVideo)).then(function (l) {
+      l = l.filter(function (v) { return v && !Api.isBlocked(v.ownerUid); });
+      paintGrid(ex, l, emptyText);
+      if (extra && l.length) extra(ex);
+    }).catch(function (e) { ex.innerHTML = '<div class="empty small"><b>' + esc(nice(e)) + '</b></div>'; });
+  }
+  function paintLiked(ex) {
+    var f = Api.state.likes || {};
+    idsGrid(ex, Object.keys(f).sort(function (a, b) { return (+f[b] || 0) - (+f[a] || 0); }).slice(0, 45), 'No liked videos yet. Double-tap a video to like it.');
+  }
+  function paintHistory(ex) {
+    var h = {}; try { h = JSON.parse(localStorage.getItem('jrw-seen') || '{}') || {}; } catch (e) {}
+    idsGrid(ex, Object.keys(h).sort(function (a, b) { return h[b] - h[a]; }).slice(0, 45), 'No watch history yet.', function (ex) {
+      ex.insertAdjacentHTML('afterbegin', '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 14px"><span class="muted" style="font-size:12px">Reels you watched on this phone</span><button class="bigbtn alt small" id="histClear" style="width:auto;padding:0 12px">Clear</button></div>');
+      $('#histClear', ex).addEventListener('click', function () { try { localStorage.setItem('jrw-seen', '{}'); } catch (e) {} if (window.JRW && JRW.clearSeen) JRW.clearSeen(); ex.innerHTML = '<div class="empty small"><b>Watch history cleared</b></div>'; toast('Watch history cleared'); });
+    });
   }
   function paintFavs(ex) {
     Api.favVideos().then(function (l) { paintGrid(ex, l, 'No favourites yet. Tap Save on a video.'); }).catch(function (e) { ex.innerHTML = '<div class="empty small"><b>' + esc(nice(e)) + '</b></div>'; });

@@ -50,7 +50,8 @@
     var inner = photo ? '<img src="' + esc(photo) + '" alt="">' : esc(L.initials(name));
     return '<div class="avatar ' + (cls || '') + '" style="background:' + L.colorFor(id) + '">' + inner + '</div>';
   }
-  function capHtml(s) { return esc(s).replace(/#([A-Za-z0-9_]{1,30})/g, '<button class="tag" data-tag="$1">#$1</button>'); }
+  function mentions(h) { return h.replace(/(^|[^A-Za-z0-9_&])@([a-z0-9_]{3,20})/g, '$1<button class="open-user mention" data-un="$2">@$2</button>'); }
+  function capHtml(s) { return mentions(esc(s).replace(/#([A-Za-z0-9_]{1,30})/g, '<button class="tag" data-tag="$1">#$1</button>')); }
   var notInterested = {};
   try { notInterested = JSON.parse(localStorage.getItem('jr-not-interested') || '{}') || {}; } catch (e) {}
   function saveNI() { try { var k = Object.keys(notInterested); if (k.length > 500) k.slice(0, k.length - 500).forEach(function (x) { delete notInterested[x]; }); localStorage.setItem('jr-not-interested', JSON.stringify(notInterested)); } catch (e) {} }
@@ -436,7 +437,7 @@
       return '<div class="comment' + (child ? ' reply' : '') + '" data-cid="' + esc(c.id) + '">' + avatarHtml(c.name, '', c.uid, 'sm') + '<div class="c-body">' +
         (pinned ? '<div class="c-pin">Pinned by creator</div>' : '') +
         '<div class="c-name">' + esc(c.name) + ' <span class="muted">@' + esc(c.username) + '</span>' + (c.uid === v.ownerUid ? ' <span class="c-creator">Creator</span>' : '') + '</div>' +
-        '<div class="c-text">' + (c.replyName ? '<b class="muted">@' + esc(c.replyName) + '</b> ' : '') + esc(c.text) + '</div><div class="c-time">' + L.ago(Api.ms(c.createdAt)) +
+        '<div class="c-text">' + (c.replyName ? '<b class="muted">@' + esc(c.replyName) + '</b> ' : '') + mentions(esc(c.text)) + '</div><div class="c-time">' + L.ago(Api.ms(c.createdAt)) +
         ' · <button class="c-reply" data-cid="' + esc(c.id) + '">Reply</button>' +
         (isMine(v) && !child ? ' · <button class="c-pinbtn" data-cid="' + esc(c.id) + '">' + (pinned ? 'Unpin' : 'Pin') + '</button>' : '') +
         (Api.me && c.uid !== Api.me.uid ? ' · <button class="c-report" data-cid="' + esc(c.id) + '">Report</button>' : '') +
@@ -510,6 +511,7 @@
   function shareUrl(id) { return HOME.split('#')[0] + '#v=' + id; }
   function shareVideo(id) {
     var v = cache[id], url = shareUrl(id), text = L.shareText(url, v.ownerUsername);
+    if (window.JR19 && JR19.shareSheet) { JR19.shareSheet({ title: 'Share video', url: url, text: text, video: v }); return; }
     if (window.Android && Android.shareText) { try { Android.shareText(text); return; } catch (e) {} }
     if (navigator.share) { navigator.share({ title: 'Jilan Reels', text: text }).catch(function () {}); return; }
     copyText(text); toast('Link copied');
@@ -756,6 +758,7 @@
         closeSheet(function () {
           var url = HOME.split('#')[0] + '#u=' + pu.username;
           var ptxt = '@' + pu.username + ' on Jilan Reels\n' + url + '\n\nGet the app: ' + L.APK_URL;
+          if (window.JR19 && JR19.shareSheet) { JR19.shareSheet({ title: 'Share profile', url: url, text: ptxt, qr: true }); return; }
           if (window.Android && Android.shareText) { try { Android.shareText(ptxt); return; } catch (e) {} }
           copyText(ptxt); toast('Profile link copied');
         });
@@ -796,7 +799,7 @@
   var availableVersion = '';
   window.showAvailableVersion = function (v) {
     availableVersion = v || '';
-    if (v) toast('Update available: v' + v);
+    if (v) { if (window.JR19) JR19.apkAvailable(v); else toast('Update available: v' + v); }
   };
   function openSettings() {
     var shell = !!(window.Android && Android.checkUpdate);
@@ -807,9 +810,10 @@
       '<button class="opt" data-a="offline">' + (ICON.download || ICON.play) + 'Offline videos</button>' +
       (window.JRX ? JRX.settingsHtml() : '') +
       (window.JRW ? JRW.settingsHtml() : '') +
+      (window.JR19 ? JR19.settingsHtml() : '') +
       (Api.isAdmin ? '<div class="opt-sec">Admin</div><button class="opt" data-a="admin">' + ICON.shield + 'Admin panel</button>' : '') +
       '<div class="opt-sec">Support and legal</div>' +
-      (shell ? '<button class="opt" data-a="update">' + ICON.refresh + 'Check for updates' + (availableVersion ? ' (v' + esc(availableVersion) + ' ready)' : '') + '</button>' : '') +
+      (window.JR19 ? JR19.updateRowHtml(availableVersion) : (shell ? '<button class="opt" data-a="update">' + ICON.refresh + 'Check for updates' + (availableVersion ? ' (v' + esc(availableVersion) + ' ready)' : '') + '</button>' : '')) +
       '<button class="opt" data-a="terms">' + ICON.doc + 'Terms of Use</button>' +
       '<button class="opt" data-a="privacy">' + ICON.doc + 'Privacy Policy</button>' +
       '<button class="opt" data-a="guidelines">' + ICON.shield + 'Community Guidelines</button>' +
@@ -821,12 +825,13 @@
       var on = function (a, fn) { var b = $('[data-a=' + a + ']', sh); if (b) b.addEventListener('click', function () { closeSheet(fn); }); };
       if (window.JRX) JRX.wireSettings(sh, on);
       if (window.JRW) JRW.wireSettings(sh, on);
+      if (window.JR19) JR19.wireSettings(sh, on);
       on('edit', editProfile);
       on('offline', function () { if (window.JR16) JR16.openOffline(); });
       on('pass', openChangePassword);
       on('blocked', openBlockedList);
       on('admin', function () { if (window.JRAdmin) window.JRAdmin.open(); else if (window.JRLazy) JRLazy.admin().then(function () { window.JRAdmin.open(); }, function (e) { toast(e.message); }); });
-      on('update', function () { try { Android.checkUpdate(); } catch (e) {} });
+      on('update', function () { if (window.JR19) JR19.checkNow(true); else { try { Android.checkUpdate(); } catch (e) {} } });
       on('terms', function () { openPage('terms.html'); });
       on('privacy', function () { openPage('privacy.html'); });
       on('safety', function () { openPage('child-safety.html'); });
@@ -1297,7 +1302,7 @@
   }
 
   /* ---------- start ---------- */
-  window.JR = { profileOf: function () { return profileOf; }, afterFollow: function (u, on) { updateFollowButtons(); if (profileOf === u && profileUser) { profileUser.followers = Math.max(0, (profileUser.followers || 0) + (on ? 1 : -1)); } renderProfileHead(); feeds.following = null; }, toast: toast, openSheet: openSheet, closeSheet: closeSheet, head: head, pushLayer: pushLayer, closeTop: closeTop, show: show, ICON: ICON, esc: esc,
+  window.JR = { resetFeed: function (m) { return resetFeed(m || feedMode); }, feedMode: function () { return feedMode; }, profileOf: function () { return profileOf; }, afterFollow: function (u, on) { updateFollowButtons(); if (profileOf === u && profileUser) { profileUser.followers = Math.max(0, (profileUser.followers || 0) + (on ? 1 : -1)); } renderProfileHead(); feeds.following = null; }, toast: toast, openSheet: openSheet, closeSheet: closeSheet, head: head, pushLayer: pushLayer, closeTop: closeTop, show: show, ICON: ICON, esc: esc,
     openProfile: openProfile, openPlayer: openPlayer, remember: remember, dropWhere: dropWhere, cache: cache, openLogin: openLogin, goTab: goTab, runSearch: runSearch,
     openComments: openComments, openMore: openMore, openReport: openReport, showPreview: showPreview, feeds: feeds, errMsg: errMsg,
     openCreate: function () { requireLogin(openCreate); }, startCam: startCam, stopCam: stopCam, requireLogin: requireLogin, avatarHtml: avatarHtml, fmt: fmt,

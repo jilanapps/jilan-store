@@ -271,6 +271,6 @@
     if (!navigator.onLine) setTimeout(function () { openWatched(true); }, 600);
     trim();
   }
-  window.JRW = { preferNew: preferNew, settingsHtml: settingsHtml, wireSettings: wireSettings, openWatched: openWatched, usage: usage, clear: clear, isSeen: function (id) { return !!seen[id]; }, _all: all, _put: put, _trim: trim, _cap: CAP, _cacheName: WCACHE };
+  window.JRW = { preferNew: preferNew, settingsHtml: settingsHtml, wireSettings: wireSettings, openWatched: openWatched, usage: usage, clear: clear, isSeen: function (id) { return !!seen[id]; }, clearSeen: function () { seen = {}; try { localStorage.setItem("jrw-seen", "{}"); } catch (e) {} }, _all: all, _put: put, _trim: trim, _cap: CAP, _cacheName: WCACHE };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
