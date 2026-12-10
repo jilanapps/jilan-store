@@ -309,6 +309,18 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px 16px 28p
 <div class="stats" id="hisaabRow"></div>
 <div class="stats" id="dashTiles"></div>
 
+<!-- IMEI LOCK (2026-12-10) -->
+<div class="card" id="imeiLockCard" style="border:1.5px solid var(--border-strong)">
+<h2 style="margin-top:0">IMEI se Lock</h2>
+<p style="color:var(--muted);font-size:13px;margin:0 0 8px">Enter full IMEI (15 digits) or last 4+ digits.</p>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+<input id="imeiLockQ" inputmode="numeric" maxlength="17" placeholder="IMEI e.g. 3569... or last 4 digits" style="flex:1 1 180px;min-width:0;margin:0" oninput="this.value=this.value.replace(/\D/g,'')" onkeydown="if(event.key==='Enter')imeiLockSearch()">
+<button onclick="imeiLockSearch()" style="margin:0">Dhoondo</button>
+</div>
+<p style="color:var(--muted);font-size:12px;margin:8px 0 0">Phone offline ho to lock internet milte hi lagega.</p>
+<div id="imeiLockRes" style="margin-top:10px"></div>
+</div>
+
 <div class="card" id="tab-phones">
 <h2>Phones</h2>
 <!-- FOLDERS (2026-11-27): status boxes -->
@@ -1812,6 +1824,35 @@ function exportCSV(){
     }
   });
 })();
+
+/* IMEI LOCK (2026-12-10): search already-loaded allPhones by IMEI and
+   reuse the existing sendCmd() LOCK/UNLOCK command (same doc shape). */
+function imeiLockSearch(){
+  const box = document.getElementById('imeiLockRes');
+  const q = (document.getElementById('imeiLockQ').value||'').replace(/\D/g,'');
+  if(q.length<4){ box.innerHTML='<p style="color:var(--muted);font-size:13px">Kam az kam 4 digits likhein.</p>'; return; }
+  const list = (typeof allPhones!=='undefined' ? allPhones : []).filter(function(p){
+    const im = String(p.imei||'').replace(/\D/g,'');
+    return im && (q.length>=15 ? im.indexOf(q)===0 || im===q : im.slice(-q.length)===q || im.indexOf(q)>=0);
+  });
+  if(!list.length){ box.innerHTML='<p style="color:var(--danger,#DC2626);font-size:13px;font-weight:600">Is IMEI ka koi phone aap ki list me nahi. Lock sirf us phone par hoga jis me Installock lagi ho.</p>'; return; }
+  box.innerHTML = list.slice(0,20).map(function(p){
+    const im = String(p.imei||'');
+    return '<div style="border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:8px;background:var(--surface-2)">'
+      + '<b>'+esc(p.customerName||'—')+'</b> • '+esc(p.model||'—')
+      + '<div style="font-size:12px;color:var(--muted);margin-top:3px">IMEI '+esc(im.substring(0,15))
+      + ' • Status: '+esc(p.status||'active')+' • Last seen: '+fmtSeen(p.lastSeen)
+      + '' + '</div>'
+      + '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">'
+      + '<button class="small danger" onclick="imeiLockCmd(\''+p._shop+'\',\''+im+'\',\'LOCK\')"'+dis(im,'LOCK')+'>Lock</button>'
+      + '<button class="small" onclick="imeiLockCmd(\''+p._shop+'\',\''+im+'\',\'UNLOCK\')"'+dis(im,'UNLOCK')+'>Unlock</button>'
+      + '</div></div>';
+  }).join('') + (list.length>20 ? '<p style="color:var(--muted);font-size:12px">'+(list.length-20)+' more — poora IMEI likhein.</p>' : '');
+}
+async function imeiLockCmd(shopId, imei, type){
+  await sendCmd(shopId, imei, type);
+  imeiLockSearch();
+}
 </script>
 </body>
 </html>
