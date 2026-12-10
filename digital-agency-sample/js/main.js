@@ -1,5 +1,5 @@
 (function () {
-  var WA = '923000000000'; // placeholder sample number (0300-0000000)
+  var WA = '923007955183'; // Unified WhatsApp
   var $ = function (s) { return document.querySelector(s); };
   function wa(text) { return 'https://wa.me/' + WA + '?text=' + encodeURIComponent(text); }
 
