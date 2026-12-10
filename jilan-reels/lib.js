@@ -292,14 +292,9 @@
     try { var el = document.querySelector('.reel[data-id="' + String(v.id).replace(/[^A-Za-z0-9_-]/g, '') + '"] video');
       return (el && window.JRT && JRT.isTrimmed(el)) ? +v.video.duration : 0; } catch (e) { return 0; }
   };
-  L.downloadUrl = function (url, username, endSec) {
-    var o = L.origUrl(url);
-    if (typeof o !== 'string' || o.indexOf('res.cloudinary.com/') < 0 || o.indexOf('/video/upload/') < 0) return url;
-    var un = String(username || '').toLowerCase().replace(/[^a-z0-9_]/g, '');
-    var tx = encodeURIComponent('Jilan Reels @' + un).replace(/%2C/g, '%252C');
-    var pid = o.split('/video/upload/')[1].replace(/\.[a-z0-9]+$/i, '');
-    return url.split('/video/upload/')[0] + '/video/upload/' + (endSec > 0 ? 'eo_' + (Math.round(endSec * 10) / 10) + '/' : '') + 'l_text:Arial_26_bold:' + tx + ',co_white,o_85,g_south_east,x_18,y_150/q_auto,fl_attachment:jilan-reels-' + un + '/' + pid + '.mp4';
-  };
+  // 1.9.14 credit fix: download = the ORIGINAL uploaded file. The old watermark (l_text) + trim (so_/eo_)
+  // URL made Cloudinary re-encode every downloaded video = many transformation credits (free plan nearly full).
+  L.downloadUrl = function (url, username, endSec) { return L.origUrl(url); };
   /* ---------- v1.6 photo posts, downloads, offline ---------- */
   L.isPhoto = function (v) { return !!(v && v.video && v.video.type === 'photo'); };
   L.imageUploadUrl = function (cloud) { return 'https://api.cloudinary.com/v1_1/' + encodeURIComponent(cloud) + '/image/upload'; };
@@ -316,11 +311,7 @@
     if (!v || !v.video) return '';
     return L.origUrl(v.video.url); // original file, no derived copy (quota fix 1.8.1)
   };
-  L.photoDownloadUrl = function (url, username) {
-    var pid = pidOf(url, 'image'); if (!pid) return url;
-    var un = String(username || '').toLowerCase().replace(/[^a-z0-9_]/g, '');
-    return url.split('/image/upload/')[0] + '/image/upload/q_auto,fl_attachment:jilan-reels-' + un + '/' + pid + '.jpg';
-  };
+  L.photoDownloadUrl = function (url, username) { return L.origUrl(url); };   // 1.9.14: original photo, no derived copy
   L.fmtTime = function (s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
   /* ---------- ids ---------- */

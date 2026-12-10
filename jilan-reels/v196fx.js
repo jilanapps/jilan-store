@@ -176,7 +176,7 @@
     L.trimEndFor = function (vd) { var f = vd && vd.fx ? parse(vd.fx) : null; lastS = f ? f.s : 0; return f ? (f.e || 0) : te(vd); };
     L.downloadUrl = function (url, un, endSec) {
       var u = du(url, un, endSec), so = lastS; lastS = 0;
-      if (so > 0.05 && typeof u === 'string' && u.indexOf('/video/upload/') > 0) {
+      if (so > 0.05 && typeof u === 'string' && u.indexOf('/video/upload/') > 0 && u.indexOf('l_text') > 0) {   // 1.9.14: no so_ on plain original downloads
         var sx = 'so_' + (Math.round(so * 10) / 10);
         u = u.indexOf('/video/upload/eo_') > 0 ? u.replace('/video/upload/eo_', '/video/upload/' + sx + ',eo_') : u.replace('/video/upload/', '/video/upload/' + sx + '/');
       }
