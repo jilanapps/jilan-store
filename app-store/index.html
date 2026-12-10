@@ -388,6 +388,11 @@ function btnInnerHTML(a,style){
     if(style==="hero")return '<a class="btn btn-hero" style="color:#01734f" href="'+esc(act.url)+'" target="_blank" onclick="event.stopPropagation()">Open</a>';
     return '<a class="btn btn-outline" href="'+esc(act.url)+'" target="_blank" onclick="event.stopPropagation()">Open</a>';
   }
+  /* Play Store app: no APK Install button, Play only (Dr Asif 2026-12-10 "Green wala mita dena tha") */
+  if(a.play){
+    if(style==="big")return "";
+    return '<a class="'+clsBase+'" href="https://play.google.com/store/apps/details?id='+esc(a.play)+'" data-play="'+esc(a.play)+'" onclick="event.stopPropagation();return openPlay(event,this.dataset.play)"'+heroStyle+'>Install</a>';
+  }
   const label=act.kind==="update"?"Update":"Install";
   const dl=a.package?DL[a.package]:null;
   if(dl&&HAS_INSTALLER){
@@ -544,7 +549,7 @@ function renderDetail(a){
     +'<div><div class="v">'+esc(fmtSize(a.size)||"—")+'</div><div class="k">Size</div></div>'
     +'<div><div class="v">'+esc(catLabel(a.category))+'</div><div class="k">Category</div></div></div>'
     +'<div class="d-install">'+btnHTML(a,"big")+playHTML(a)
-    +((!HAS_INSTALLER&&a.apk)?'<div style="margin-top:10px;font-size:13px;color:var(--sub);max-width:460px">If the download does not start, this page is open inside another app\'s browser — open the store in <b>Chrome</b> (or in the Jilan App Store app) and tap Install again.</div>':"")
+    +((!HAS_INSTALLER&&a.apk&&!a.play)?'<div style="margin-top:10px;font-size:13px;color:var(--sub);max-width:460px">If the download does not start, this page is open inside another app\'s browser — open the store in <b>Chrome</b> (or in the Jilan App Store app) and tap Install again.</div>':"")
     +(a.apk&&a.web?'<br><a class="d-web" href="'+esc(a.web)+'" target="_blank">🌐 Open web version</a>':"")
     +'</div>'
     +'<div class="d-sec"><h3>About this app</h3><p class="d-about">'+esc(a.desc)+'</p></div>'
