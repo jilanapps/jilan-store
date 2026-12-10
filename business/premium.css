@@ -1,0 +1,143 @@
+/* ==========================================================
+   Jilan Apps Official — premium light theme (2026-12-10)
+   Loaded AFTER redesign.css (+ inner.css on inner pages).
+   Light, airy layout; navy + gold stay as brand accents.
+   ========================================================== */
+:root{
+  --font:"Plus Jakarta Sans","Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --bg:#ffffff; --soft:#f6f7fb; --line:#e6e9f2;
+  --grad:linear-gradient(135deg,#0b1736 0%,#1b2f5e 55%,#2c4a8f 100%);
+  --gold-grad:linear-gradient(120deg,#e0a10f 0%,#f2b51d 45%,#c98a06 100%);
+  --sh:0 1px 2px rgba(15,23,42,.05),0 10px 30px rgba(15,23,42,.07);
+  --sh-lg:0 2px 6px rgba(15,23,42,.06),0 28px 60px rgba(11,23,54,.14);
+}
+body{background:#fff;font-family:var(--font)}
+
+/* scroll progress */
+.progress{position:fixed;top:0;left:0;height:3px;width:0;z-index:200;background:var(--gold-grad);box-shadow:0 0 10px rgba(242,181,29,.6);transition:width .08s linear}
+
+/* ---------- NAV (light glass) ---------- */
+.nav{background:rgba(255,255,255,.86);border-bottom:1px solid transparent;transition:border-color .3s,box-shadow .3s}
+.nav.scrolled{border-color:var(--line);box-shadow:0 6px 24px rgba(15,23,42,.06)}
+.brand{color:var(--navy)}
+.brand b{font-weight:800}
+.brand small{color:#a87900}
+.nav-links a{color:#334155}
+.nav-links a:hover,.nav-links a.active{color:var(--navy);background:#f1f4fa}
+.nav-links a.active{box-shadow:inset 0 -2px 0 var(--accent)}
+.nav-toggle{color:var(--navy);border-color:var(--line);background:#fff}
+.nav .btn-ghost-light{border-color:var(--line);color:var(--navy);background:#fff}
+.nav .btn-ghost-light:hover{border-color:var(--navy);background:#fff}
+@media (max-width:1020px){
+  .nav-panel{background:#fff;border-bottom:1px solid var(--line);box-shadow:0 24px 40px rgba(15,23,42,.12)}
+  .nav-links a{border-bottom:1px solid #eef1f6}
+}
+
+/* ---------- buttons polish ---------- */
+.btn{position:relative;overflow:hidden;border-radius:999px}
+.btn:after{content:"";position:absolute;top:0;left:-120%;width:60%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-20deg);transition:left .6s ease}
+.btn:hover:after{left:140%}
+.btn-ghost{background:#fff}
+
+/* ---------- HERO (light, premium) ---------- */
+.hero{position:relative;color:var(--ink);background:radial-gradient(1100px 520px at 85% -12%,#fff3cf 0,transparent 58%),radial-gradient(900px 500px at -10% 110%,#e8eefc 0,transparent 60%),#fff;padding:76px 0 88px}
+.hero:before,.hero:after{content:"";position:absolute;border-radius:50%;filter:blur(70px);opacity:.5;z-index:0;pointer-events:none}
+.hero:before{width:380px;height:380px;background:#ffe39a;top:-120px;right:-80px}
+.hero:after{width:320px;height:320px;background:#c9d6f5;bottom:-60px;left:-120px}
+.hero .wrap{position:relative;z-index:1}
+.kicker{color:#8a6300;background:#fff6dc;border-color:#f6dc92;letter-spacing:.04em}
+.kicker:before{content:"";width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 4px rgba(34,197,94,.18);animation:pjDot 2s infinite}
+@keyframes pjDot{50%{box-shadow:0 0 0 7px rgba(34,197,94,.04)}}
+.hero h1{color:var(--navy);letter-spacing:-.035em;font-size:clamp(36px,5.6vw,62px)}
+.hero h1 em{background:var(--gold-grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p.lead{color:#55627a}
+.hero .btn-ghost-light{border-color:var(--line);color:var(--navy);background:#fff}
+.hero .btn-ghost-light:hover{border-color:var(--navy)}
+.hero-shop{color:#55627a}
+.hero-shop a{color:#a87900}
+.trust{border-top-color:var(--line)}
+.trust span{color:#334155}
+.trust svg{color:#c98a06}
+
+/* phone mock — floats + tilt */
+.phone-wrap{position:relative;justify-self:center}
+.phone{background:#fff;border-color:#0b1736;box-shadow:0 40px 80px rgba(11,23,54,.25);transform:rotate(-2deg);animation:pjFloat 6s ease-in-out infinite}
+.phone:before{background:#0b1736}
+.ph-bar{color:var(--navy)}
+.ph-item{background:#f6f7fb}
+.ph-item b{color:var(--navy)}.ph-item i{color:#64748b}
+.ph-item em{color:#a87900}
+@keyframes pjFloat{50%{transform:rotate(-2deg) translateY(-10px)}}
+.chip{position:absolute;z-index:2;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:13.5px;font-weight:700;color:var(--navy);box-shadow:var(--sh-lg);white-space:nowrap;animation:pjBob 4.5s ease-in-out infinite}
+.chip i{font-style:normal;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:13px}
+.chip.c1{left:-70px;top:70px}.chip.c1 i{background:#dcfce7;color:#15803d}
+.chip.c2{right:-60px;bottom:90px;animation-delay:1.6s}.chip.c2 i{background:#fff6dc;color:#a87900}
+@keyframes pjBob{50%{transform:translateY(-8px)}}
+@media (max-width:900px){.phone-wrap{display:none}}
+
+/* ---------- STATS ---------- */
+.stats{position:relative;z-index:2;margin-top:-44px}
+.stats .wrap{display:grid;grid-template-columns:repeat(4,1fr);gap:0;background:var(--grad);border-radius:24px;padding:28px 10px;box-shadow:0 30px 60px rgba(11,23,54,.25);color:#fff}
+.stat{text-align:center;padding:6px 10px;border-right:1px solid rgba(255,255,255,.12)}
+.stat:last-child{border-right:0}
+.stat b{display:block;font-size:clamp(28px,3.6vw,40px);font-weight:800;letter-spacing:-.03em;background:var(--gold-grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat span{font-size:14px;color:#c9d3ea;font-weight:600}
+@media (max-width:760px){.stats .wrap{grid-template-columns:repeat(2,1fr);row-gap:18px}.stat:nth-child(2){border-right:0}.stats{margin-top:-30px}}
+
+/* ---------- sections & cards ---------- */
+.section{padding:92px 0}
+.section.alt{background:var(--soft);border-color:transparent}
+.eyebrow{display:inline-block;color:#8a6300;background:#fff6dc;padding:6px 12px;border-radius:999px;letter-spacing:.12em}
+.head h2{color:var(--navy);letter-spacing:-.03em}
+.card{border-radius:22px;border-color:var(--line);box-shadow:var(--sh)}
+.card:hover{transform:translateY(-6px);box-shadow:var(--sh-lg);border-color:#f0d58a}
+.ico{background:linear-gradient(135deg,#fff6dc,#ffe9a8);color:#8a6300;transition:transform .35s ease}
+.card:hover .ico{transform:rotate(-8deg) scale(1.08)}
+.pk.feature{border:2px solid transparent;background:linear-gradient(#fff,#fff) padding-box,var(--gold-grad) border-box;box-shadow:0 24px 50px rgba(242,181,29,.22)}
+.pk.feature:before{content:"Most popular";position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:var(--gold-grad);color:#1a1300;font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:5px 12px;border-radius:999px;white-space:nowrap}
+.pk.dark{background:var(--grad)}
+.step .n{background:var(--grad);color:var(--accent)}
+.steps .step:not(:last-child):after{content:"";position:absolute;top:2px;right:-20px;width:20px;border-top:2px dashed #e3c46b}
+@media (max-width:1020px){.steps .step:after{display:none}}
+.faq details{border-radius:16px}
+.faq details[open]{border-color:#f0d58a}
+
+/* ---------- founder ---------- */
+.founder .wrap{display:grid;grid-template-columns:auto 1fr;gap:40px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:28px;padding:40px;box-shadow:var(--sh)}
+.founder img{width:148px;height:148px;border-radius:50%;object-fit:cover;border:4px solid #fff;box-shadow:0 0 0 3px var(--accent),var(--sh-lg);animation:pjBob 6s ease-in-out infinite}
+.founder h2{font-size:clamp(24px,3vw,32px);color:var(--navy);letter-spacing:-.02em;margin:10px 0 8px}
+.founder p{color:#55627a;font-size:16.5px;max-width:640px}
+.founder .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+@media (max-width:700px){.founder .wrap{grid-template-columns:1fr;text-align:center;padding:30px 22px}.founder img{margin:0 auto}.founder .row{justify-content:center}}
+
+/* ---------- quick WhatsApp form (in contact) ---------- */
+.qform{margin-top:22px;display:grid;gap:10px;max-width:520px}
+.qform input,.qform select,.qform textarea{width:100%;font:500 15px var(--font);padding:13px 15px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;outline:none;transition:border-color .2s,background .2s}
+.qform input::placeholder,.qform textarea::placeholder{color:#a9b6d3}
+.qform select option{color:#0f172a}
+.qform input:focus,.qform select:focus,.qform textarea:focus{border-color:var(--accent);background:rgba(255,255,255,.11)}
+.qform .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:520px){.qform .two{grid-template-columns:1fr}}
+
+/* ---------- floating WhatsApp (bottom-left; Help chat is bottom-right) ---------- */
+.wa-float{position:fixed;left:18px;bottom:18px;z-index:9990;width:56px;height:56px;border-radius:50%;background:#1fb855;color:#fff;display:grid;place-items:center;box-shadow:0 12px 30px rgba(31,184,85,.45);animation:pjPulse 2.4s infinite}
+.wa-float svg{width:28px;height:28px}
+@keyframes pjPulse{0%{box-shadow:0 0 0 0 rgba(31,184,85,.5),0 12px 30px rgba(31,184,85,.4)}70%{box-shadow:0 0 0 16px rgba(31,184,85,0),0 12px 30px rgba(31,184,85,.4)}100%{box-shadow:0 0 0 0 rgba(31,184,85,0),0 12px 30px rgba(31,184,85,.4)}}
+@media (max-width:480px){.wa-float{left:12px;bottom:12px;width:52px;height:52px}}
+
+/* ---------- inner pages (light hero) ---------- */
+.page-hero{background:radial-gradient(900px 420px at 85% -20%,#fff3cf,transparent 60%),radial-gradient(700px 400px at 0% 120%,#e8eefc,transparent 60%),#fff;color:var(--navy);border-bottom:1px solid var(--line)}
+.page-hero p{color:#55627a}
+.page-hero .btn-ghost-light{border-color:var(--line);color:var(--navy);background:#fff}
+.nav-links a.active{color:var(--navy);background:#f1f4fa}
+
+/* reveal: a little more motion */
+.js .rv{transition-duration:.7s}
+
+@media (prefers-reduced-motion:reduce){
+  .phone,.chip,.founder img,.wa-float,.kicker:before{animation:none}
+  .btn:after{display:none}
+}
+footer .brand{color:#fff}
+footer .brand small{color:var(--accent)}
+.contact{background:var(--grad)}
