@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Jilan Reels v2.0 — Firestore Security Rules (2026-12-10; v2.0 = captions up to 2200 characters; v1.9 = optional 'fx' edit data string; v1.8 = videos up to 5 minutes; v1.7 = message requests)
+// Jilan Reels v2.1 — Firestore Security Rules (2026-12-10; v2.1 = owner may set 'pinned' (max 3 video ids, Pin to profile); v2.0 = captions up to 2200 characters; v1.9 = optional 'fx' edit data string; v1.8 = videos up to 5 minutes; v1.7 = message requests)
 // Public short-video app (Play Store, user-generated content).
 //
 // PUBLIC READ: user profiles, usernames claims, visible videos, comments,
@@ -164,8 +164,9 @@ service cloud.firestore {
 
       // Owner: name / bio / photo, plus counter moves tied to a real doc.
       allow update: if signedIn() && me() == uid
-        && changed().hasOnly(['name', 'bio', 'photo', 'following', 'videoCount', 'lastFollow', 'lastVideo', 'dm'])
+        && changed().hasOnly(['name', 'bio', 'photo', 'following', 'videoCount', 'lastFollow', 'lastVideo', 'dm', 'pinned'])
         && (!('dm' in request.resource.data) || request.resource.data.dm in ['all', 'friends'])
+        && (!('pinned' in request.resource.data) || (request.resource.data.pinned is list && request.resource.data.pinned.size() <= 3))
         && nameOk(request.resource.data.name)
         && (!('bio' in request.resource.data) || bioOk(request.resource.data.bio))
         && (!('photo' in request.resource.data) || photoOk(request.resource.data.photo))
