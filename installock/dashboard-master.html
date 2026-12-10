@@ -1284,6 +1284,7 @@ function renderPhones(){
       + pcKv('IMEI / Serial', '<span class="mono">'+esc((p.imei||'—').substring(0,15))+'</span>', true)
       + pcKv('Lock state', chip(st))
       + pcKv('App version', p.appVersion ? 'v'+esc(p.appVersion) : '')
+      + pcKv('Mode', modeCell(p))
       + pcKv('Last seen', fmtSeen(p.lastSeen), true)
       + '</div>'
       + '<div class="pc-sec">Customer</div><div class="pc-grid">'
@@ -1323,6 +1324,9 @@ function renderPhones(){
       + '<button class="small'+(p.wmMode==='off'?'':' ghost')+'" onclick="setWm(\''+p._shop+'\',\''+p._id+'\',\'off\')">Off</button>'
       + '<button class="small'+(p.wmMode==='on'?'':' ghost')+'" onclick="setWm(\''+p._shop+'\',\''+p._id+'\',\'on\')">On</button>'
       + '<button class="small'+((p.wmMode!=='off'&&p.wmMode!=='on')?'':' ghost')+'" onclick="setWm(\''+p._shop+'\',\''+p._id+'\',\'auto\')">Auto</button>'
+      + '</div></div>'
+      + '<div class="agrp agrp-sched"><div class="agl">Screen time & daily limit</div>'+screenTimeHtml(p)+'<div class="abtns">'
+      + '<input type="number" min="0" max="1440" step="15" placeholder="minutes" style="width:90px" id="dlim-'+p._id+'" value="'+(Number(p.dailyLimitMin)>0?Number(p.dailyLimitMin):'')+'" > <button class="small ghost" onclick="saveDailyLimit(\''+p._shop+'\',\''+p._id+'\')">⏱ Daily limit</button> <button class="small ghost" onclick="clearDailyLimit(\''+p._shop+'\',\''+p._id+'\')">✕</button>'
       + '</div></div>'
       + '<div class="agrp agrp-sched"><div class="agl">Auto lock schedule</div><div class="abtns">'
       + '<input type="time" id="schedL-'+p._id+'" value="'+esc(p.schedLock||'')+'" > <input type="time" id="schedU-'+p._id+'" value="'+esc(p.schedUnlock||'')+'" > <button class="small ghost" onclick="saveSchedule(\''+p._shop+'\',\''+p._id+'\')">Schedule</button> <button class="small ghost" onclick="clearSchedule(\''+p._shop+'\',\''+p._id+'\')">✕</button>'
@@ -1437,7 +1441,7 @@ function renderEvents(){
   let html='';
   list.forEach(ev=>{
     html += '<div class="alert">'
-      + '<b>'+esc(ev.type||'EVENT')+'</b> — '+(ev._shopName||'')
+      + '<b>'+esc(evLabel(ev.type))+'</b> — '+(ev._shopName||'')
       + ' • IMEI '+esc(ev.imei||'—')
       + (ev.extra ? ' • '+esc(ev.extra) : '')
       + ' <span style="color:var(--muted)">'+fmtSeen(ev.at)+'</span>'
@@ -1651,6 +1655,65 @@ async function setWm(shopId, phoneId, mode){
     try{ renderPhones(); }catch(e){}
   }catch(e){ alert('Error: '+e.message); }
 }
+
+/* v4.59 (2026-12-10): setup mode, screen time, daily limit, alert labels.
+   Phone doc fields setupMode / screenTime / dailyLimitMin — Rules v58
+   already allow phones update, koi rules change nahi chahiye. */
+function modeCell(p){
+  if(p.setupMode==='easy'){
+    let w = (p.easyAdmin===false) ? ' <span class="tag-off">admin OFF</span>' : '';
+    return '<span style="color:#e0a400">Easy (no reset)</span>'+w;
+  }
+  if(p.setupMode==='owner') return '<span style="color:var(--ok)">Full (Device Owner)</span>';
+  return (p.appVersion ? '<span style="color:var(--muted)">Full (Device Owner) — v4.59 se pehle</span>' : '');
+}
+function fmtMins(m){ m=Number(m)||0; if(m<60) return m+' min'; return Math.floor(m/60)+'h '+(m%60)+'m'; }
+function screenTimeHtml(p){
+  const st = p.screenTime || null;
+  const lim = Number(p.dailyLimitMin)||0;
+  let h = '<div class="pc-note" style="font-size:12px;line-height:1.5">';
+  if(!st){ h += '<span style="color:var(--muted)">Screen time abhi nahi aaya (phone v4.59 par update ho aur Usage access ON ho)</span>'; }
+  else if(st.access===false){ h += '<span class="tag-off">⚠️ Usage access OFF</span> <span style="color:var(--muted)">— customer phone par Installock > Usage access Allow karein</span>'; }
+  else {
+    h += '📱 Aaj: <b>'+fmtMins(st.todayMin)+'</b> • 7 din: <b>'+fmtMins(st.weekMin)+'</b>';
+    if(st.top) h += '<br>Aaj top apps: '+esc(String(st.top));
+    if(st.topWeek) h += '<br><span style="color:var(--muted)">7 din: '+esc(String(st.topWeek))+'</span>';
+    if(st.at) h += '<br><span style="color:var(--muted)">Updated '+fmtSeen(st.at)+'</span>';
+  }
+  h += '<br>'+(lim>0 ? '⏱ Daily limit: <b>'+fmtMins(lim)+'</b> (limit poori ho to din khatam hone tak lock)' : '<span style="color:var(--muted)">Daily limit: none</span>')
+    + ' <span style="color:var(--muted)">• Due date lock hamesha upar</span></div>';
+  return h;
+}
+async function saveDailyLimit(shopId, phoneId){
+  const el = document.getElementById('dlim-'+phoneId);
+  const v = el ? parseInt(el.value,10) : NaN;
+  if(!(v>=15 && v<=1440)){ alert('Minutes 15 se 1440 ke darmiyan likhein (jaisay 120 = 2 ghante)'); return; }
+  try{
+    await db.collection('shops').doc(shopId).collection('phones').doc(phoneId).update({dailyLimitMin: v});
+    alert('Daily limit save ho gayi ✅ — '+fmtMins(v)+' (phone ki agli sync par apply hogi)');
+    try{ renderPhones(); }catch(e){}
+  }catch(e){ alert('Error: '+e.message); }
+}
+async function clearDailyLimit(shopId, phoneId){
+  if(!confirm('Daily limit hata dein?')) return;
+  try{
+    await db.collection('shops').doc(shopId).collection('phones').doc(phoneId).update({dailyLimitMin: 0});
+    const el = document.getElementById('dlim-'+phoneId); if(el) el.value='';
+    alert('Daily limit hata di ✅');
+  }catch(e){ alert('Error: '+e.message); }
+}
+const EV_LABELS = {
+  WRONG_PIN: '🔑 Ghalat PIN',
+  ADMIN_OFF_ATTEMPT: '🚨 Installock band karne ki koshish',
+  ADMIN_REMOVED: '🚨 Device admin band kar diya (Easy mode)',
+  TIME_LIMIT_LOCK: '⏱ Daily limit poori — lock',
+  TAMPER_DEV_OPTIONS: '⚠️ Developer options ON',
+  TAMPER_ADB_ENABLED: '⚠️ USB debugging ON',
+  SIM_CHANGED: '📶 SIM tabdeel',
+  LOCK_SHOWN: '🔒 Lock screen',
+  APP_BLOCKED: '🚫 App block', APP_UNBLOCKED: '✅ App unblock'
+};
+function evLabel(t){ t = t||'EVENT'; return EV_LABELS[t] || t; }
 
 async function saveSchedule(shopId, phoneId){
   const lockEl = document.getElementById('schedL-'+phoneId);
