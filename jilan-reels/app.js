@@ -159,7 +159,6 @@
         '<button class="comments" aria-label="Comments">' + ICON.comment + '<span>' + fmt(v.commentCount) + '</span></button>' +
         '<button class="fav' + (Api.isFav(v.id) ? ' on' : '') + '" aria-label="Save">' + ICON.bookmark + '<span>Save</span></button>' +
         '<button class="share" aria-label="Share">' + ICON.share + '<span>Share</span></button>' +
-        '<button class="dl" aria-label="Download">' + (ICON.download || ICON.share) + '<span>Download</span></button>' +
         '<button class="more" aria-label="More">' + ICON.more + '</button>' +
         '<button class="disc open-sound" aria-label="Sound" data-sid="' + esc(v.soundId || v.id) + '" data-sname="' + esc(v.soundName || ('Original sound - ' + v.ownerName)) + '">' + avatarHtml(v.ownerName, v.ownerPhoto, v.ownerUid) + '</button>' +
       '</div>' +

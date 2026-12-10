@@ -274,7 +274,7 @@
     var hint = $('.create-hint', pick); if (hint) hint.textContent = 'Record or upload videos up to ' + L.fmtTime(L.MAX_SEC) + (L.RULES16 ? ', or post a photo' : '');
   }
 
-  window.JR16 = { download: download, saveOffline: saveOffline, openOffline: openOffline, offAll: offAll, offDel: offDel, photoComposer: photoComposer, takePhoto: takePhoto, uploadPhoto: uploadPhoto };
+  window.JR16 = { download: null /* 1.9.15: Download turned off (Dr Asif order) */, saveOffline: saveOffline, openOffline: openOffline, offAll: offAll, offDel: offDel, photoComposer: photoComposer, takePhoto: takePhoto, uploadPhoto: uploadPhoto };
 
 
   // v1.9.9: caption length follows L.MAX_CAPTION (2200 after rules v2.0) + a small counter;
