@@ -59,10 +59,10 @@
   $('#send').addEventListener('click', function () {
     var name = $('#fName').value.trim(), biz = $('#fBiz').value.trim();
     if (!name) { $('#fName').focus(); $('#fName').style.borderColor = '#ef4444'; return; }
-    var msg = 'Hello Divine Unified!\nName: ' + name + (biz ? '\nBusiness: ' + biz : '') +
+    var msg = 'Hello Unified!\nName: ' + name + (biz ? '\nBusiness: ' + biz : '') +
       '\nService: ' + $('#fSvc').value + ($('#fMsg').value.trim() ? '\nMessage: ' + $('#fMsg').value.trim() : '');
     window.open(wa(msg), '_blank');
   });
-  $('#waFloat').href = wa('Hello Divine Unified, I want a free consultation.');
+  $('#waFloat').href = wa('Hello Unified, I want a free consultation.');
   $('#waFloat').target = '_blank';
 })();
