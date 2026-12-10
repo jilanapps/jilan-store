@@ -21,6 +21,8 @@
   // Then text / stickers / filter / speed / trim / captions / voice-over are saved as data and
   // applied while playing, so the original file uploads in the background (no re-encode).
   L.RULES19 = true;
+  // v1.9.9: RULES20 = true once Firestore rules v2.0 (captions up to 2200 characters) are published.
+  L.RULES20 = false;
   L.MAX_SEC = L.RULES18 ? 300 : (L.RULES16 ? 180 : 60); // max video length (seconds)
   // v1.6: channels hidden from viewers (owner + admins still see them).
   // Undo = remove the line. Nothing is deleted.
@@ -29,7 +31,7 @@
     'ycpnxzr0YWOr6HVO2cJfKTLC4rF3': 'learnultrasound'  // Learn Ultrasound with Dr Asif (Dr Asif 2026-12-09)
   };
   L.PHOTO_SEC = 7;                 // a photo post shows like a 7 s reel
-  L.MAX_CAPTION = 150;
+  L.MAX_CAPTION = L.RULES20 ? 2200 : 150; // v1.9.9: 2200 after rules v2.0 (was 150)
   L.MAX_COMMENT = 150;
   L.MAX_BIO = 150;
   L.MAX_NAME = 40;

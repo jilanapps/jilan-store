@@ -180,7 +180,7 @@
       var prev = URL.createObjectURL(p.blob), busy = false;
       JR().openSheet(JR().head('New photo post') + '<div class="sh-body ph-body">' +
         '<img class="ph-prev" src="' + prev + '" alt="">' +
-        '<div class="field"><textarea id="phCap" maxlength="150" placeholder="Write a caption... add #hashtags"></textarea></div>' +
+        '<div class="field"><textarea id="phCap" maxlength="' + L.MAX_CAPTION + '" placeholder="Write a caption... add #hashtags"></textarea></div>' +
         '<label class="check"><input type="checkbox" id="phSafe"> This photo has no nudity, sexual or violent content. I follow the <a href="guidelines.html" target="_blank">Community Guidelines</a>.</label>' +
         '<div id="phStat" class="note"></div><button class="bigbtn small" id="phPost">Post photo</button></div>', function (sh) {
         $('#phPost', sh).addEventListener('click', function () {
@@ -252,8 +252,33 @@
 
   window.JR16 = { download: download, saveOffline: saveOffline, openOffline: openOffline, offAll: offAll, offDel: offDel, photoComposer: photoComposer, takePhoto: takePhoto, uploadPhoto: uploadPhoto };
 
+
+  // v1.9.9: caption length follows L.MAX_CAPTION (2200 after rules v2.0) + a small counter;
+  // long captions keep their line breaks and Urdu lines read right-to-left.
+  function capLimit(root) {
+    ['#captionInput', '#phCap'].forEach(function (q) {
+      var t = (root || document).querySelector(q);
+      if (!t || t.__jrcap) return;
+      t.__jrcap = 1; t.maxLength = L.MAX_CAPTION;
+      if (L.MAX_CAPTION <= 150) return;
+      var c = document.createElement('div'); c.className = 'jr-capcount';
+      var upd = function () { c.textContent = (t.value || '').length + '/' + L.MAX_CAPTION; };
+      t.addEventListener('input', upd); upd();
+      t.parentNode.insertBefore(c, t.nextSibling);
+    });
+  }
+  function capCss() {
+    if (document.getElementById('jrCapCss')) return;
+    var st = document.createElement('style'); st.id = 'jrCapCss';
+    st.textContent = '.info .cap{white-space:pre-line;unicode-bidi:plaintext;text-align:start}' +
+      '.jr-capcount{font-size:11.5px;opacity:.6;text-align:right;margin:-4px 2px 6px}';
+    document.head.appendChild(st);
+  }
+  window.JRCapLimit = capLimit;
   function boot() {
     if (!window.JR) { setTimeout(boot, 150); return; }
+    capCss(); capLimit();
+    try { new MutationObserver(function () { if (document.getElementById('phCap')) capLimit(); }).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
     if (L.RULES16) wireCreate();
     else { var hint = $('#createPick .create-hint'); if (hint) hint.textContent = 'Record or upload videos up to ' + L.fmtTime(L.MAX_SEC); }
     updateChip();
