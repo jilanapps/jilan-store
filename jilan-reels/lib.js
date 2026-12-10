@@ -16,7 +16,7 @@
   // v1.7: RULES17 = true once Firestore rules v1.7 (message requests) are published.
   L.RULES17 = true;
   // v1.8: RULES18 = true once Firestore rules v1.8 (5-minute videos, cap 301 s) are published.
-  L.RULES18 = false;
+  L.RULES18 = true;
   L.MAX_SEC = L.RULES18 ? 300 : (L.RULES16 ? 180 : 60); // max video length (seconds)
   // v1.6: channels hidden from viewers (owner + admins still see them).
   // Undo = remove the line. Nothing is deleted.
