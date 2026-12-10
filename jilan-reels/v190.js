@@ -10,7 +10,7 @@
  */
 (function () {
   'use strict';
-  var WEB_VER = '1.9.1';
+  var WEB_VER = '1.9.2';
   function JR() { return window.JR; }
   function Api() { return window.JRApi; }
   function $(s, r) { return (r || document).querySelector(s); }
@@ -173,8 +173,9 @@
     var v = e.target; if (!v || v.tagName !== 'VIDEO') return;
     var r = v.closest('.reel'); if (!r) return;
     var prev = lastT.get(v) || 0; lastT.set(v, v.currentTime);
-    if (!autoOn() || !v.duration || v.duration < 2) return;
-    if (prev > v.duration - 0.8 && v.currentTime < 0.6) next(r);
+    var d = window.JRT ? JRT.effDur(v) : v.duration;
+    if (!autoOn() || !d || d < 2) return;
+    if (prev > d - 0.8 && v.currentTime < 0.6) next(r);
   }, true);
   function next(r) {
     var n = r.nextElementSibling; while (n && !n.classList.contains('reel')) n = n.nextElementSibling;

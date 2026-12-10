@@ -126,43 +126,74 @@
     });
   };
 
-  // Unsigned upload with progress. Resolves with JRLib.pickUpload(...).
-  // One automatic retry if the connection drops.
-  M.upload = function (blob, onProgress) {
-    return M.upload1(blob, onProgress).catch(function (e) {
-      if (!e || !e.netFail) throw e;
-      return new Promise(function (r) { setTimeout(r, 1500); }).then(function () { return M.upload1(blob, onProgress); });
-    });
-  };
-  M.upload1 = function (blob, onProgress) {
+  // v1.9.2 upload: Cloudinary chunked upload (unsigned preset) in ~6 MB parts.
+  // A dropped connection retries only the part that failed (3 tries, backoff),
+  // so weak internet resumes from the last part instead of 0%.
+  // onProgress(frac, info) - info = { bps, eta } (bytes/sec, seconds left).
+  M.CHUNK = 6 * 1024 * 1024;
+  M.upload = function (blob, onProgress, opts) {
+    var maxSec = (opts && opts.maxSec) || L.MAX_SEC;
     var c = window.JR_CLOUDINARY || {};
-    return new Promise(function (res, rej) {
-      if (!c.cloudName || /PLACEHOLDER/.test(c.cloudName)) return rej(new Error("Video upload isn't set up yet."));
-      if (blob.size > L.HARD_MAX_BYTES) return rej(new Error('This video is too big (over ' + Math.round(L.HARD_MAX_BYTES / 1048576) + ' MB).'));
-      var fd = new FormData();
-      var ext = /mp4/.test(blob.type) ? 'mp4' : (/quicktime/.test(blob.type) ? 'mov' : 'webm');
-      fd.append('file', blob, 'reel.' + ext);
-      fd.append('upload_preset', c.uploadPreset);
-      var x = new XMLHttpRequest();
-      x.open('POST', L.cloudinaryUploadUrl(c.cloudName));
-      x.upload.onprogress = function (e) { if (e.lengthComputable && onProgress) onProgress(e.loaded / e.total); };
-      x.onload = function () {
-        var j = null; try { j = JSON.parse(x.responseText); } catch (e) {}
-        if (x.status >= 200 && x.status < 300 && j) {
-          try {
-            var up = L.pickUpload(j, c.cloudName);
-            if (up.duration > L.MAX_SEC + 1) return rej(new Error('Video is longer than ' + L.fmtTime(L.MAX_SEC) + '.'));
-            if (!up.duration) up.duration = 1;
-            res(up);
-          } catch (e) { rej(e); }
-        } else rej(new Error('Upload failed' + (j && j.error && j.error.message ? ': ' + j.error.message : '. Please try again.')));
-      };
-      x.onerror = function () { var er = new Error('Upload failed. Check your internet.'); er.netFail = true; rej(er); };
-      x.ontimeout = function () { rej(new Error('Upload timed out. Please try again.')); };
-      x.timeout = 10 * 60 * 1000;
-      x.send(fd);
+    if (!c.cloudName || /PLACEHOLDER/.test(c.cloudName)) return Promise.reject(new Error("Video upload isn't set up yet."));
+    if (blob.size > L.HARD_MAX_BYTES) return Promise.reject(new Error('This video is too big (over ' + Math.round(L.HARD_MAX_BYTES / 1048576) + ' MB).'));
+    var ext = /mp4/.test(blob.type) ? 'mp4' : (/quicktime/.test(blob.type) ? 'mov' : 'webm');
+    var total = blob.size, uid = 'jr' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    var chunked = total > M.CHUNK, t0 = Date.now(), done = 0;
+    function report(sent) {
+      if (!onProgress) return;
+      var el = (Date.now() - t0) / 1000, bps = el > 0.5 ? sent / el : 0;
+      onProgress(Math.min(1, sent / total), { bps: bps, eta: bps > 0 ? Math.max(0, (total - sent) / bps) : null });
+    }
+    function sendPart(start, end) {
+      return new Promise(function (res, rej) {
+        var fd = new FormData();
+        fd.append('file', chunked ? blob.slice(start, end, blob.type) : blob, 'reel.' + ext);
+        fd.append('upload_preset', c.uploadPreset);
+        var x = new XMLHttpRequest();
+        x.open('POST', L.cloudinaryUploadUrl(c.cloudName));
+        if (chunked) { x.setRequestHeader('X-Unique-Upload-Id', uid); x.setRequestHeader('Content-Range', 'bytes ' + start + '-' + (end - 1) + '/' + total); }
+        x.upload.onprogress = function (e) { if (e.lengthComputable) report(done + Math.min(e.loaded, end - start)); };
+        x.onload = function () {
+          var j = null; try { j = JSON.parse(x.responseText); } catch (e) {}
+          if (x.status >= 200 && x.status < 300 && j) return res(j);
+          var er = new Error('Upload failed' + (j && j.error && j.error.message ? ': ' + j.error.message : '. Please try again.'));
+          if (x.status >= 500 || x.status === 0 || x.status === 408 || x.status === 429) er.netFail = true;
+          rej(er);
+        };
+        x.onerror = function () { var er = new Error('Upload failed. Check your internet.'); er.netFail = true; rej(er); };
+        x.ontimeout = function () { var er = new Error('Upload timed out. Please try again.'); er.netFail = true; rej(er); };
+        x.timeout = 5 * 60 * 1000;
+        x.send(fd);
+      });
+    }
+    function tryPart(start, end, n) {
+      return sendPart(start, end).catch(function (e) {
+        if (!e || !e.netFail || n >= 3) throw e;
+        var wait = 1500 * Math.pow(2, n - 1);
+        if (onProgress) onProgress(done / total, { retry: n, wait: wait / 1000 });
+        return new Promise(function (r) { setTimeout(r, wait); }).then(function () { return tryPart(start, end, n + 1); });
+      });
+    }
+    function loop(start) {
+      var end = chunked ? Math.min(total, start + M.CHUNK) : total;
+      return tryPart(start, end, 1).then(function (j) {
+        done = end; report(done);
+        if (end < total) return loop(end);
+        return j;
+      });
+    }
+    // Safety: if Cloudinary refuses the first part for a non-network reason, send the file in one go (old way).
+    return loop(0).catch(function (e) {
+      if (!chunked || done > 0 || (e && e.netFail)) throw e;
+      chunked = false; t0 = Date.now(); return loop(0);
+    }).then(function (j) {
+      var up = L.pickUpload(j, c.cloudName);
+      if (up.duration > maxSec + 1) { var le = new Error('Video is longer than ' + L.fmtTime(L.MAX_SEC) + '.'); le.tooLong = true; throw le; }
+      if (!up.duration) up.duration = 1;
+      return up;
     });
   };
+  M.upload1 = function (blob, onProgress, opts) { return M.upload(blob, onProgress, opts); };
 
   // Square 128 px JPEG for the profile photo (fits the 20,000-char rule).
   M.photoDataUrl = function (file) {

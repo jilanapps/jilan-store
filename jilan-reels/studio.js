@@ -689,9 +689,18 @@
       setTimeout(function () { if (!done && v.readyState < 1) fail(new Error("This video can't be edited on this phone.")); }, 15000);
     });
   }
-  function finalize(picked, upStatus) {
-    var ed = S.ed;
+  // v1.9.2: only the end was cut (e.g. a 3:02 video auto-trimmed to 3:00) -> no re-encode.
+  // Upload the original file; the stored duration is the trimmed length and every
+  // player stops at it (see v192.js). Start trims and other edits still render.
+  function trimOnly(ed) {
+    return !!ed && ed.trim[0] <= 0.05 && !!ed.dur && ed.trim[1] < ed.dur - 0.05 && ed.trim[1] > 1 &&
+      ed.speed === 1 && !ed.items.length && !ed.captions.length && !ed.voice && ed.filter === 'normal' && !ed.gs;
+  }
+  function finalize(picked, upStatus, edIn) {
+    var ed = edIn || S.ed;
     if (!needsRender(ed)) return Promise.resolve(null);
+    if (trimOnly(ed) && picked && picked.blob && picked.blob.size <= L.HARD_MAX_BYTES && !picked.noFast)
+      return Promise.resolve({ blob: picked.blob, sec: Math.min(L.MAX_SEC, Math.floor(ed.trim[1] * 10) / 10), trimOnly: true });
     upStatus('Adding your edits... 0%', 0);
     return render(picked.url, ed, function (f) { upStatus('Adding your edits... ' + Math.round(f * 100) + '%', f * 0.05); }).then(function (r) {
       ed.rendered = true; return r;
@@ -756,7 +765,7 @@
     $('#captionInput').value = d.caption || '';
     JR().showPreview(d.blob, URL.createObjectURL(d.blob), d.recordedSec);
   }
-  function posted() { if (S.draftId) { var id = S.draftId; store('readwrite', function (st) { return st.delete(id); }).catch(function () {}); } }
+  function posted(ed) { var did = (ed && ed._draftId) || S.draftId; if (did) { var id = did; store('readwrite', function (st) { return st.delete(id); }).catch(function () {}); } }
 
   /* ================= photo slideshow ================= */
   function slideshow() {
@@ -840,7 +849,7 @@
   window.JRS = {
     prime: prime, countdown: countdown, counting: counting, cancelCountdown: cancelCountdown,
     videoStream: videoStream, audioTracks: audioTracks, onRecordStart: onRecordStart, onRecordStop: onRecordStop,
-    onCamOpen: onCamOpen, stopLive: function () { stopRx(); }, onPreview: onPreview, finalize: finalize, extras: extras,
+    onCamOpen: onCamOpen, stopLive: function () { stopRx(); }, onPreview: onPreview, finalize: finalize, extras: extras, trimOnly: function () { return trimOnly(S.ed); }, currentEd: function () { if (S.ed) S.ed._draftId = S.draftId; return S.ed; }, detach: function () {},
     posted: posted, reset: reset, startRemix: startRemix, slideshow: slideshow, openDrafts: openDrafts,
     setTorch: setTorch, _render: render, _makeSlides: makeSlides, _state: S, _needsRender: needsRender
   };

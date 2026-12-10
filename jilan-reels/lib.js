@@ -279,13 +279,18 @@
     return { per: Math.round(per * 100) / 100, total: Math.round(per * count * 100) / 100 };
   };
   // Watermarked download: Cloudinary burns "Jilan Reels @user" into the file (free on-the-fly transform).
-  L.downloadUrl = function (url, username) {
+  // v1.9.2: end second for downloads of trim-only posts (only when the player saw a longer file).
+  L.trimEndFor = function (v) {
+    try { var el = document.querySelector('.reel[data-id="' + String(v.id).replace(/[^A-Za-z0-9_-]/g, '') + '"] video');
+      return (el && window.JRT && JRT.isTrimmed(el)) ? +v.video.duration : 0; } catch (e) { return 0; }
+  };
+  L.downloadUrl = function (url, username, endSec) {
     var o = L.origUrl(url);
     if (typeof o !== 'string' || o.indexOf('res.cloudinary.com/') < 0 || o.indexOf('/video/upload/') < 0) return url;
     var un = String(username || '').toLowerCase().replace(/[^a-z0-9_]/g, '');
     var tx = encodeURIComponent('Jilan Reels @' + un).replace(/%2C/g, '%252C');
     var pid = o.split('/video/upload/')[1].replace(/\.[a-z0-9]+$/i, '');
-    return url.split('/video/upload/')[0] + '/video/upload/l_text:Arial_26_bold:' + tx + ',co_white,o_85,g_south_east,x_18,y_150/q_auto,fl_attachment:jilan-reels-' + un + '/' + pid + '.mp4';
+    return url.split('/video/upload/')[0] + '/video/upload/' + (endSec > 0 ? 'eo_' + (Math.round(endSec * 10) / 10) + '/' : '') + 'l_text:Arial_26_bold:' + tx + ',co_white,o_85,g_south_east,x_18,y_150/q_auto,fl_attachment:jilan-reels-' + un + '/' + pid + '.mp4';
   };
   /* ---------- v1.6 photo posts, downloads, offline ---------- */
   L.isPhoto = function (v) { return !!(v && v.video && v.video.type === 'photo'); };

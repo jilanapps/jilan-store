@@ -121,7 +121,7 @@
   /* ---------- download with watermark (Cloudinary burns the text in) ---------- */
   function download(v) {
     if (window.JR16) { JR16.download(v); return; }
-    var url = L.downloadUrl(v.video.url, v.ownerUsername);
+    var url = L.downloadUrl(v.video.url, v.ownerUsername, L.trimEndFor ? L.trimEndFor(v) : 0);
     if (window.Android && Android.openLink) { try { Android.openLink(url); toast('Downloading in your browser...'); return; } catch (e) {} }
     var a = document.createElement('a'); a.href = url; a.download = 'jilan-reels-' + v.ownerUsername + '.mp4'; a.rel = 'noopener';
     document.body.appendChild(a); a.click(); a.remove();

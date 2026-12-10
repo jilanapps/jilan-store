@@ -21,7 +21,7 @@
   function download(v) {
     if (!v || !v.video) return;
     var photo = L.isPhoto(v), un = String(v.ownerUsername || '').replace(/[^A-Za-z0-9_]/g, '');
-    var url = photo ? L.photoDownloadUrl(v.video.url, v.ownerUsername) : L.downloadUrl(v.video.url, v.ownerUsername);
+    var url = photo ? L.photoDownloadUrl(v.video.url, v.ownerUsername) : L.downloadUrl(v.video.url, v.ownerUsername, L.trimEndFor ? L.trimEndFor(v) : 0);
     var name = 'jilan-reels-' + un + '-' + v.id + (photo ? '.jpg' : '.mp4');
     if (/^blob:/.test(v.video.url)) { url = v.video.url; }
     var A = window.Android;

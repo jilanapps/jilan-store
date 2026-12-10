@@ -144,7 +144,7 @@
     var mine = isMine(v), followed = Api.isFollowing(v.ownerUid), liked = Api.isLiked(v.id);
     return '<div class="reel" data-id="' + esc(v.id) + '">' +
       (L.isPhoto(v) ? '<div class="photo-bg" style="background-image:url(\'' + esc(v.video.thumb) + '\')"></div><img class="photo-main" src="' + esc(L.origUrl(v.video.url)) + '" alt="" loading="lazy" decoding="async">'
-        : '<video data-src="' + esc(L.playUrl(v.video.url, window.JRX && JRX.saver())) + '" poster="' + esc(L.coverUrl(v.video.thumb, v.coverSec)) + '" playsinline webkit-playsinline loop muted preload="none"></video>') +
+        : '<video data-src="' + esc(L.playUrl(v.video.url, window.JRX && JRX.saver())) + '" poster="' + esc(L.coverUrl(v.video.thumb, v.coverSec)) + '" data-end="' + (+(v.video && v.video.duration) || 0) + '" playsinline webkit-playsinline loop muted preload="none"></video>') +
       '<div class="shade"></div><div class="pause-ico">' + ICON.play + '</div><div class="tapflash"></div>' +
       (L.isPhoto(v) ? '' : '<button class="mute-btn" aria-label="Sound on or off">' + (soundOn ? ICON.sound : ICON.mute) + '</button>' +
       (soundOn ? '' : '<button class="sound-pill">' + ICON.mute + 'Tap for sound</button>')) +
@@ -171,7 +171,7 @@
     playObserver.observe(r);
     var v = r.querySelector('video'), bar = r.querySelector('.progress i');
     if (!v) return;
-    v.addEventListener('timeupdate', function () { if (v.duration) bar.style.width = (v.currentTime / v.duration * 100) + '%'; });
+    v.addEventListener('timeupdate', function () { var d = window.JRT ? JRT.effDur(v) : v.duration; if (d) bar.style.width = Math.min(100, v.currentTime / d * 100) + '%'; });
   }
   function appendReels(container, list) {
     var tmp = document.createElement('div');
@@ -1265,39 +1265,107 @@
   }
   $('#btnRetake').addEventListener('click', resetCreate);
   function upStatus(text, frac) { $('#upText').textContent = text; $('#upFill').style.width = Math.round((frac || 0) * 100) + '%'; }
+  /* ---------- v1.9.2: background upload (TikTok style) ----------
+   * Tap Post -> the studio closes at once and a small pill at the top shows the
+   * progress. The user can scroll, watch and chat meanwhile. Fail -> Retry. */
+  var bgJob = null;
+  function fmtLeft(sec) { if (sec == null || !isFinite(sec)) return ''; sec = Math.max(1, Math.round(sec)); return sec >= 60 ? Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0') + ' left' : sec + 's left'; }
+  function pillEl() {
+    var el = $('#bgUp');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'bgUp'; el.className = 'bgup hidden';
+      el.innerHTML = '<div class="bgup-thumb"></div><div class="bgup-mid"><div class="bgup-text">Posting...</div><div class="bgup-bar"><i></i></div></div>' +
+        '<button class="bgup-retry hidden" type="button">Retry</button><button class="bgup-x hidden" type="button" aria-label="Close">&times;</button>';
+      document.body.appendChild(el);
+      el.querySelector('.bgup-retry').addEventListener('click', function (e) { e.stopPropagation(); if (bgJob && bgJob.failed) runJob(bgJob); });
+      el.querySelector('.bgup-x').addEventListener('click', function (e) { e.stopPropagation(); endJob(); });
+      el.addEventListener('click', function () { if (bgJob && bgJob.posted) { var v = bgJob.posted; endJob(); openPlayer([v], 0); } });
+    }
+    return el;
+  }
+  function pill(text, frac, state) {
+    var el = pillEl(); el.classList.remove('hidden');
+    el.querySelector('.bgup-text').textContent = text;
+    el.querySelector('.bgup-bar i').style.width = Math.round(Math.max(0, Math.min(1, frac || 0)) * 100) + '%';
+    el.classList.toggle('fail', state === 'fail'); el.classList.toggle('ok', state === 'ok');
+    el.querySelector('.bgup-retry').classList.toggle('hidden', state !== 'fail');
+    el.querySelector('.bgup-x').classList.toggle('hidden', state !== 'fail' && state !== 'ok');
+    if (bgJob && bgJob.thumb) { var t = el.querySelector('.bgup-thumb'); if (!t.style.backgroundImage) t.style.backgroundImage = 'url(' + bgJob.thumb + ')'; }
+  }
+  function endJob() {
+    if (bgJob && bgJob.url) try { URL.revokeObjectURL(bgJob.url); } catch (e) {}
+    bgJob = null; var el = $('#bgUp'); if (el) { el.classList.add('hidden'); el.querySelector('.bgup-thumb').style.backgroundImage = ''; }
+  }
+  window.addEventListener('beforeunload', function (e) { if (bgJob && !bgJob.posted && !bgJob.failed) { e.preventDefault(); e.returnValue = 'Your video is still uploading.'; return e.returnValue; } });
+  function grabThumb() {
+    try { var pv = $('#previewVideo'); if (!pv || !pv.videoWidth) return '';
+      var c = document.createElement('canvas'), k = 96 / Math.max(pv.videoWidth, pv.videoHeight); c.width = Math.round(pv.videoWidth * k); c.height = Math.round(pv.videoHeight * k);
+      c.getContext('2d').drawImage(pv, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.6); } catch (e) { return ''; }
+  }
+  function runJob(job) {
+    job.failed = false;
+    var st = function (text, frac) { if (bgJob === job) pill(text, frac); };
+    var up1 = function (blob, opts) {
+      st('Uploading... 0%', 0.05);
+      return M.upload(blob, function (f, info) {
+        info = info || {};
+        if (info.retry) { st('Weak internet, trying again... ' + Math.round(f * 100) + '%', 0.05 + f * 0.9); return; }
+        st('Uploading... ' + Math.round(f * 100) + '%' + (info.eta != null ? ' · ' + fmtLeft(info.eta) : ''), 0.05 + f * 0.9);
+      }, opts);
+    };
+    var normal = function (r) {
+      var blob = (r && r.blob) || job.blob, sec = (r && r.blob) ? r.sec : job.sec;
+      st('Checking video...', 0.03);
+      return M.prepare(blob, sec, function (f) { st('Making the video smaller... ' + Math.round(f * 100) + '%', f * 0.05); })
+        .then(function (p) { return up1(p.blob).then(function (up) {
+          if (sec && (!up.duration || up.duration > MAX_SEC + 1)) up.duration = Math.round(sec * 10) / 10;
+          return up; }); });
+    };
+    var fin = function (noFast) {
+      if (!window.JRS || !job.ed) return Promise.resolve(null);
+      return JRS.finalize({ blob: job.blob, url: job.url, recordedSec: job.sec, noFast: noFast }, function (t, f) { st(t, f); }, job.ed);
+    };
+    return fin(false).then(function (r) {
+      if (r && r.trimOnly) {
+        // Only the end was cut: upload the original (no re-encode, no wait) and store the trimmed length.
+        return up1(r.blob, { maxSec: MAX_SEC * 2 }).then(function (up) { up.duration = r.sec; return up; }, function (e) {
+          if (e && e.netFail) throw e;
+          return fin(true).then(normal);   // e.g. original too long for Cloudinary: old way
+        });
+      }
+      return normal(r);
+    })
+      .then(function (up) { st('Saving...', 0.97); return Api.createVideo(up, job.cap, job.extras); })
+      .then(function (v) {
+        job.posted = v; remember([v]);
+        if (feeds.foryou) feeds.foryou.items.unshift(v);
+        if (window.JRS && JRS.posted) try { JRS.posted(job.ed); } catch (e) {}
+        if (bgJob === job) { pill(L.isScheduled(v) ? 'Scheduled. Only you can see it until then.' : 'Posted. Tap to watch', 1, 'ok'); setTimeout(function () { if (bgJob === job) endJob(); }, 6000); }
+        toast(L.isScheduled(v) ? 'Scheduled. Only you can see it until then.' : 'Posted');
+      })
+      .catch(function (e) {
+        job.failed = true;
+        if (bgJob === job) pill(errMsg(e) + ' Tap Retry.', 0, 'fail');
+        toast(errMsg(e));
+      });
+  }
   $('#btnPost').addEventListener('click', function () {
     if (!picked || uploading) return;
     if (!Api.me) { requireLogin(function () {}); return; }
-    var btn = this, cap = L.cleanText($('#captionInput').value, L.MAX_CAPTION);
+    if (bgJob && !bgJob.posted) { toast(bgJob.failed ? 'Retry or close the last video first (top of the screen).' : 'Please wait, one video is already uploading.'); return; }
+    var cap = L.cleanText($('#captionInput').value, L.MAX_CAPTION);
     if (!$('#safeCheck').checked) { toast('Please tick the box: this video has no nudity, sexual or violent content.'); $('#safeCheck').focus(); return; }
     if (L.badWord(cap)) { toast(L.BAD_MSG); $('#captionInput').focus(); return; }
-    uploading = true; btn.disabled = true; $('#btnRetake').disabled = true; btn.textContent = 'Posting...';
-    $('#upBox').classList.remove('hidden'); upStatus('Checking video...', 0);
+    if (bgJob) endJob();
     $('#previewVideo').pause();
-    var extras = window.JRS ? JRS.extras() : null;
-    (window.JRS ? JRS.finalize(picked, upStatus) : Promise.resolve(null))
-      .then(function (r) { if (r && r.blob) { picked.blob = r.blob; picked.recordedSec = r.sec; } upStatus('Checking video...', 0);
-        return M.prepare(picked.blob, picked.recordedSec, function (f) { upStatus('Making the video smaller... ' + Math.round(f * 100) + '%', f * 0.3); }); })
-      .then(function (r) {
-        upStatus('Uploading ' + (r.blob.size / 1048576).toFixed(1) + ' MB...', 0.3);
-        return M.upload(r.blob, function (f) { upStatus('Uploading... ' + Math.round(f * 100) + '%', 0.3 + f * 0.65); }).then(function (up) {
-          if (picked.recordedSec && (!up.duration || up.duration > MAX_SEC + 1)) up.duration = Math.round(picked.recordedSec * 10) / 10;
-          return up;
-        });
-      })
-      .then(function (up) { upStatus('Saving...', 0.97); return Api.createVideo(up, cap, extras); })
-      .then(function (v) {
-        uploading = false;
-        if (window.JRS) JRS.posted();
-        remember([v]);
-        if (feeds.foryou) feeds.foryou.items.unshift(v);
-        closeTop();
-        setTimeout(function () { goTab('home'); showMode('foryou'); toast(L.isScheduled(v) ? 'Scheduled. Only you can see it until then.' : 'Posted'); }, 80);
-      })
-      .catch(function (e) {
-        uploading = false; btn.disabled = false; $('#btnRetake').disabled = false; btn.textContent = 'Post';
-        upStatus(errMsg(e), 0); toast(errMsg(e));
-      });
+    var job = bgJob = { blob: picked.blob, url: picked.url, sec: picked.recordedSec, cap: cap,
+      extras: window.JRS ? JRS.extras() : null, ed: window.JRS && JRS.currentEd ? JRS.currentEd() : null, thumb: grabThumb() };
+    picked = null;                       // the job owns the file now (resetCreate must not revoke it)
+    if (window.JRS && JRS.detach) JRS.detach();
+    pill('Posting...', 0.01);
+    closeTop();
+    setTimeout(function () { goTab('home'); showMode('foryou'); toast('Uploading in the background. You can keep watching.'); }, 80);
+    runJob(job);
   });
 
   /* ---------- deep links: #v=<videoId>  #u=<username> ---------- */
