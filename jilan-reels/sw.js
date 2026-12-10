@@ -25,7 +25,7 @@
 var PFX = /preview/.test(self.registration ? self.registration.scope : '') ? 'jrp-shell-' : 'jr-shell-';
 var CACHE = PFX + '1.9.15';
 var SHELL = [
-  './', 'index.html', 'style.css?v=1.9.2', 'v15.css?v=1.9.2', 'v15.js?v=1.9.2', 'v16.js?v=1.9.15', 'v16.css?v=1.9.2', 'v18w.js?v=1.9.6', 'v183.js?v=1.9.2', 'v190.js?v=1.9.11', 'v193p.js?v=1.9.3', 'v193p.css?v=1.9.3', 'v194feed.js?v=1.9.4', 'v194feed.css?v=1.9.4', 'v196fx.js?v=1.9.14', 'v196fx.css?v=1.9.6', 'v190.css?v=1.9.2', 'v192.js?v=1.9.2', 'v192.css?v=1.9.2', 'v18w.css?v=1.9.2',
+  './', 'index.html', 'style.css?v=1.9.15', 'v15.css?v=1.9.2', 'v15.js?v=1.9.2', 'v16.js?v=1.9.15', 'v16.css?v=1.9.2', 'v18w.js?v=1.9.6', 'v183.js?v=1.9.2', 'v190.js?v=1.9.11', 'v193p.js?v=1.9.3', 'v193p.css?v=1.9.3', 'v194feed.js?v=1.9.4', 'v194feed.css?v=1.9.4', 'v196fx.js?v=1.9.14', 'v196fx.css?v=1.9.6', 'v190.css?v=1.9.2', 'v192.js?v=1.9.2', 'v192.css?v=1.9.2', 'v18w.css?v=1.9.2',
   'firebase-app-compat.js', 'firebase-auth-compat.js', 'firebase-firestore-compat.js', 'firebase-config.js',
   'lib.js?v=1.9.14', 'i18n.js?v=1.9.2', 'auth.js?v=1.9.2', 'api.js?v=1.9.13', 'media.js?v=1.9.2',
   'social.js?v=1.9.15', 'v201snd.js?v=1.9.13', 'app.js?v=1.9.15', 'vguard0.js?v=1.9.12', 'vguard.js?v=1.9.12', 'vguard.css?v=1.9.12', 'v200pin.js?v=1.9.11r', 'native-up.js?v=1.9.6', 'fx.js?v=1.9.13', 'studio.js?v=1.9.13', 'admin.js?v=1.9.13',
