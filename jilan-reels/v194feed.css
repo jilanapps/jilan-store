@@ -1,0 +1,58 @@
+/* Jilan Reels v1.9.4 — TikTok-style feed (layout only). Loaded last. */
+/* top bar: plain text tabs with short underline, search icon only (no circles), no top-left upload */
+#screen-home .top-upload{display:none!important}
+#screen-home .tabs,html.light #screen-home .tabs{background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0;gap:24px;border-radius:0}
+#screen-home .tab{position:relative;padding:4px 0 8px;border:0;border-radius:0;background:none;box-shadow:none;font-size:17px;font-weight:700;color:rgba(255,255,255,.62);text-shadow:0 1px 3px rgba(0,0,0,.55)}
+#screen-home .tab.on{color:#fff;background:none;box-shadow:none;text-shadow:0 1px 3px rgba(0,0,0,.55)}
+#screen-home .tab.on::after{content:'';position:absolute;left:50%;bottom:0;width:24px;height:3px;border-radius:2px;background:#fff;transform:translateX(-50%);box-shadow:0 1px 3px rgba(0,0,0,.4)}
+#screen-home .topbar .top-search{background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;right:8px}
+#screen-home .topbar .top-search svg{width:26px;height:26px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+
+/* sound: one small chip only while muted, no separate mute bubble */
+.reel .mute-btn{display:none!important}
+.reel .sound-pill{top:calc(var(--sat,0px) + 60px);padding:6px 12px;font-size:12.5px;background:rgba(0,0,0,.38);border:0;box-shadow:none}
+.reel .sound-pill svg{width:16px;height:16px}
+
+/* right rail: plain white icons with soft shadow, no dark circles */
+.reel .rail{right:4px;bottom:20px;gap:12px;width:64px}
+.reel .rail .dl,.reel .rail .more{display:none!important}
+.reel .rail>button>svg,.reel .rail button.like svg,.reel .rail button.comments svg,.reel .rail button.fav svg,.reel .rail button.share svg{width:34px;height:34px;padding:0;margin-bottom:2px;border:0!important;border-radius:0;background:none!important;-webkit-backdrop-filter:none;backdrop-filter:none;fill:#fff;stroke:#fff;stroke-width:1;filter:drop-shadow(0 1px 3px rgba(0,0,0,.55))}
+.reel .rail .liked svg{fill:#fe2c55;stroke:#fe2c55;background:none!important}
+.reel .rail .fav.on svg{fill:#ffc300;stroke:#ffc300}
+.reel .rail button{font-size:12px;font-weight:600;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+.reel .rail button span{line-height:14px}
+.reel .rail .creator{margin-bottom:12px}
+.reel .rail .creator .avatar{width:46px;height:46px}
+.reel .rail .creator .follow{background:#fe2c55}
+.reel .rail .disc{width:44px;height:44px;padding:8px;margin-top:6px}
+.reel .rail .disc .avatar{width:26px;height:26px}
+
+/* bottom-left: @user, 2-line caption, plain sound line (no pill, no view count) */
+.reel .info{right:76px;bottom:20px}
+.reel .info .music{background:none;padding:0;margin-top:8px;border-radius:0}
+.reel .info .music .open-sound{max-width:100%;overflow:hidden}
+.reel .info .music .mq{max-width:min(230px,58vw)}
+.reel .info .music .views{display:none}
+
+/* short screens: shrink so the rail never reaches the top bar */
+@media (max-height:640px){
+  .reel .rail{gap:8px;bottom:14px}
+  .reel .rail>button>svg,.reel .rail button.like svg,.reel .rail button.comments svg,.reel .rail button.fav svg,.reel .rail button.share svg{width:28px;height:28px}
+  .reel .rail .creator{margin-bottom:9px}
+  .reel .rail .creator .avatar{width:40px;height:40px}
+  .reel .rail .disc{width:38px;height:38px;padding:7px}
+  .reel .rail .disc .avatar{width:22px;height:22px}
+  .reel .info{bottom:14px}
+}
+@media (max-height:520px){
+  .reel .rail button span{font-size:11px}
+  .reel .rail .disc{display:none}
+}
+
+/* share sheet: second row of actions (TikTok style) */
+.share19.act194{border-top:1px solid var(--line,rgba(127,127,127,.2));margin-top:4px;padding-top:12px}
+.share19.act194 .mini svg{width:24px;height:24px}
+/* sound name: start readable at the left, then scroll (was starting off-screen) */
+.reel .info .music .mq-in{padding-left:0;animation:jr194mq 11s linear infinite}
+@keyframes jr194mq{0%,18%{transform:translateX(0)}100%{transform:translateX(-100%)}}
+@media (prefers-reduced-motion:reduce){.reel .info .music .mq-in{animation:none}}
