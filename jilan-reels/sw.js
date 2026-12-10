@@ -1,4 +1,4 @@
-/* Jilan Reels — sw.js (v1.8.2)
+/* Jilan Reels — sw.js (v1.8.3)
  * Makes the 2nd and later opens fast:
  *  - app files (js/css/png, Firebase SDK) come from the phone's cache;
  *  - the page itself (index.html) and version.json always try the network
@@ -6,15 +6,16 @@
  *  - v1.8.2: reels you WATCH are kept on the phone (same bytes the player
  *    downloads, never a 2nd download) so they play again with no internet.
  *    Firestore and Google sign-in are never touched.
+ *  - v1.8.3: Following / Followers lists on your profile (v183.js).
  * A new version = new CACHE name; old caches are deleted on activate.
  */
 var PFX = /preview/.test(self.registration ? self.registration.scope : '') ? 'jrp-shell-' : 'jr-shell-';
-var CACHE = PFX + '1.8.2';
+var CACHE = PFX + '1.8.3';
 var SHELL = [
-  './', 'index.html', 'style.css?v=1.8.2', 'v15.css?v=1.8.2', 'v15.js?v=1.8.2', 'v16.js?v=1.8.2', 'v16.css?v=1.8.2', 'v18w.js?v=1.8.2', 'v18w.css?v=1.8.2',
+  './', 'index.html', 'style.css?v=1.8.3', 'v15.css?v=1.8.3', 'v15.js?v=1.8.3', 'v16.js?v=1.8.3', 'v16.css?v=1.8.3', 'v18w.js?v=1.8.3', 'v183.js?v=1.8.3', 'v18w.css?v=1.8.3',
   'firebase-app-compat.js', 'firebase-auth-compat.js', 'firebase-firestore-compat.js', 'firebase-config.js',
-  'lib.js?v=1.8.2', 'i18n.js?v=1.8.2', 'auth.js?v=1.8.2', 'api.js?v=1.8.2', 'media.js?v=1.8.2',
-  'social.js?v=1.8.2', 'app.js?v=1.8.2', 'fx.js?v=1.8.2', 'studio.js?v=1.8.2', 'admin.js?v=1.8.2',
+  'lib.js?v=1.8.3', 'i18n.js?v=1.8.3', 'auth.js?v=1.8.3', 'api.js?v=1.8.3', 'media.js?v=1.8.3',
+  'social.js?v=1.8.3', 'app.js?v=1.8.3', 'fx.js?v=1.8.3', 'studio.js?v=1.8.3', 'admin.js?v=1.8.3',
   'icon-192.png', 'manifest.json'
 ];
 
@@ -77,7 +78,7 @@ self.addEventListener('fetch', function (e) {
   if (/\.(js|css|png|jpg|svg|webp|json|wasm|tflite|binarypb|data)$/.test(rel)) { e.respondWith(cacheFirst(req)); return; }
 });
 
-/* ================= v1.8.2 watched-reels cache =================
+/* ================= v1.8.3 watched-reels cache =================
  * The page "arms" a Cloudinary file while its reel is on screen. The player's
  * first request (bytes=0-) is answered from ONE full download that is split in
  * two: one copy streams to the player, the other is stored here. Later range

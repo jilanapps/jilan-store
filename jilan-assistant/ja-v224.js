@@ -424,7 +424,7 @@
   var GOK = "ja_gimg_ok";
   function gOk() { try { return !!localStorage.getItem(GOK); } catch (e) { return false; } }
   function gMark(ok) { try { if (ok) { localStorage.setItem(GOK, String(Date.now())); localStorage.removeItem("ja_img_freeonly"); } else { localStorage.removeItem(GOK); if (window.jaImgFreeMark) jaImgFreeMark(); } } catch (e) {} }
-  function gModels() { var a = ["gemini-2.5-flash-image"]; try { (V201.img || []).forEach(function (m) { if (a.indexOf(m) < 0) a.push(m); }); } catch (e) {} return a; }
+  function gModels() { var a = (window.jaNb3Skip && jaNb3Skip()) ? [] : ["gemini-nano-banana-3"]; a.push("gemini-2.5-flash-image"); try { (V201.img || []).forEach(function (m) { if (a.indexOf(m) < 0 && m !== "gemini-nano-banana-3") a.push(m); }); } catch (e) {} return a; }
   async function gCall(parts) { // -> {img} | {quota:true} | {}
     var key = ""; try { key = localStorage.getItem(LS_KEY) || ""; } catch (e) {}
     if (!key || !navigator.onLine) return {};
@@ -435,7 +435,8 @@
         var r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + ms[i] + ":generateContent?key=" + encodeURIComponent(key), { method: "POST", signal: ac.signal, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: [{ role: "user", parts: parts }], generationConfig: { responseModalities: ["TEXT", "IMAGE"] } }) });
         clearTimeout(tm);
         var j = null; try { j = await r.json(); } catch (e) {}
-        if (r.ok) { var ps = (((j && j.candidates || [])[0] || {}).content || {}).parts || []; for (var k = 0; k < ps.length; k++) { var d = ps[k].inlineData || ps[k].inline_data; if (d && d.data) return { img: { data: d.data, mime: d.mimeType || d.mime_type || "image/png", model: ms[i] } }; } continue; }
+        if (r.ok) { var ps = (((j && j.candidates || [])[0] || {}).content || {}).parts || []; for (var k = 0; k < ps.length; k++) { var d = ps[k].inlineData || ps[k].inline_data; if (d && d.data) { if (ms[i] === "gemini-nano-banana-3" && window.jaNb3Mark) jaNb3Mark(true); return { img: { data: d.data, mime: d.mimeType || d.mime_type || "image/png", model: ms[i] } }; } } continue; }
+        if (ms[i] === "gemini-nano-banana-3") { if (window.jaNb3Fail) jaNb3Fail(r.status, j); continue; }
         var msg = (j && j.error && j.error.message) || "";
         if (r.status === 429 || r.status === 403 || /quota|limit: ?0|billing|free tier|RESOURCE_EXHAUSTED|not available in your|FAILED_PRECONDITION/i.test(msg)) quota = true;
       } catch (e) {}

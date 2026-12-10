@@ -1297,7 +1297,7 @@
   }
 
   /* ---------- start ---------- */
-  window.JR = { toast: toast, openSheet: openSheet, closeSheet: closeSheet, head: head, pushLayer: pushLayer, closeTop: closeTop, show: show, ICON: ICON, esc: esc,
+  window.JR = { profileOf: function () { return profileOf; }, afterFollow: function (u, on) { updateFollowButtons(); if (profileOf === u && profileUser) { profileUser.followers = Math.max(0, (profileUser.followers || 0) + (on ? 1 : -1)); } renderProfileHead(); feeds.following = null; }, toast: toast, openSheet: openSheet, closeSheet: closeSheet, head: head, pushLayer: pushLayer, closeTop: closeTop, show: show, ICON: ICON, esc: esc,
     openProfile: openProfile, openPlayer: openPlayer, remember: remember, dropWhere: dropWhere, cache: cache, openLogin: openLogin, goTab: goTab, runSearch: runSearch,
     openComments: openComments, openMore: openMore, openReport: openReport, showPreview: showPreview, feeds: feeds, errMsg: errMsg,
     openCreate: function () { requireLogin(openCreate); }, startCam: startCam, stopCam: stopCam, requireLogin: requireLogin, avatarHtml: avatarHtml, fmt: fmt,

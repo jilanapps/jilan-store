@@ -1,7 +1,12 @@
 /* ===== Jilan Assistant v2.0.1 — language, smart events, memory, live search, images, natural voice =====
    Loaded after ja-app.js; it re-defines a few functions from there (function declarations are global). */
 "use strict";
-const V201 = { tts: ["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"], img: ["gemini-3.1-flash-image", "gemini-3.1-flash-lite-image"], imagen: "imagen-4.0-fast-generate-001" };
+const V201 = { tts: ["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"], img: ["gemini-nano-banana-3", "gemini-3.1-flash-image", "gemini-3.1-flash-lite-image"], imagen: "imagen-4.0-fast-generate-001" };
+/* web 2.3.8: Nano Banana 3 (gemini-nano-banana-3) is tried first — works only on keys with billing ON; on any error it is skipped for 24 h and the old models run exactly as before (its errors never mark the key as "no image access") */
+const NB3 = "gemini-nano-banana-3", NB3_KEY = "ja_nb3_skip";
+window.jaNb3Skip = function () { try { return Date.now() - (+localStorage.getItem(NB3_KEY) || 0) < 864e5; } catch (e) { return false; } };
+window.jaNb3Fail = function (status, j) { const m = (j && j.error && j.error.message) || ""; if (status === 400 || status === 403 || status === 404 || (status === 429 && /free tier|limit: ?0|billing|paid/i.test(m)) || /billing|free tier|not found|not supported|FAILED_PRECONDITION/i.test(m)) jaNb3Mark(false); };
+window.jaNb3Mark = function (ok) { try { if (ok) localStorage.removeItem(NB3_KEY); else localStorage.setItem(NB3_KEY, String(Date.now())); } catch (e) {} };
 /* v2.1.2: busy/overload resilience — retry + model fallback chain */
 const AI_THIRD = "gemini-3.6-flash";
 /* v2.1.4b: fastest model first (Flash-Lite answers in ~1-3 s), then the bigger Flash models */
@@ -448,13 +453,15 @@ async function imgGenerate(prompt, out) {
   const key = localStorage.getItem(LS_KEY); let res = null, quota = false, lastErr = "";
   const skipG = !key || (window.jaImgFreeOnly && jaImgFreeOnly()); // v2.1.5: free key already known to have no image access
   if (!skipG) for (const model of V201.img) {
+    if (model === NB3 && jaNb3Skip()) continue;
     try {
       const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + encodeURIComponent(key), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "Create an image: " + prompt }] }], generationConfig: { responseModalities: ["TEXT", "IMAGE"] } }) });
       let j = null; try { j = await r.json(); } catch (e) {}
-      if (r.ok) { const ps = (((j.candidates || [])[0] || {}).content || {}).parts || []; const p = ps.find(x => x.inlineData || x.inline_data); if (p) { const d = p.inlineData || p.inline_data; res = { data: d.data, mime: d.mimeType || d.mime_type || "image/png", model: model }; break; } lastErr = "The model returned no image (it may have refused this prompt)."; continue; }
+      if (r.ok) { const ps = (((j.candidates || [])[0] || {}).content || {}).parts || []; const p = ps.find(x => x.inlineData || x.inline_data); if (p) { const d = p.inlineData || p.inline_data; res = { data: d.data, mime: d.mimeType || d.mime_type || "image/png", model: model }; if (model === NB3) jaNb3Mark(true); break; } if (model === NB3) continue; lastErr = "The model returned no image (it may have refused this prompt)."; continue; }
+      if (model === NB3) { jaNb3Fail(r.status, j); continue; }
       const msg = (j && j.error && j.error.message) || ""; lastErr = aiTransient(r.status) || /high demand|overload/i.test(msg) ? AI_BUSY_MSG : "[" + r.status + "] " + msg;
       if (r.status === 429 || /quota|limit: ?0|billing|free tier|RESOURCE_EXHAUSTED/i.test(msg)) quota = true;
-    } catch (e) { lastErr = "Check your internet"; }
+    } catch (e) { if (model !== NB3) lastErr = "Check your internet"; }
   }
   if (!res && !skipG) {
     try { // Imagen fallback (works only on keys with Imagen access)
