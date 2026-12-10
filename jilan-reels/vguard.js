@@ -1,4 +1,4 @@
-/* Jilan Reels — vguard.js (web 1.9.10)
+/* Jilan Reels — vguard.js (web 1.9.12)
  * Never lose a video by mistake (Dr Asif, 2026-12-10: a touch on Profile while
  * typing the caption threw away a whole 3-minute video).
  *  1. Bottom bar is hidden on the New video / camera / editor screens
@@ -158,17 +158,17 @@
     var el = e.target.closest && e.target.closest('#createClose, #btnRetake, [data-go]');
     if (!el || !dirty()) return;
     e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
-    askLeave(function () { bypass = true; try { el.click(); } finally { bypass = false; } });
+    askLeave(function () { bypass = true; bypassPop = true; try { el.click(); } finally { bypass = false; setTimeout(function () { bypassPop = false; }, 1500); } });
   }, true);
-  // Android Back: capture listener runs before app.js's popstate handler.
-  window.addEventListener('popstate', function (e) {
-    if (bypassPop) { bypassPop = false; return; }
-    if (dlg) { e.stopImmediatePropagation(); history.pushState({ jr: 'guard' }, ''); var c = dlgCancel; closeDialog(); if (c) c(); return; }
-    if (sheetOpen() || !dirty()) return;
-    e.stopImmediatePropagation();
+  // Android Back: vguard0.js (loaded before app.js) calls this first; true = Back handled here.
+  window.__jrPopGuard = function () {
+    if (bypassPop) { bypassPop = false; return false; }
+    if (dlg) { history.pushState({ jr: 'guard' }, ''); var c = dlgCancel; closeDialog(); if (c) c(); return true; }
+    if (sheetOpen() || !dirty()) return false;
     history.pushState({ jr: 'guard' }, ''); // put back the editor's history entry
     askLeave(function () { bypassPop = true; history.back(); });
-  }, true);
+    return true;
+  };
 
   /* ---------- restore on next Create ---------- */
   var asked = false;
