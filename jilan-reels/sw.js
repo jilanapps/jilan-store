@@ -13,6 +13,7 @@
  *  - v1.9.5: APK 1.3 background upload (native-up.js).
  *  - v1.9.4: TikTok-style feed (v194feed.js/css).
  *  - v1.9.6: APK 1.4 camera videos + edits as data (v196fx.js/css).
+ *  - v1.9.13: Add sound (v201snd.js): photo posts / slideshow / editor, Free music via Audius.
  *  - v1.9.12: Android Back in the editor also asks Save draft / Discard (vguard0.js).
  *  - v1.9.11: Pin to profile, up to 3 videos (v200pin.js).
  *  - v1.9.10: editor is full-screen (no bottom bar), leaving asks Save draft / Discard, unfinished video kept and offered back (vguard.js/css).
@@ -21,12 +22,12 @@
  * A new version = new CACHE name; old caches are deleted on activate.
  */
 var PFX = /preview/.test(self.registration ? self.registration.scope : '') ? 'jrp-shell-' : 'jr-shell-';
-var CACHE = PFX + '1.9.12r';
+var CACHE = PFX + '1.9.13';
 var SHELL = [
-  './', 'index.html', 'style.css?v=1.9.2', 'v15.css?v=1.9.2', 'v15.js?v=1.9.2', 'v16.js?v=1.9.2', 'v16.css?v=1.9.2', 'v18w.js?v=1.9.6', 'v183.js?v=1.9.2', 'v190.js?v=1.9.11', 'v193p.js?v=1.9.3', 'v193p.css?v=1.9.3', 'v194feed.js?v=1.9.4', 'v194feed.css?v=1.9.4', 'v196fx.js?v=1.9.6', 'v196fx.css?v=1.9.6', 'v190.css?v=1.9.2', 'v192.js?v=1.9.2', 'v192.css?v=1.9.2', 'v18w.css?v=1.9.2',
+  './', 'index.html', 'style.css?v=1.9.2', 'v15.css?v=1.9.2', 'v15.js?v=1.9.2', 'v16.js?v=1.9.13', 'v16.css?v=1.9.2', 'v18w.js?v=1.9.6', 'v183.js?v=1.9.2', 'v190.js?v=1.9.11', 'v193p.js?v=1.9.3', 'v193p.css?v=1.9.3', 'v194feed.js?v=1.9.4', 'v194feed.css?v=1.9.4', 'v196fx.js?v=1.9.13', 'v196fx.css?v=1.9.6', 'v190.css?v=1.9.2', 'v192.js?v=1.9.2', 'v192.css?v=1.9.2', 'v18w.css?v=1.9.2',
   'firebase-app-compat.js', 'firebase-auth-compat.js', 'firebase-firestore-compat.js', 'firebase-config.js',
-  'lib.js?v=1.9.9r', 'i18n.js?v=1.9.2', 'auth.js?v=1.9.2', 'api.js?v=1.9.6', 'media.js?v=1.9.2',
-  'social.js?v=1.9.2', 'app.js?v=1.9.10', 'vguard0.js?v=1.9.12', 'vguard.js?v=1.9.12', 'vguard.css?v=1.9.12', 'v200pin.js?v=1.9.11r', 'native-up.js?v=1.9.6', 'fx.js?v=1.9.6', 'studio.js?v=1.9.6', 'admin.js?v=1.9.6',
+  'lib.js?v=1.9.9r', 'i18n.js?v=1.9.2', 'auth.js?v=1.9.2', 'api.js?v=1.9.13', 'media.js?v=1.9.2',
+  'social.js?v=1.9.13', 'v201snd.js?v=1.9.13', 'app.js?v=1.9.13', 'vguard0.js?v=1.9.12', 'vguard.js?v=1.9.12', 'vguard.css?v=1.9.12', 'v200pin.js?v=1.9.11r', 'native-up.js?v=1.9.6', 'fx.js?v=1.9.13', 'studio.js?v=1.9.13', 'admin.js?v=1.9.13',
   'icon-192.png', 'manifest.json'
 ];
 

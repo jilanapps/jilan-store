@@ -285,6 +285,7 @@
     };
     var x = extras || {};
     if (x.soundId) { data.soundId = String(x.soundId); data.soundName = L.cleanText(x.soundName || 'Original sound', 60); }
+    else if (x.soundName) data.soundName = L.cleanText(x.soundName, 60);   // 1.9.13: a sound from the phone has a name only
     if (x.remix) data.remix = { type: x.remix.type, vid: String(x.remix.vid), username: String(x.remix.username || '').slice(0, 20) };
     if (x.link) { var lk = L.cleanLink(x.link.title, x.link.url); if (lk) data.link = lk; }
     if (x.allowRemix === false) data.allowRemix = false;

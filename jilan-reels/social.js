@@ -100,7 +100,7 @@
       '<button class="mini" data-x="fav">' + I.bookmark + '<span>' + (Api.isFav(v.id) ? 'Saved' : 'Save') + '</span></button>' +
       '<button class="mini" data-x="dl">' + I.download + '<span>Download</span></button>' +
       (v.offline ? '' : '<button class="mini" data-x="off">' + I.download + '<span>Save offline</span></button>') +
-      (L.isPhoto(v) ? '' : '<button class="mini" data-x="sound">' + I.music + '<span>Use sound</span></button>') +
+      (L.isPhoto(v) && !(window.JRSND && JRSND.muOf(v)) ? '' : '<button class="mini" data-x="sound">' + I.music + '<span>Use sound</span></button>') +
       (!L.isPhoto(v) && (remixOk || mine) ? '<button class="mini" data-x="duet">' + I.user + '<span>Duet</span></button><button class="mini" data-x="stitch">' + I.play + '<span>Stitch</span></button>' : '') +
       '</div>' +
       (mine ? '<button class="opt" data-x="playlist">' + I.plus + 'Add to playlist</button>' +

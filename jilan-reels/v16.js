@@ -63,6 +63,7 @@
     var c = function (x) { return x && x.toMillis ? x.toMillis() : (typeof x === 'number' ? x : Date.now()); };
     return { id: v.id, ownerUid: v.ownerUid, ownerName: v.ownerName, ownerUsername: v.ownerUsername, ownerPhoto: '', caption: v.caption || '',
       tags: v.tags || [], likeCount: v.likeCount || 0, commentCount: v.commentCount || 0, views: v.views || 0, soundName: v.soundName || '',
+      soundId: v.soundId || '', fx: v.fx || '',
       createdAt: c(v.createdAt), hidden: false,
       video: { type: L.isPhoto(v) ? 'photo' : undefined, url: v.video.url, thumb: v.video.thumb, duration: v.video.duration, publicId: v.video.publicId } };
   }
@@ -75,8 +76,10 @@
       if (has) { toast('Already in Offline videos'); return; }
       toast(L.isPhoto(v) ? 'Saving photo offline...' : 'Saving video offline...');
       var get = function (u) { return fetch(u, { mode: 'cors', credentials: 'omit' }).then(function (r) { if (!r.ok) throw new Error('Could not save. Check your internet.'); return r.blob(); }); };
-      return Promise.all([get(L.offlineUrl(v)), get(v.video.thumb).catch(function () { return null; })]).then(function (bl) {
-        var rec = { id: v.id, meta: metaOf(v), blob: bl[0], thumb: bl[1], bytes: bl[0].size + (bl[1] ? bl[1].size : 0), savedAt: Date.now() };
+      var sg = window.JRSND && JRSND.segOf(v), muP = sg && !sg.au ? get(sg.url).catch(function () { return null; }) : Promise.resolve(null);
+      return Promise.all([get(L.offlineUrl(v)), get(v.video.thumb).catch(function () { return null; }), muP]).then(function (bl) {
+        var rec = { id: v.id, meta: metaOf(v), blob: bl[0], thumb: bl[1], bytes: bl[0].size + (bl[1] ? bl[1].size : 0) + (bl[2] ? bl[2].size : 0), savedAt: Date.now() };
+        if (bl[2]) rec.mu = bl[2];
         return tx('readwrite', function (st) { return st.put(rec); }).then(function () { toast('Saved. Watch it in Offline videos, even without internet.'); });
       });
     }).catch(function (e) {
@@ -92,6 +95,7 @@
     v.video.url = objUrl(rec.blob);
     v.video.thumb = rec.thumb ? objUrl(rec.thumb) : (m.video.type === 'photo' ? v.video.url : '');
     v.createdAt = { toMillis: function () { return m.createdAt; } };
+    if (rec.mu) v._muLocal = objUrl(rec.mu);   // 1.9.13: photo post sound saved with it
     v.offline = true;
     return v;
   }
@@ -174,25 +178,45 @@
       x.send(fd);
     });
   }
-  function photoComposer(file) {
-    if (!/^image\//.test(file.type || 'image/')) { toast('Please choose a photo.'); return; }
-    shrink(file).then(function (p) {
-      var prev = URL.createObjectURL(p.blob), busy = false;
+  function photoComposer(file, keep) {
+    if (!keep && !/^image\//.test(file.type || 'image/')) { toast('Please choose a photo.'); return; }
+    (keep ? Promise.resolve(keep.p) : shrink(file)).then(function (p) {
+      var prev = keep ? keep.prev : URL.createObjectURL(p.blob), busy = false, snd = keep ? keep.snd : null, SND = window.JRSND;
+      // 1.9.13 "Add sound": the picker uses the same sheet, so this sheet is re-opened with what was typed
       JR().openSheet(JR().head('New photo post') + '<div class="sh-body ph-body">' +
         '<img class="ph-prev" src="' + prev + '" alt="">' +
+        (SND ? SND.chipHtml(snd) : '') +
         '<div class="field"><textarea id="phCap" maxlength="' + L.MAX_CAPTION + '" placeholder="Write a caption... add #hashtags"></textarea></div>' +
         '<label class="check"><input type="checkbox" id="phSafe"> This photo has no nudity, sexual or violent content. I follow the <a href="guidelines.html" target="_blank">Community Guidelines</a>.</label>' +
         '<div id="phStat" class="note"></div><button class="bigbtn small" id="phPost">Post photo</button></div>', function (sh) {
+        if (keep) { $('#phCap', sh).value = keep.cap || ''; $('#phSafe', sh).checked = !!keep.safe; }
+        var pv = null;
+        if (snd && SND) { pv = SND.audioEl(snd); pv.loop = true; pv.play().catch(function () {}); }
+        var stopPv = function () { if (pv) { try { pv.pause(); } catch (e) {} pv = null; } };
+        var w = setInterval(function () { if (!document.body.contains(sh) || !$('#phPost', sh) || sh.classList.contains('hidden')) { clearInterval(w); stopPv(); } }, 400);
+        if (SND) SND.wireChip(sh, function () {
+          if (busy) return; stopPv();
+          var st0 = { cap: $('#phCap', sh).value, safe: $('#phSafe', sh).checked };
+          JR().closeSheet(function () {
+            SND.pick({ title: 'Add sound' }).then(function (x) { photoComposer(null, { p: p, prev: prev, snd: x, cap: st0.cap, safe: st0.safe }); },
+              function () { photoComposer(null, { p: p, prev: prev, snd: snd, cap: st0.cap, safe: st0.safe }); });
+          });
+        }, function () { if (busy) return; stopPv(); var k = { cap: $('#phCap', sh).value, safe: $('#phSafe', sh).checked }; JR().closeSheet(function () { photoComposer(null, { p: p, prev: prev, snd: null, cap: k.cap, safe: k.safe }); }); });
         $('#phPost', sh).addEventListener('click', function () {
           if (busy) return;
           var Api = window.JRApi, cap = L.cleanText($('#phCap', sh).value, L.MAX_CAPTION), st = $('#phStat', sh), btn = this;
           if (!$('#phSafe', sh).checked) { toast('Please tick the box first.'); return; }
           if (L.badWord(cap)) { toast(L.BAD_MSG); return; }
           busy = true; btn.disabled = true; btn.textContent = 'Posting...';
-          uploadPhoto(p.blob, function (f) { st.textContent = 'Uploading... ' + Math.round(f * 100) + '%'; })
-            .then(function (up) { st.textContent = 'Saving...'; return Api.createVideo(up, cap, null); })
+          var ex = null;
+          var sndUp = snd && SND ? SND.ensureUploaded(snd, function (f) { st.textContent = 'Uploading sound... ' + Math.round(f * 100) + '%'; }).then(function (url) {
+            ex = { fx: SND.fxFor(snd, url), soundName: snd.name };
+            if (snd.soundId) ex.soundId = snd.soundId; else if (snd.au) ex.soundId = 'au' + snd.au;
+          }) : Promise.resolve();
+          sndUp.then(function () { return uploadPhoto(p.blob, function (f) { st.textContent = 'Uploading... ' + Math.round(f * 100) + '%'; }); })
+            .then(function (up) { st.textContent = 'Saving...'; return Api.createVideo(up, cap, ex); })
             .then(function (v) {
-              URL.revokeObjectURL(prev);
+              stopPv(); URL.revokeObjectURL(prev);
               JR().feedAdd(v);
               JR().closeSheet(function () { JR().closeTop(); setTimeout(function () { JR().goTab('home'); toast('Photo posted'); }, 80); });
             })

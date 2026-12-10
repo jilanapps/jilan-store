@@ -26,7 +26,7 @@
   function freshEd(picked) {
     var cam = S.fromCam; S.fromCam = false; // camera speed only applies to a clip just recorded
     return { picked: picked, dur: 0, trim: [0, 0], speed: cam ? S.speed : 1, cover: 0, items: [], captions: (cam && S.liveCaps) || [], voice: null,
-      filter: 'normal', gs: null, gsMode: '', link: null, publishAt: 0, allowRemix: true, sound: null };
+      filter: 'normal', gs: null, gsMode: '', link: null, publishAt: 0, allowRemix: true, sound: null, music: null };
   }
 
   /* ================= camera tools (timer / speed / captions) ================= */
@@ -111,7 +111,9 @@
     lab.textContent = r.type === 'duet' ? 'Duet with ' + u : r.type === 'stitch' ? 'Stitch: first 5 s of ' + u + ' plays first' : 'Sound: ' + (r.v.soundName || ('Original sound - ' + r.v.ownerName));
     lab.classList.remove('hidden');
   }
-  function srcVideo(v) {
+  function srcVideo(v, forSound) {
+    // 1.9.13: "Use this sound" on a post with added music (photo post / Add sound) uses that music
+    if (forSound && window.JRSND) { var mu = JRSND.useEl(v); if (mu) return mu; }
     var el = document.createElement('video');
     el.crossOrigin = 'anonymous'; el.playsInline = true; el.setAttribute('playsinline', ''); el.preload = 'auto';
     el.src = L.origUrl(v.video.url); return el;
@@ -124,7 +126,7 @@
     var cam = $('#camCanvas'), out = document.createElement('canvas');
     out.width = 540; out.height = 960; out.className = 'cam-canvas remix-canvas';
     cam.parentNode.insertBefore(out, cam.nextSibling);
-    var orig = srcVideo(S.remix.v); orig.muted = true; orig.loop = S.remix.type !== 'stitch';
+    var orig = srcVideo(S.remix.v, S.remix.type === 'sound'); orig.muted = true; orig.loop = S.remix.type !== 'stitch';
     rx = { out: out, ctx: out.getContext('2d'), orig: orig, phase: 'idle', raf: 0, t0: 0, actx: null, dest: null };
     if (S.remix.type === 'duet') orig.play().catch(function () {});
     if (S.remix.type === 'sound') { out.classList.add('hidden'); }
@@ -181,7 +183,7 @@
     S.liveCaps = [];
     if (rx) {
       rx.t0 = t0;
-      try { rx.orig.currentTime = 0; } catch (e) {}
+      try { rx.orig.currentTime = rx.orig._st || 0; } catch (e) {}
       if (S.remix.type === 'stitch') rx.phase = 'orig';
       rx.orig.play().catch(function () {});
     }
@@ -220,7 +222,7 @@
       pv.parentNode.insertBefore(wrap, pv); wrap.appendChild(pv);
       var lay = document.createElement('div'); lay.className = 'pv-layer'; lay.id = 'pvLayer'; wrap.appendChild(lay);
       var bar = document.createElement('div'); bar.className = 'ed-bar'; bar.id = 'edBar';
-      bar.innerHTML = [['text', 'Text'], ['sticker', 'Stickers'], ['trim', 'Trim'], ['cover', 'Cover'], ['speed', 'Speed'], ['voice', 'Voice-over'],
+      bar.innerHTML = [['sound', 'Add sound'], ['text', 'Text'], ['sticker', 'Stickers'], ['trim', 'Trim'], ['cover', 'Cover'], ['speed', 'Speed'], ['voice', 'Voice-over'],
         ['captions', 'Captions'], ['filter', 'Filter'], ['green', 'Green screen'], ['link', 'Product link'], ['schedule', 'Schedule'], ['more', 'Settings'], ['draft', 'Save draft']]
         .map(function (x) { return '<button data-e="' + x[0] + '">' + x[1] + '</button>'; }).join('');
       wrap.parentNode.insertBefore(bar, wrap.nextSibling);
@@ -231,6 +233,7 @@
         paintCaption();
       });
       pv.addEventListener('loadedmetadata', layoutLayer);
+      ['play', 'pause', 'seeked', 'timeupdate', 'ratechange'].forEach(function (n) { pv.addEventListener(n, function (e) { edMusicSync(e.type === 'seeked' || e.type === 'play'); }); });
       window.addEventListener('resize', layoutLayer);
     }
     var note = $('#edNote', box);
@@ -245,7 +248,53 @@
     };
     if (pv.readyState >= 1) setDur(); else pv.addEventListener('loadedmetadata', setDur, { once: true });
     setTimeout(setDur, 1500);
-    paintItems(); paintNote();
+    paintItems(); paintNote(); edMusicSet();
+  }
+  /* 1.9.13 "Add sound": music on top of the video, saved as fx (mu/au, as, md, mv) and played by v196fx.js */
+  var edMu = null;
+  function edMusicSet() {
+    if (edMu) { try { edMu.pause(); } catch (e) {} edMu = null; }
+    var ed = S.ed, pv = $('#previewVideo'); if (pv) try { pv.volume = ed && ed.music ? ed.music.mv : 1; } catch (e) {}
+    if (!ed || !ed.music || !window.JRSND) return;
+    edMu = JRSND.audioEl(ed.music); edMu.loop = false; edMu.onerror = function () { edMu = null; };
+    edMusicSync(true);
+  }
+  function edMusicSync(hard) {
+    var ed = S.ed, pv = $('#previewVideo'), m = edMu; if (!m || !ed || !ed.music || !pv) return;
+    var md = ed.music.dur || 0, t = Math.max(0, (pv.currentTime - (ed.trim[0] || 0)) / (ed.speed || 1)), want = (ed.music.start || 0) + (md ? t % md : t);
+    if (hard || Math.abs(m.currentTime - want) > 0.4) { try { m.currentTime = want; } catch (e) {} }
+    if (pv.paused) { if (!m.paused) m.pause(); } else if (m.paused) m.play().catch(function () {});
+  }
+  function soundTool() {
+    var ed = S.ed; if (!ed || !window.JRSND) return;
+    var vols = [['0', 'Off'], ['0.3', 'Low'], ['1', 'Full']];
+    var settings = function () {
+      if (!S.ed || S.ed !== ed || !ed.music) return;
+      sheet('Add sound', JRSND.chipHtml(ed.music) +
+        '<div class="field"><label>Video\'s own sound</label><div class="snd-lens" id="muVol">' + vols.map(function (v) { return '<button data-v="' + v[0] + '"' + (+v[0] === ed.music.mv ? ' class="on"' : '') + '>' + v[1] + '</button>'; }).join('') + '</div></div>' +
+        '<p class="note">The sound plays with your video and loops if the video is longer.' + (ed.music.au ? ' Music via Audius.' : '') + '</p>' +
+        '<div class="row"><button class="bigbtn alt small" id="muRm">Remove sound</button><button class="bigbtn small" id="muOk">Done</button></div>', function (sh) {
+        JRSND.wireChip(sh, function () { JR().closeSheet(choose); }, function () { ed.music = null; JR().closeSheet(function () { edMusicSet(); paintNote(); }); });
+        $$('#muVol button', sh).forEach(function (b) { b.addEventListener('click', function () { ed.music.mv = +b.dataset.v; $$('#muVol button', sh).forEach(function (x) { x.classList.toggle('on', x === b); }); edMusicSet(); }); });
+        $('#muRm', sh).addEventListener('click', function () { ed.music = null; JR().closeSheet(function () { edMusicSet(); paintNote(); }); });
+        $('#muOk', sh).addEventListener('click', function () { JR().closeSheet(paintNote); });
+      });
+    };
+    var choose = function () {
+      JRSND.pick({ title: 'Add sound' }).then(function (snd) {
+        toast(snd.au ? 'Sound added' : 'Preparing sound...');
+        return JRSND.ensureUploaded(snd).then(function (url) {
+          if (S.ed !== ed) return;
+          ed.music = { url: url, au: snd.au || '', start: snd.start || 0, dur: snd.dur, name: snd.name, soundId: snd.soundId || '', mv: ed.music ? ed.music.mv : 0.3, previewUrl: snd.previewUrl };
+          edMusicSet(); paintNote(); settings();
+        });
+      }).catch(function (e) { if (e && e.message !== 'cancel') toast(e.message || 'Could not add this sound.'); });
+    };
+    if (ed.music) settings(); else choose();
+  }
+  function musicFx(m) {
+    if (!m || !window.JRSND) return null;
+    var o = JSON.parse(JRSND.fxFor(m, m.url)); o.mv = m.mv; return o;
   }
   function paintNote() {
     var ed = S.ed, n = $('#edNote'); if (!ed || !n) return;
@@ -256,6 +305,7 @@
     if (ed.items.length) bits.push(ed.items.length + ' text/sticker');
     if (ed.captions.length) bits.push(ed.captions.length + ' captions');
     if (ed.voice) bits.push('Voice-over');
+    if (ed.music) bits.push('Sound: ' + ed.music.name);
     if (ed.filter !== 'normal') bits.push('Filter: ' + FX.byId(ed.filter).name);
     if (ed.gs) bits.push('Green screen');
     if (ed.link) bits.push('Shop: ' + ed.link.title);
@@ -436,6 +486,7 @@
         }); });
       });
     } else if (name === 'voice') voiceOver();
+    else if (name === 'sound') soundTool();
     else if (name === 'captions') captions();
     else if (name === 'filter') {
       sheet('Filter', '<div class="fx-pick">' + FX.list.map(function (f) { return '<button data-f="' + f.id + '" class="' + (ed.filter === f.id ? 'on' : '') + '">' + esc(f.name) + '</button>'; }).join('') + '</div><p class="note">The filter is added when you post.</p>', function (sh) {
@@ -599,7 +650,7 @@
   function needsRender(ed) {
     if (!ed) return false;
     return ed.trim[0] > 0.05 || (ed.dur && ed.trim[1] < ed.dur - 0.05) || ed.speed !== 1 || ed.items.length || ed.captions.length ||
-      !!ed.voice || ed.filter !== 'normal' || !!ed.gs;
+      !!ed.voice || ed.filter !== 'normal' || !!ed.gs || !!ed.music;
   }
   function drawItems(c, ed, W, H, t) {
     ed.items.forEach(function (it) {
@@ -694,7 +745,7 @@
   // player stops at it (see v192.js). Start trims and other edits still render.
   function trimOnly(ed) {
     return !!ed && ed.trim[0] <= 0.05 && !!ed.dur && ed.trim[1] < ed.dur - 0.05 && ed.trim[1] > 1 &&
-      ed.speed === 1 && !ed.items.length && !ed.captions.length && !ed.voice && ed.filter === 'normal' && !ed.gs;
+      ed.speed === 1 && !ed.items.length && !ed.captions.length && !ed.voice && ed.filter === 'normal' && !ed.gs && !ed.music;
   }
   // v1.9.6: with rules v1.9 every edit except green screen is saved as data ("fx") and
   // applied by the player (v196fx.js). The original file is uploaded as it is, so the
@@ -713,6 +764,7 @@
     });
     if (ed.captions.length) o.cc = ed.captions.slice(0, 40).map(function (c) { return { a: r1(c.t0), b: r1(c.t1), t: String(c.text || '').slice(0, 80) }; });
     if (ed.voice) { o.vv = 0.35; o.vo = 1; }   // vo = voice-over URL, filled in after its upload
+    var mf = musicFx(ed.music); if (mf) { ['mu', 'au', 'as', 'md', 'mv'].forEach(function (k) { if (mf[k] !== undefined) o[k] = mf[k]; }); }
     return o;
   }
   function fxOnly(ed) {
@@ -746,6 +798,11 @@
     if (ed.cover) x.coverSec = Math.max(0, (needsRender(ed) && !fxOnly(ed)) ? (ed.cover - ed.trim[0]) / ed.speed : ed.cover);
     else if (fxOnly(ed) && ed.trim[0] > 0.05) x.coverSec = Math.max(0, ed.trim[0]);   // poster from the first kept second
     if (ed.publishAt) x.publishAt = ed.publishAt;
+    // 1.9.13: added sound. fxOnly posts carry it inside their fx (fxData); a rendered video gets music-only fx
+    if (ed.music) {
+      if (!x.soundId) { x.soundName = ed.music.name; if (ed.music.soundId) x.soundId = ed.music.soundId; else if (ed.music.au) x.soundId = 'au' + ed.music.au; }
+      var mf = musicFx(ed.music); if (mf && L.RULES19) x.fx = JSON.stringify(mf);
+    }
     return x;
   }
 
@@ -768,7 +825,8 @@
     var ed = S.ed; if (!ed || !ed.picked || !ed.picked.blob) return;
     var id = S.draftId || ('d' + Date.now());
     var d = { id: id, at: Date.now(), blob: ed.picked.blob, recordedSec: ed.picked.recordedSec || 0, caption: ($('#captionInput') || {}).value || '', voice: ed.voice || null,
-      ed: { trim: ed.trim, speed: ed.speed, cover: ed.cover, items: ed.items, captions: ed.captions, filter: ed.filter, link: ed.link, publishAt: ed.publishAt, allowRemix: ed.allowRemix },
+      ed: { trim: ed.trim, speed: ed.speed, cover: ed.cover, items: ed.items, captions: ed.captions, filter: ed.filter, link: ed.link, publishAt: ed.publishAt, allowRemix: ed.allowRemix,
+        music: ed.music ? { url: ed.music.url, au: ed.music.au, start: ed.music.start, dur: ed.music.dur, name: ed.music.name, soundId: ed.music.soundId, mv: ed.music.mv } : null },
       remix: S.remix ? { type: S.remix.type, v: S.remix.v } : null };
     store('readwrite', function (st) { return st.put(d); }).then(function () {
       S.draftId = id; toast('Saved to drafts on this phone' + (ed.gs ? ' (green screen photo is not saved)' : ''));
@@ -798,17 +856,28 @@
   function posted(ed) { var did = (ed && ed._draftId) || S.draftId; if (did) { var id = did; store('readwrite', function (st) { return st.delete(id); }).catch(function () {}); } }
 
   /* ================= photo slideshow ================= */
+  var ssKeep = null;   // 1.9.13: photos + chosen sound survive the sound picker (it uses the same sheet)
   function slideshow() {
-    var imgs = [], sound = S.remix && S.remix.type === 'sound' ? S.remix.v : null;
+    var keep = ssKeep || { imgs: [], snd: null }; ssKeep = null;
+    var imgs = keep.imgs, sound = S.remix && S.remix.type === 'sound' ? S.remix.v : null;
+    var snd = sound ? null : keep.snd;
     sheet('Photo slideshow', '<div class="ss-list" id="ssList"></div>' +
       '<input type="file" id="ssFile" accept="image/*" multiple hidden>' +
-      '<p class="note">Add up to 20 photos. Each shows for about 3 seconds with a soft zoom and fade.' + (sound ? ' Sound: ' + esc(sound.soundName || 'Original sound - ' + sound.ownerName) + '.' : ' To add music, open a video\'s sound, tap Use this sound, then choose Photo slideshow.') + '</p>' +
+      (sound || !window.JRSND ? '' : JRSND.chipHtml(snd)) +
+      '<p class="note">Add up to 20 photos. Each shows for about 3 seconds with a soft zoom and fade.' + (sound ? ' Sound: ' + esc(sound.soundName || 'Original sound - ' + sound.ownerName) + '.' : '') + '</p>' +
       '<div class="row"><button class="bigbtn alt small" id="ssAdd">Add photos</button><button class="bigbtn small" id="ssMake" disabled>Make video</button></div><div class="note" id="ssProg"></div>', function (sh) {
       var paint = function () {
         $('#ssList', sh).innerHTML = imgs.map(function (im, i) { return '<div class="ss-th" style="background-image:url(\'' + im.src + '\')"><i data-i="' + i + '">x</i></div>'; }).join('');
         $$('#ssList i', sh).forEach(function (x) { x.addEventListener('click', function () { imgs.splice(+x.dataset.i, 1); paint(); }); });
         $('#ssMake', sh).disabled = imgs.length < 2;
       };
+      paint();
+      if (!sound && window.JRSND) JRSND.wireChip(sh, function () {
+        JR().closeSheet(function () {
+          JRSND.pick({ title: 'Add sound' }).then(function (x) { ssKeep = { imgs: imgs, snd: x }; slideshow(); },
+            function (e) { if (e && e.message !== 'cancel') toast(e.message || 'Could not add this sound.'); ssKeep = { imgs: imgs, snd: snd }; slideshow(); });
+        });
+      }, function () { ssKeep = { imgs: imgs, snd: null }; JR().closeSheet(slideshow); });
       $('#ssAdd', sh).addEventListener('click', function () { $('#ssFile', sh).value = ''; $('#ssFile', sh).click(); });
       $('#ssFile', sh).addEventListener('change', function () {
         Array.prototype.slice.call(this.files || []).slice(0, 20 - imgs.length).forEach(function (f) {
@@ -818,9 +887,15 @@
       });
       $('#ssMake', sh).addEventListener('click', function () {
         var btn = this; btn.disabled = true; $('#ssAdd', sh).disabled = true;
-        makeSlides(imgs, sound, function (f) { var p = $('#ssProg', sh); if (p) p.textContent = 'Making video... ' + Math.round(f * 100) + '%'; }).then(function (r) {
-          JR().closeSheet(function () { JR().showPreview(r.blob, URL.createObjectURL(r.blob), r.sec); });
-        }).catch(function (e) { btn.disabled = false; $('#ssAdd', sh).disabled = false; toast(e.message || 'Could not make the slideshow.'); });
+        var prog = function (t) { var p = $('#ssProg', sh); if (p) p.textContent = t; };
+        // the chosen sound is not burned in: it is saved with the post (fx) like the editor's Add sound
+        var up = snd ? (prog('Preparing sound...'), JRSND.ensureUploaded(snd)) : Promise.resolve('');
+        up.then(function (url) {
+          return makeSlides(imgs, sound, function (f) { prog('Making video... ' + Math.round(f * 100) + '%'); }).then(function (r) {
+            if (snd) S.pendingEd = { music: { url: url, au: snd.au || '', start: snd.start || 0, dur: snd.dur, name: snd.name, soundId: snd.soundId || '', mv: 0, previewUrl: snd.previewUrl } };
+            JR().closeSheet(function () { JR().showPreview(r.blob, URL.createObjectURL(r.blob), r.sec); });
+          });
+        }).catch(function (e) { btn.disabled = false; $('#ssAdd', sh).disabled = false; prog(''); toast(e.message || 'Could not make the slideshow.'); });
       });
     });
   }
@@ -830,7 +905,7 @@
       var W = 540, H = 960, out = document.createElement('canvas'); out.width = W; out.height = H; var c = out.getContext('2d');
       var plan = L.slidePlan(imgs.length, L.MAX_SEC), per = plan.per, total = plan.total, actx = null, track = null, sv = null;
       if (sound && AC) {
-        try { sv = srcVideo(sound); sv.loop = true; actx = new AC(); var dest = actx.createMediaStreamDestination(); actx.createMediaElementSource(sv).connect(dest); track = dest.stream.getAudioTracks()[0]; } catch (e) { track = null; }
+        try { sv = srcVideo(sound, true); sv.loop = true; actx = new AC(); var dest = actx.createMediaStreamDestination(); actx.createMediaElementSource(sv).connect(dest); track = dest.stream.getAudioTracks()[0]; } catch (e) { track = null; }
       }
       var R = recorderFor(out, track, total), chunks = [], t0 = 0, raf = 0;
       R.mr.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
@@ -870,6 +945,7 @@
   function reset() {
     stopRx(); cancelCountdown();
     S.remix = null; S.ed = null; S.draftId = null; S.liveCaps = null; S.pendingEd = null;
+    if (edMu) { try { edMu.pause(); } catch (e) {} edMu = null; }
     var n = $('#edNote'); if (n) { n.textContent = ''; n.classList.add('hidden'); }
     var lay = $('#pvLayer'); if (lay) lay.innerHTML = '';
     var pv = $('#previewVideo'); if (pv) { pv.style.filter = ''; pv.playbackRate = 1; }

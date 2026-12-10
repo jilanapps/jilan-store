@@ -106,11 +106,11 @@
   var soundOn = false, current = null;
   var playObserver = new IntersectionObserver(function (entries) {
     entries.forEach(function (en) {
-      var v = en.target.querySelector('video');
+      var v = en.target.querySelector('video, audio.jr-mu');   // 1.9.13: photo posts with sound have <audio class="jr-mu">
       if (!v) {
         if (en.isIntersecting && en.intersectionRatio > 0.6 && isVisibleScreen(en.target)) {
           current = en.target; loadAround(en.target);
-          $$('.reel video').forEach(function (o) { o.pause(); });
+          $$('.reel video, .reel audio.jr-mu').forEach(function (o) { o.pause(); });
           maybeMore(en.target);
           var pv = cache[en.target.dataset.id]; if (pv) Api.markView(pv);
         }
@@ -119,7 +119,7 @@
       if (en.isIntersecting && en.intersectionRatio > 0.6 && isVisibleScreen(en.target)) {
         current = en.target;
         loadAround(en.target);
-        $$('.reel video').forEach(function (o) { if (o !== v) o.pause(); });
+        $$('.reel video, .reel audio.jr-mu').forEach(function (o) { if (o !== v) o.pause(); });
         en.target.classList.remove('paused');
         v.muted = !soundOn;
         var pr = v.play(); if (pr && pr.catch) pr.catch(function () {});
@@ -136,7 +136,7 @@
   function loadAround(reel) {
     var list = $$('.reel', reel.parentNode), i = list.indexOf(reel);
     list.forEach(function (r, j) {
-      var v = r.querySelector('video'); if (!v) return;
+      var v = r.querySelector('video, audio.jr-mu'); if (!v) return;
       if (j >= i - 1 && j <= i + 2) {
         v.preload = (j === i || j === i + 1) ? 'auto' : 'metadata';
         if (!v.getAttribute('src')) { v.setAttribute('src', v.dataset.src); v.load(); }
@@ -147,10 +147,10 @@
   function reelHtml(v) {
     var mine = isMine(v), followed = Api.isFollowing(v.ownerUid), liked = Api.isLiked(v.id);
     return '<div class="reel" data-id="' + esc(v.id) + '">' +
-      (L.isPhoto(v) ? '<div class="photo-bg" style="background-image:url(\'' + esc(v.video.thumb) + '\')"></div><img class="photo-main" src="' + esc(L.origUrl(v.video.url)) + '" alt="" loading="lazy" decoding="async">'
+      (L.isPhoto(v) ? '<div class="photo-bg" style="background-image:url(\'' + esc(v.video.thumb) + '\')"></div><img class="photo-main" src="' + esc(L.origUrl(v.video.url)) + '" alt="" loading="lazy" decoding="async">' + (window.JRSND ? JRSND.reelAudioHtml(v, soundOn) : '')
         : '<video data-src="' + esc(L.playUrl(v.video.url, window.JRX && JRX.saver())) + '" poster="' + esc(L.coverUrl(v.video.thumb, v.coverSec)) + '" data-end="' + (v.fx ? 0 : (+(v.video && v.video.duration) || 0)) + '"' + (v.fx ? ' data-fx="' + esc(v.fx) + '"' : '') + ' playsinline webkit-playsinline loop muted preload="none"></video>') +
       '<div class="shade"></div><div class="pause-ico">' + ICON.play + '</div><div class="tapflash"></div>' +
-      (L.isPhoto(v) ? '' : '<button class="mute-btn" aria-label="Sound on or off">' + (soundOn ? ICON.sound : ICON.mute) + '</button>' +
+      (L.isPhoto(v) && !(window.JRSND && JRSND.muOf(v)) ? '' : '<button class="mute-btn" aria-label="Sound on or off">' + (soundOn ? ICON.sound : ICON.mute) + '</button>' +
       (soundOn ? '' : '<button class="sound-pill">' + ICON.mute + 'Tap for sound</button>')) +
       '<div class="rail">' +
         '<div class="creator"><button class="open-creator' + (L.isFresh && L.isFresh(v) ? ' ring' : '') + '" data-u="' + esc(v.ownerUid) + '">' + avatarHtml(v.ownerName, v.ownerPhoto, v.ownerUid) + '</button>' +
@@ -347,8 +347,8 @@
     soundOn = !!on; soundChosen = true;
     if (on) $$('.sound-pill').forEach(function (e) { e.remove(); });
     $$('.mute-btn').forEach(function (b) { b.innerHTML = soundOn ? ICON.sound : ICON.mute; b.classList.toggle('on', soundOn); });
-    $$('.reel video').forEach(function (v) { v.muted = !soundOn; });
-    if (current && soundOn) { var v = current.querySelector('video'); if (v) v.play().catch(function () {}); }
+    $$('.reel video, .reel audio.jr-mu').forEach(function (v) { v.muted = !soundOn; });
+    if (current && soundOn) { var v = current.querySelector('video, audio.jr-mu'); if (v) v.play().catch(function () {}); }
   }
   function enableSound() { setSound(true); }
   function tapFlash(reel, playing) {
@@ -390,7 +390,7 @@
     lastTap = now;
     tapTimer = setTimeout(function () {
       tapTimer = null;
-      var vid = reel.querySelector('video');
+      var vid = reel.querySelector('video, audio.jr-mu');
       if (!vid) return;
       // first tap ever (sound pill still showing) turns sound on; after that tap = play/pause, the mute button handles sound
       if (!soundOn && !soundChosen) { enableSound(); return; }
@@ -631,11 +631,11 @@
   function show(name) {
     $$('.screen:not(#screen-gate)').forEach(function (s) { s.classList.toggle('active', s.id === 'screen-' + name); });
     $$('.bottomnav button').forEach(function (b) { b.classList.toggle('on', b.dataset.go === name); });
-    $$('video').forEach(function (v) { if (!v.closest('.screen.active')) v.pause(); });
+    $$('video, audio.jr-mu').forEach(function (v) { if (!v.closest('.screen.active')) v.pause(); });
     if (name === 'home') {
       if (!feeds[feedMode]) showMode(feedMode);
       else if (!$$('#feed .reel').length && feeds[feedMode].items.length) showMode(feedMode);
-      if (current && current.closest('#feed')) { var v = current.querySelector('video'); if (v) { v.muted = !soundOn; v.play().catch(function () {}); } }
+      if (current && current.closest('#feed')) { var v = current.querySelector('video, audio.jr-mu'); if (v) { v.muted = !soundOn; v.play().catch(function () {}); } }
     }
   }
   function goTab(name) {
@@ -1120,12 +1120,12 @@
   var picked = null; // {blob, url, recordedSec}
   function openCreate() {
     if (window.JRLazy && !(window.JRS && window.JRFx)) {
-      $$('video').forEach(function (v) { v.pause(); });
+      $$('video, audio.jr-mu').forEach(function (v) { v.pause(); });
       JRLazy.tools().then(function () { FXL = window.JRFx || null; openCreate(); }, function (e) { toast(e.message); });
       return;
     }
     FXL = FXL || window.JRFx || null;
-    $$('video').forEach(function (v) { v.pause(); });
+    $$('video, audio.jr-mu').forEach(function (v) { v.pause(); });
     resetCreate();
     var prev = (($('.screen.active') || {}).id || 'screen-home').replace('screen-', '');
     if (prev === 'player' || prev === 'create' || prev === 'admin') prev = 'home';

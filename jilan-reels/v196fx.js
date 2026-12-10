@@ -16,6 +16,7 @@
   var OVS = { warm: 'warm', cool: 'cool', vintage: 'vig', fade: 'wash', beauty: 'glow', dramatic: 'vig2', cinema: 'bars' };
   var VO_RE = /^https:\/\/res\.cloudinary\.com\/rw1wri3w\/video\/upload\/[A-Za-z0-9_\/-]{1,200}$/;
   var COLOR_RE = /^#[0-9a-fA-F]{3,8}$/;
+  var AU_RE = /^[A-Za-z0-9]{1,20}$/;   // 1.9.13: Audius track id (Free music), streamed from Audius
   var store = new WeakMap();
 
   function num(x, d, lo, hi) { x = +x; if (!isFinite(x)) x = d; return Math.max(lo, Math.min(hi, x)); }
@@ -26,6 +27,10 @@
       filter: FILTERS[o.f] || '', ov: OVS[o.f] || '', it: [], cc: [], vo: (typeof o.vo === 'string' && VO_RE.test(o.vo)) ? o.vo : '', vv: num(o.vv, 1, 0, 1) };
     if (!(f.e > f.s + 0.2)) f.e = 0;
     if (!f.vo) f.vv = 1;
+    // 1.9.13 "Add sound": music on top of the clip. mu = Cloudinary sound, au = Audius track; as = start in the song,
+    // md = length of the chosen part (loops), mv = volume of the clip's own sound under the music
+    f.mu = (typeof o.mu === 'string' && VO_RE.test(o.mu)) ? o.mu : ((typeof o.au === 'string' && AU_RE.test(o.au)) ? 'https://api.audius.co/v1/tracks/' + o.au + '/stream?app_name=JilanReels' : '');
+    f.as = f.mu ? num(o.as, 0, 0, 36000) : 0; f.md = f.mu ? num(o.md, 0, 0, 600) : 0; f.mv = f.mu ? num(o.mv, 0.3, 0, 1) : 1;
     if (Array.isArray(o.it)) f.it = o.it.slice(0, 30).map(function (x) {
       return { t: String(x && x.t || '').slice(0, 80), x: num(x.x, 0.5, 0, 1), y: num(x.y, 0.5, 0, 1), z: num(x.z, 0.06, 0.02, 0.3),
         c: COLOR_RE.test(x.c) ? x.c : '#fff', b: !!x.b, r: num(x.r, 0, -7, 7) };
@@ -63,6 +68,11 @@
       a.onerror = function () { s.audio = null; try { v.volume = 1; } catch (e) {} };
       s.audio = a;
     }
+    if (f.mu) {
+      var m = new Audio(); m.preload = 'auto'; m.src = f.mu;
+      m.onerror = function () { s.music = null; try { v.volume = s.f.vo ? s.f.vv : 1; } catch (e) {} };   // song gone: clip plays with its own sound
+      s.music = m;
+    }
   }
   // content box of an object-fit:cover video inside its element
   function box(v) {
@@ -85,7 +95,19 @@
     });
     if (s.cap) { s.cap.style.fontSize = Math.round(b.h * 0.038) + 'px'; s.cap.style.top = (oy + b.h * 0.8) + 'px'; }
   }
+  function syncMusic(v, s, hard) {
+    var m = s.music; if (!m) return;
+    var f = s.f; try { v.volume = f.vo ? Math.min(f.vv, f.mv) : f.mv; } catch (e) {}
+    m.muted = v.muted;
+    var md = f.md || (isFinite(m.duration) ? m.duration - f.as : 0); if (!(md > 0.5)) md = 0;
+    var t = Math.max(0, (v.currentTime - f.s) / f.sp), want = f.as + (md ? t % md : t);
+    if (isFinite(m.duration) && want > m.duration) { if (!m.paused) m.pause(); return; }
+    if (hard || Math.abs(m.currentTime - want) > 0.4) { try { m.currentTime = want; } catch (e) {} }
+    if (v.paused) { if (!m.paused) m.pause(); }
+    else if (m.paused) m.play().catch(function () {});
+  }
   function syncAudio(v, s, hard) {
+    syncMusic(v, s, hard);
     var a = s.audio; if (!a) return;
     try { v.volume = s.f.vv; } catch (e) {}
     a.muted = v.muted; a.playbackRate = 1;
@@ -119,6 +141,7 @@
     }
     if (t === 'timeupdate' || t === 'play' || t === 'playing') tick(v, s);
     if (t === 'pause' && s.audio) s.audio.pause();
+    if (t === 'pause' && s.music) s.music.pause();
     if (t === 'seeked' || t === 'volumechange') syncAudio(v, s, t === 'seeked');
   }
   ['loadedmetadata', 'play', 'playing', 'pause', 'timeupdate', 'seeked', 'volumechange'].forEach(function (n) { document.addEventListener(n, onEv, true); });
