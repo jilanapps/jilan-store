@@ -20,7 +20,7 @@
   // v1.9.6: RULES19 = true once Firestore rules v1.9 (optional 'fx' edit field) are published.
   // Then text / stickers / filter / speed / trim / captions / voice-over are saved as data and
   // applied while playing, so the original file uploads in the background (no re-encode).
-  L.RULES19 = false;
+  L.RULES19 = true;
   L.MAX_SEC = L.RULES18 ? 300 : (L.RULES16 ? 180 : 60); // max video length (seconds)
   // v1.6: channels hidden from viewers (owner + admins still see them).
   // Undo = remove the line. Nothing is deleted.
