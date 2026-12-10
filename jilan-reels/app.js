@@ -311,6 +311,12 @@
 
   /* ---------- actions ---------- */
   var busy = {};
+  /* 1.9.16: TikTok/Instagram style pop + light haptic */
+  function jrPop(sel, buzz) {
+    $$(sel).forEach(function (b) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); setTimeout(function () { b.classList.remove('pop'); }, 500); });
+    if (buzz && navigator.vibrate) { try { navigator.vibrate(10); } catch (e) {} }
+  }
+  window.jrPop = jrPop;
   function toggleLike(id, forceOn) {
     requireLogin(function () {
       var v = cache[id]; if (!v || busy['l' + id]) return;
@@ -321,6 +327,7 @@
       v.likeCount = Math.max(0, (v.likeCount || 0) + (on ? 1 : -1));
       if (on) Api.state.likes[id] = Date.now(); else delete Api.state.likes[id];
       updateReels(id);
+      jrPop('.reel[data-id="' + id + '"] .like', on);
       Api.setLike(v, on).catch(function (e) {
         v.likeCount = Math.max(0, v.likeCount + (on ? -1 : 1));
         if (on) delete Api.state.likes[id]; else Api.state.likes[id] = Date.now();
@@ -333,12 +340,15 @@
       if (busy['f' + u]) return;
       var on = !Api.isFollowing(u);
       busy['f' + u] = true;
+      if (on) $$('.follow[data-u="' + u + '"]').forEach(function (b) { b.classList.add('done', 'justdone'); b.innerHTML = ICON.check; });
+      if (on && navigator.vibrate) { try { navigator.vibrate(10); } catch (e) {} }
       Api.setFollow(u, on).then(function () {
         toast(on ? 'Following' + (name ? ' ' + name : '') : 'Unfollowed');
         updateFollowButtons();
         if (profileOf === u && profileUser) { profileUser.followers = Math.max(0, (profileUser.followers || 0) + (on ? 1 : -1)); renderProfileHead(); }
         feeds.following = null;
-      }).catch(function (e) { toast(errMsg(e)); }).then(function () { busy['f' + u] = false; });
+        setTimeout(function () { $$('.follow[data-u="' + u + '"]').forEach(function (b) { b.classList.remove('justdone'); }); }, 900);
+      }).catch(function (e) { toast(errMsg(e)); $$('.follow[data-u="' + u + '"]').forEach(function (b) { b.classList.remove('justdone'); }); updateFollowButtons(); }).then(function () { busy['f' + u] = false; });
     });
   }
   var soundChosen = false;
@@ -469,7 +479,14 @@
         $('#cNoReply', sh).onclick = function () { setReply(null); };
         $('#cInput', sh).focus();
       };
-      Api.listComments(id).then(function (r) { list = r; paint(); }).catch(function () { var el = $('#cList', sh); if (el) el.innerHTML = '<div class="empty small"><b>Could not load comments</b></div>'; });
+      var loadC = function () {
+        var done = false, el0 = $('#cList', sh);
+        if (el0 && !list.length) el0.innerHTML = '<div class="center" style="padding:30px"><div class="spinner"></div></div>';
+        var fail = function () { if (done) return; done = true; var el = $('#cList', sh); if (el) { el.innerHTML = '<div class="empty small"><b>Could not load comments</b><span>Check your internet.</span><button class="btn small" id="cRetry" style="margin-top:10px">Try again</button></div>'; var rb = $('#cRetry', sh); if (rb) rb.onclick = loadC; } };
+        setTimeout(fail, 12000);
+        Api.listComments(id).then(function (r) { if (done) { list = r; paint(); return; } done = true; list = r; paint(); }).catch(fail);
+      };
+      loadC();
       function send() {
         var inp = $('#cInput', sh), txt = L.cleanText(inp.value, L.MAX_COMMENT); if (!txt) return;
         requireLogin(function () {

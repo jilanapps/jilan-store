@@ -1,0 +1,21 @@
+/* Jilan Reels 1.9.16 - TikTok + Instagram style feedback.
+   Root cause fix: '.reel .rail button.like svg' (fill:#fff) beat '.reel .rail .liked svg', so the heart stayed white;
+   '.reel .rail .creator .follow' (red) beat '.follow.done' (white), so the check was red on red. */
+.reel .rail button.like.liked svg{fill:#fe2c55!important;stroke:#fe2c55!important}
+.reel .rail button.fav.on svg{fill:#ffc300!important;stroke:#ffc300!important}
+.reel .rail button.like svg,.reel .rail button.fav svg,.reel .rail button.share svg,.reel .rail button.comments svg{transition:transform .12s ease}
+.reel .rail button.like:active svg,.reel .rail button.fav:active svg,.reel .rail button.share:active svg,.reel .rail button.comments:active svg{transform:scale(.86)}
+.reel .rail button.pop svg{animation:jrSwag .45s cubic-bezier(.2,1.7,.4,1)!important}
+@keyframes jrSwag{0%{transform:scale(1)}20%{transform:scale(.72)}60%{transform:scale(1.32)}100%{transform:scale(1)}}
+/* follow badge: + (red) -> white check pop -> shrinks away (TikTok). Already-followed creators show no badge. */
+.reel .rail .creator .follow{transition:transform .3s cubic-bezier(.2,1.6,.4,1),opacity .3s ease,background .2s}
+.reel .rail .creator .follow.done{background:#fff!important;color:#fe2c55;opacity:0;transform:translateX(-50%) scale(0);pointer-events:none}
+.reel .rail .creator .follow.done svg{stroke:#fe2c55}
+.reel .rail .creator .follow.done.justdone{opacity:1;transform:translateX(-50%) scale(1.12);animation:jrFollowPop .4s cubic-bezier(.2,1.7,.4,1)}
+@keyframes jrFollowPop{0%{transform:translateX(-50%) scale(.6) rotate(-90deg)}100%{transform:translateX(-50%) scale(1.12) rotate(0)}}
+/* big double-tap heart: Instagram style burst */
+.bigheart svg{fill:#fe2c55!important}
+.bigheart{animation:jrBurst .85s cubic-bezier(.2,1.4,.4,1) forwards!important}
+@keyframes jrBurst{0%{opacity:0;transform:scale(.3) rotate(-12deg)}18%{opacity:1;transform:scale(1.15) rotate(-12deg)}32%{transform:scale(.95) rotate(-12deg)}55%{opacity:1;transform:scale(1) rotate(-12deg)}100%{opacity:0;transform:translateY(-90px) scale(1.25) rotate(-12deg)}}
+/* comment hearts */
+.c-like.on{color:#fe2c55!important}.c-like.on svg{fill:#fe2c55!important;stroke:#fe2c55!important;animation:jrSwag .4s cubic-bezier(.2,1.7,.4,1)}

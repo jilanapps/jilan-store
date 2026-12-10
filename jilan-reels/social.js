@@ -43,6 +43,7 @@
       var on = !Api.isFav(id);
       Api.setFav(id, on).then(function () {
         $$('.reel[data-id="' + id + '"] .fav').forEach(function (b) { b.classList.toggle('on', on); });
+        if (window.jrPop) window.jrPop('.reel[data-id="' + id + '"] .fav', on);
         toast(on ? 'Saved to Favourites' : 'Removed from Favourites');
       }).catch(function (e) { toast(nice(e)); });
     });
