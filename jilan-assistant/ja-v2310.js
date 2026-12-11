@@ -7,7 +7,7 @@
    shows them too. The Voice tab "type a command" box also answers questions inline now. */
 (function () {
   "use strict";
-  var WEBV = "2.3.11";
+  var WEBV = "2.3.12";
   window.JA_WEBV = WEBV;
   function verLine() { try { var vl = document.getElementById("verLine"); if (!vl) return; var t = vl.textContent, n = t.replace(/web [0-9]+\.[0-9]+(\.[0-9]+)?/, "web " + WEBV); if (n !== t) vl.textContent = n; } catch (e) {} }
   [700, 2400, 5600, 9500].forEach(function (t) { setTimeout(verLine, t); });

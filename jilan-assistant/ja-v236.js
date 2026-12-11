@@ -9,7 +9,7 @@
   "use strict";
   var nf = function (n) { try { return N.fn(n); } catch (e) { return false; } };
   var vcAvail = function () { return hasBridge() && nf("vcStart"); };
-  var VC = { on: false, gen: 0, q: [], playing: false, cur: null, waitPhone: false, think: false, last: 0, poll: null, img: null, turns: [], first: "", rest: "", spokeFirst: false, ended: false };
+  var VC = { on: false, gen: 0, q: [], playing: false, cur: null, waitPhone: false, think: false, last: 0, poll: null, img: null, turns: [], first: "", rest: "", spokeFirst: false, ended: false, sess: 0, asking: false, askQ: [], busy: 0 };
   window.__vc = VC;
   var SILENCE_MS = 20000;
   var END_RE = /^\s*(bas|bus|bss|bas karo|bas kro|bas kar do|band karo|band kro|band kar do|bnd kro|ruk jao|stop|stop it|khuda hafiz|khudahafiz|allah hafiz|bye|bye bye|goodbye|theek hai bas|thik hai bas|ok bas|chalo bas|بس|بس کرو|بس کر دو|بند کرو|بند کر دو|رک جاؤ|خدا حافظ|اللہ حافظ|बस|बंद करो)\s*[.!۔,،]*\s*(jilan|جیلان)?\s*[.!۔]*\s*$/i;
@@ -101,6 +101,18 @@
     window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
   }
   window.jaShareWA = shareWA;
+  try {
+    var _vout = vout;
+    vout = function (html) {
+      if (!VC.on) return _vout.apply(this, arguments);
+      var vo = document.getElementById("voiceOut"); if (vo) vo.innerHTML = html;
+      var o = box(); if (!o) return;
+      var n = document.getElementById("vcNoteLine");
+      if (!n) { n = document.createElement("div"); n.id = "vcNoteLine"; n.style.cssText = "margin:4px 0"; }
+      n.innerHTML = html; o.appendChild(n);
+    };
+    window.vout = vout;
+  } catch (e) {}
   function setPhase(p) { try { orbPhase(p); } catch (e) {} var h = document.getElementById("orbHint"); if (h && VC.on && p === "listen") h.textContent = LL("Bolein… (khatam: “bas” ya ✕)", "Speak… (say “bas” or tap ✕ to end)"); }
 
   /* ---------- speaking queue: first sentence at once, the rest as one piece ---------- */
@@ -185,34 +197,63 @@
 
   /* ---------- AI reply with streaming speech (replaces voice-mode convoAsk while voice chat is on) ---------- */
   var FIRST_RE = /^([\s\S]{12,}?[.!?؟۔\n])\s+\S/;
+  function noteOff() { var n = document.getElementById("vcNoteLine"); if (n && n.parentNode) n.parentNode.removeChild(n); }
+  function retryBtn(d, text, img) {
+    if (!d || !text) return;
+    var r = document.createElement("div"); r.className = "row"; r.style.cssText = "margin-top:8px;gap:8px";
+    r.innerHTML = '<button class="btn ghost sm">↻ Retry</button>';
+    r.firstChild.onclick = function () { if (r.parentNode) r.parentNode.removeChild(r); if (!VC.on) return; VC.last = Date.now(); if (VC.asking) { VC.askQ.push({ retry: text, img: img }); } else ask(text, img); };
+    d.appendChild(r);
+  }
+  // 2.3.12: one question at a time. Speech heard while a question is still being answered waits in a
+  // queue and is answered next — it no longer cancels the pending answer (Dr Asif: "Hello" got no reply).
+  function drain() {
+    if (!VC.on || VC.asking || !VC.askQ.length) { VC.anchor = null; return; }
+    var t = VC.askQ.shift();
+    if (t && typeof t === "object" && t.retry) { ask(t.retry, t.img); return; }
+    if (t && typeof t === "object") { VC.anchor = t.u || null; if (t.u) t.u.style.opacity = ""; t = t.t; }
+    if (NOTE_RE.test(t)) { saveNote(); setTimeout(drain, 0); return; }
+    if (CAM_RE.test(t) && !VC.img) { sayQ(LL("Camera khol raha hoon, tasveer lein.", "Opening the camera, take a photo.")); setTimeout(function () { camera(t); }, 900); return; }
+    try { voiceMode = "cmd"; } catch (e) {}
+    try { runVoiceAlts([t], true); } catch (e) { ask(t); }
+    if (!VC.asking) setTimeout(drain, 0);
+  }
+  var FIRST_RE = /^([\s\S]{12,}?[.!?؟۔\n])\s+\S/;
   async function ask(text, img) {
-    var g = VC.gen; VC.think = true; setPhase("think");
+    var s = VC.sess, g0 = VC.gen; VC.asking = true; VC.think = true; setPhase("think");
+    noteOff();
     var a = addBubble("a thinking", '<span class="spin"></span> ' + esc2(LL("Soch raha hoon…", "Thinking…")));
+    var an = VC.anchor; VC.anchor = null; // answer goes right under its own question
+    try { if (a && an && an.parentNode === a.parentNode && an.nextSibling !== a) an.parentNode.insertBefore(a, an.nextSibling); } catch (e) {}
     var spokeFirst = false, firstLen = 0;
     window.aiOnChunk = function (t) {
-      if (!VC.on || g !== VC.gen) return;
+      if (!VC.on || s !== VC.sess) return;
       if (a) { a.classList.add("streaming"); a.textContent = t; }
-      if (!spokeFirst) { var m = FIRST_RE.exec(t); if (m && !/^\s*(ACTION|REMEMBER|REPORT)\b/.test(m[1])) { spokeFirst = true; firstLen = m[1].length; VC.think = false; sayQ(m[1]); } }
+      if (!spokeFirst && g0 === VC.gen) { var m = FIRST_RE.exec(t); if (m && !/^\s*(ACTION|REMEMBER|REPORT)\b/.test(m[1])) { spokeFirst = true; firstLen = m[1].length; VC.think = false; sayQ(m[1]); } }
     };
     var r;
-    try { r = await aiAsk(text, img || null); } catch (e) { r = { text: "⚠️ " + LL("Kuch masla hua, dobara bolein.", "Something went wrong, please try again."), err: true }; }
+    try { r = await aiAsk(text, img || null); } catch (e) { r = { text: "⚠️ " + LL("Kuch masla hua, Retry dabayein.", "Something went wrong, please tap Retry."), err: true }; }
     finally { window.aiOnChunk = null; }
-    VC.think = false;
+    VC.think = false; VC.asking = false;
     try { renderChat(); } catch (e) {}
-    if (!VC.on || g !== VC.gen) { if (a && a.classList.contains("thinking")) a.parentNode && a.parentNode.removeChild(a); return; }
-    if (!r || r.stale) { if (a) a.parentNode && a.parentNode.removeChild(a); pump(); return; }
-    var shown = String(r.text || "").replace(/^[\u23F3\u26A0\uFE0F\u{1F511}\u{1F4F6}\u{1F310}\s]+/u, "");
-    if (a) { a.className = "cv a" + (r.err ? " err" : ""); a.textContent = shown; if (!r.err) shareBtn(a, shown); }
+    if (!VC.on || s !== VC.sess) { if (a && a.classList.contains("thinking")) a.parentNode && a.parentNode.removeChild(a); return; }
+    if (r && r.stale) { r = { text: r.text, speak: r.text, err: !String(r.text || "").trim() }; }
+    var shown = String((r && r.text) || "").replace(/^[\u23F3\u26A0\uFE0F\u{1F511}\u{1F4F6}\u{1F310}\s]+/u, "").trim();
+    if (!shown) { r = { text: "", err: true }; shown = LL("Jawab nahi aaya. Retry dabayein.", "No reply came back. Please tap Retry."); }
+    if (a && !a.parentNode) { var o = box(); if (o) o.appendChild(a); }
+    if (a) { a.className = "cv a" + (r.err ? " err" : ""); a.textContent = shown; if (!r.err) shareBtn(a, shown); else retryBtn(a, text, img); }
     VC.turns.push({ u: text, a: shown });
-    var sp = String(r.speak || r.text || "").replace(/^[\u23F3\u26A0\uFE0F\u{1F511}\u{1F4F6}\u{1F310}\s]+/u, "").trim();
-    if (spokeFirst) {
+    var sp = String(r.speak || r.text || shown).replace(/^[\u23F3\u26A0\uFE0F\u{1F511}\u{1F4F6}\u{1F310}\s]+/u, "").trim();
+    if (VC.gen !== g0) { pump(); } // he talked over this answer: it stays on screen, the voice does not go on
+    else if (spokeFirst) {
       var restTxt = shown.length > firstLen ? shown.slice(firstLen) : "";
       if (sp !== shown) { // reply had hidden parts: speak what is left of the spoken version
         var k = sp.indexOf(shown.slice(0, Math.min(20, firstLen)).trim());
         restTxt = k === 0 && sp.length > firstLen ? sp.slice(firstLen) : restTxt;
       }
       if (restTxt.trim()) sayQ(restTxt); else pump();
-    } else sayQ(sp);
+    } else sayQ(r.err ? shown : sp);
+    setTimeout(drain, 0);
   }
   try {
     var _ca = convoAsk;
@@ -249,7 +290,7 @@
       try {
         var im = await shrink(f);
         var u = addBubble("u", '<img src="' + im.url + '" style="max-width:160px;border-radius:12px;display:block;margin-bottom:6px">' + esc2(VC.camQ));
-        hush(); VC.gen++; ask(VC.camQ + " " + LL("(Is tasveer ko dekh kar mukhtasar jawab dein.)", "(Look at this photo and answer briefly.)"), im);
+        hush(); if (VC.asking) { VC.askQ.push({ retry: VC.camQ + " " + LL("(Is tasveer ko dekh kar mukhtasar jawab dein.)", "(Look at this photo and answer briefly.)"), img: im }); return; } ask(VC.camQ + " " + LL("(Is tasveer ko dekh kar mukhtasar jawab dein.)", "(Look at this photo and answer briefly.)"), im);
       } catch (e) { try { toast("Photo could not be read", "err"); } catch (er) {} }
     };
     inp.click();
@@ -283,7 +324,7 @@
     if (!localStorage.getItem(LS_KEY)) { try { toast(LL("Voice chat ke liye pehle AI chat me apni Gemini key lagayein", "Add your Gemini key in AI chat first"), "warn"); } catch (e) {} return false; }
     var ok = false; try { ok = !!Assistant.vcStart(); } catch (e) {}
     if (!ok) return false; // mic permission popup or no mic — the old way is not started (it beeps)
-    VC.on = true; VC.ended = false; VC.turns = []; VC.gen++; VC.last = Date.now(); VC.q = []; VC.playing = false; VC.think = false;
+    VC.on = true; VC.ended = false; VC.turns = []; VC.gen++; VC.sess++; VC.asking = false; VC.askQ = []; VC.busy = 0; VC.last = Date.now(); VC.q = []; VC.playing = false; VC.think = false;
     convo.on = true; convo.fails = 0; convo.gen++; convo.hfWas = false;
     try { if (curTab !== "s-home") go("s-home"); } catch (e) {}
     var o = box(); if (o) { o.classList.remove("hidden"); o.innerHTML = ""; }
@@ -298,7 +339,7 @@
   }
   function end(quiet, bySilence) {
     if (!VC.on) return;
-    VC.on = false; VC.ended = true; clearInterval(VC.poll);
+    VC.on = false; VC.ended = true; clearInterval(VC.poll); VC.sess++; VC.askQ = []; VC.asking = false;
     try { N.call("vcStop"); } catch (e) {}
     hush();
     convo.on = false; convo.gen++;
@@ -355,27 +396,29 @@
     if (!VC.on) return;
     var wav = ""; try { wav = Assistant.vcTake(); } catch (e) {}
     if (!wav) return;
-    VC.last = Date.now(); VC.busy = true;
-    if (speaking()) hush();
-    var g = ++VC.gen; VC.think = true; setPhase("think");
+    var s = VC.sess; VC.last = Date.now(); VC.busy++;
+    if (speaking()) hush(); // barge-in only stops the voice that is talking
+    if (!VC.asking) { VC.think = true; setPhase("think"); }
     var u = addBubble("u", '<span class="spin"></span>');
     var r = await transcribe(wav);
-    VC.busy = false; VC.think = false;
-    if (!VC.on || g !== VC.gen) { if (u && u.parentNode) u.parentNode.removeChild(u); return; }
+    VC.busy = Math.max(0, VC.busy - 1);
+    if (!VC.asking) VC.think = false;
+    if (!VC.on || s !== VC.sess) { if (u && u.parentNode) u.parentNode.removeChild(u); return; }
     if (r.err) {
       if (u && u.parentNode) u.parentNode.removeChild(u);
       var m = r.err === "nokey" ? LL("Pehle Gemini key lagayein.", "Add your Gemini key first.") : r.err === "quota" ? LL("Google ki had poori ho gayi, thori der baad.", "Google limit reached, try a bit later.") : LL("Internet slow hai, dobara bolein.", "Network is slow, please say it again.");
-      addBubble("a err", esc2(m)); sayQ(m); return;
+      addBubble("a err", esc2(m)); if (!VC.asking) sayQ(m); return;
     }
-    var t = r.text;
-    if (!t) { if (u && u.parentNode) u.parentNode.removeChild(u); setPhase("listen"); return; }
+    var t = String(r.text || "").trim();
+    if (!t) { if (u && u.parentNode) u.parentNode.removeChild(u); if (!VC.asking && !speaking()) setPhase("listen"); return; }
     if (u) u.textContent = t;
     VC.last = Date.now();
     if (END_RE.test(t)) { end(false); return; }
-    if (NOTE_RE.test(t)) { saveNote(); return; }
-    if (CAM_RE.test(t) && !VC.img) { sayQ(LL("Camera khol raha hoon, tasveer lein.", "Opening the camera, take a photo.")); setTimeout(function () { camera(t); }, 900); return; }
-    try { voiceMode = "cmd"; } catch (e) {}
-    try { runVoiceAlts([t], true); } catch (e) { ask(t); }
+    if (VC.asking && t.replace(/[\s.,!?؟۔،]/g, "").length < 3) { if (u && u.parentNode) u.parentNode.removeChild(u); return; } // tiny noise while waiting
+    if (VC.askQ.length >= 3) VC.askQ.shift();
+    VC.askQ.push({ t: t, u: u });
+    if (VC.asking && u) { u.style.opacity = ".75"; }
+    drain();
   };
   window.vcMediaButton = function () {
     try { if (VC.on) { if (speaking()) { hush(); setPhase("listen"); VC.last = Date.now(); } else end(false); return; } go("s-home"); convoStart(); } catch (e) {}
