@@ -11,17 +11,21 @@ window.jaNb3Mark = function (ok) { try { if (ok) localStorage.removeItem(NB3_KEY
 const AI_THIRD = "gemini-3.6-flash";
 /* v2.1.4b: fastest model first (Flash-Lite answers in ~1-3 s), then the bigger Flash models */
 const AI_FAST = "gemini-3.5-flash-lite";
-function aiChain() { const a = [AI_FAST, GEMINI_MODEL, AI_THIRD, GEMINI_FALLBACK]; return a.filter((m, i) => m && a.indexOf(m) === i); }
+function aiChain() { const a = [AI_FAST, GEMINI_MODEL, AI_THIRD, GEMINI_FALLBACK, "gemini-2.5-flash-lite"]; return a.filter((m, i) => m && a.indexOf(m) === i); }
 function aiTransient(st) { return st === 0 || st === 429 || st === 500 || st === 502 || st === 503 || st === 504; }
 const aiWait = ms => new Promise(r => setTimeout(r, ms));
 const AI_BUSY_MSG = "Google AI is busy right now, please try again in a minute.";
 /** run fn(model) over the model chain: retry the first model once after ~1.2 s on a busy/overload/network error, then move to the next models. fn returns {status, ok, j}; a thrown error counts as network (status 0). */
+/* web 2.3.9: a 200 reply with no visible text (only 'thinking', blocked, cut) counts as empty -> try the next model instead of showing nothing */
+function jaHasOut(j) { try { const c = j && j.candidates && j.candidates[0]; const p = c && c.content && c.content.parts; if (!p) return false; return p.some(x => (!x.thought && x.text && x.text.trim()) || x.inlineData || x.inline_data || x.functionCall || x.function_call); } catch (e) { return true; } }
+window.jaHasOut = jaHasOut;
 async function aiRun(fn, chain) {
   chain = chain || aiChain(); let last = null;
   for (let i = 0; i < chain.length; i++) {
     const tries = i === 0 ? 2 : 1;
     for (let t = 0; t < tries; t++) {
       let x; try { x = await fn(chain[i]); } catch (e) { x = { status: 0, ok: false, j: null, net: true, timeout: !!(e && e.name === "AbortError") }; }
+      if (x.ok && x.j && x.j.candidates && !jaHasOut(x.j)) { x.model = chain[i]; x.empty = true; last = x; break; } // empty reply -> next model
       if (x.ok) { x.model = chain[i]; return x; }
       last = x;
       if (x.timeout) break;                                          // too slow → next model at once
@@ -306,6 +310,7 @@ async function geminiCall2(contents, model, live, q, noThink) {
       if (Array.isArray(j)) j = j[0] || null;
       const msg = (j && j.error && j.error.message) || "";
       if (think && res.status === 400 && /think/i.test(msg)) { Sraw("ja_nothink_" + model, "1"); clearTimeout(tm); return geminiCall2(contents, model, live, q, true); }
+      if (res.ok && think && j && !jaHasOut(j)) { clearTimeout(tm); return geminiCall2(contents, model, live, q, true); }
       return { status: res.status, ok: res.ok, j: j };
     }
     const rd = res.body.getReader(), dec = new TextDecoder(); let buf = "", txt = "", gm = null, fin = null, got = false;
@@ -324,6 +329,7 @@ async function geminiCall2(contents, model, live, q, noThink) {
     }
     take(buf);
     if (!got) return { status: 0, ok: false, j: null, net: true };
+    if (!txt.trim() && think) { clearTimeout(tm); return geminiCall2(contents, model, live, q, true); }
     const cand = { content: { role: "model", parts: [{ text: txt }] }, finishReason: fin }; if (gm) cand.groundingMetadata = gm;
     return { status: 200, ok: true, j: { candidates: [cand] } };
   } catch (e) {
@@ -367,6 +373,7 @@ aiAsk = async function (text, img) {
   if (!r.ok) return pushErr("⚠️ " + L("Kuch garbar hui, dobara try karein.", "Something went wrong, please try again."), true);
   const c0 = r.j && r.j.candidates && r.j.candidates[0];
   let ans = c0 && c0.content && c0.content.parts ? c0.content.parts.filter(p => !p.thought).map(p => p.text || "").join("").trim() : "";
+  if (!ans) { const fr = String((c0 && c0.finishReason) || (r.j && r.j.promptFeedback && r.j.promptFeedback.blockReason) || ""); if (/SAFETY|BLOCK|PROHIBITED|RECITATION/i.test(fr)) return pushErr("⚠️ " + L("Google ne is sawal ka jawab nahi diya. Sawal thora badal kar poochein.", "Google did not answer this question. Please ask it in a different way."), true); return pushErr("⚠️ " + L("Jawab nahi aaya. Retry dabayein.", "No reply came back. Please tap Retry."), true); }
   const am = ans.match(/^\s*ACTION\s*(\{[^\n]*\})/m);
   if (am) { ans = ans.replace(am[0], "").trim(); const done = jaDoAction(am[1]); if (done) ans = done + (ans ? "\n" + ans : ""); }
   const out = (ans || L("Jawab nahi mila.", "No answer.")) + (note ? "\n" + note : "");

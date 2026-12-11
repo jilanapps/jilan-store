@@ -7,7 +7,7 @@
    "Picture video" (slideshow made on the phone) stays on its own chip and on "picture/slideshow/tasveeron wali video". */
 (function () {
   "use strict";
-  var WEBV = "2.3.8";
+  var WEBV = "2.3.9";
   window.JA_WEBV = WEBV;
   function verLine() { try { var vl = document.getElementById("verLine"); if (!vl) return; var t = vl.textContent, n = t.replace(/web [0-9]+\.[0-9]+(\.[0-9]+)?/, "web " + WEBV); if (n !== t) vl.textContent = n; } catch (e) {} }
   [600, 2200, 5200, 9000].forEach(function (t) { setTimeout(verLine, t); });
