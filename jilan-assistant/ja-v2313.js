@@ -18,7 +18,7 @@
   var BASE = "https://jilanapps.github.io/jilan-store/";
   var DEF_INFO = { sites: [
     { id: "home", name: "jilanapps.com", url: "https://jilanapps.com", about: "Main official website of Jilan Apps Official", keys: ["jilanapps.com", "jilanapps", "jilan apps official", "jilan apps dot com", "jilan apps com", "jilan apps website", "official website", "zilaan apps", "zilan apps", "jilaan apps", "jeelan apps", "jio app official"] },
-    { id: "business", name: "Business website", url: BASE + "business/", about: "Services, packages, apps and websites for businesses", keys: ["business website", "business site", "business page"] },
+    { id: "business", name: "Business website", url: "https://jilanapps.com", about: "Services, packages, apps and websites for businesses", keys: ["business website", "business site", "business page"] },
     { id: "apps", name: "Jilan App Store", url: BASE + "app-store/", about: "All Jilan apps to download", keys: ["jilan app store", "jilan apps store", "jilan store apps", "apps store"] },
     { id: "shop", name: "Jilan Online Shopping Store", url: BASE, about: "Online shopping store", keys: ["shopping store", "online store", "online shopping", "jilan store"] },
     { id: "channel", name: "Jilan Apps Official WhatsApp channel", url: "https://whatsapp.com/channel/0029VbDiXrS6rsR0hcipTa1K", about: "WhatsApp channel for new apps and updates", keys: ["whatsapp channel"] }
