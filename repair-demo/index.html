@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FixPro — Mobile Repair Shop Manager (Demo)</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--text:#1b2233;--muted:#6b7385;--line:#e3e7ef;--pri:#2457e6;--pri2:#e8eefd;--ok:#14a05a;--warn:#e69a12;--red:#e03b3b;--purple:#7b4de0}
+body.dark{--bg:#0f1420;--card:#181f2e;--text:#e9edf5;--muted:#9aa3b5;--line:#2a3346;--pri:#5b86ff;--pri2:#1f2a44}
+*{box-sizing:border-box;min-width:0}html,body{overflow-x:hidden}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);padding-bottom:76px}
+header{background:var(--pri);color:#fff;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5}
+header h1{font-size:18px;margin:0}header small{opacity:.85;display:block;font-size:12px}
+.wrap{max-width:760px;margin:0 auto;padding:14px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:620px){.grid{grid-template-columns:repeat(4,1fr)}}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.stat b{font-size:22px;display:block}.stat span{font-size:12px;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
+h2{font-size:16px;margin:16px 0 6px}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font-size:15px;margin:4px 0 10px}
+label{font-size:13px;color:var(--muted)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{border:0;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:600;cursor:pointer}
+.btn{background:var(--pri);color:#fff}.btn2{background:var(--pri2);color:var(--pri)}.wa{background:#1faa53;color:#fff}
+.job{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px}
+.job .top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.job .t{font-weight:700}.job .s{font-size:13px;color:var(--muted);margin-top:3px}
+.badge{font-size:12px;padding:4px 9px;border-radius:20px;color:#fff;white-space:nowrap}
+.b-received{background:var(--purple)}.b-repairing{background:var(--warn)}.b-ready{background:var(--ok)}.b-delivered{background:#8a93a6}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.acts button{padding:7px 10px;font-size:13px}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;z-index:5}
+nav button{flex:1;background:none;color:var(--muted);padding:10px 4px;font-size:12px;border-radius:0}
+nav button.on{color:var(--pri)}nav svg{display:block;margin:0 auto 3px;width:22px;height:22px}
+.tabs{display:flex;gap:6px;overflow:auto;margin:6px 0}.tabs button{background:var(--card);border:1px solid var(--line);color:var(--text);white-space:nowrap;padding:7px 12px}
+.tabs button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.page{display:none}.page.on{display:block}
+.money{color:var(--ok);font-weight:700}.due{color:var(--red);font-weight:700}
+.demo{background:#fff4d6;color:#7a5a00;font-size:12px;text-align:center;padding:6px}
+body.dark .demo{background:#3a2f10;color:#ffd77a}
+#slip{display:none}
+@media print{body *{visibility:hidden}#slip,#slip *{visibility:visible}#slip{display:block;position:absolute;left:0;top:0;width:80mm;padding:6mm;color:#000;font-size:12px}}
+.switch{display:flex;justify-content:space-between;align-items:center;padding:8px 0}
+</style>
+</head>
+<body>
+<div class="demo">Demo version — sample data only</div>
+<header><div><h1 id="shopTitle">FixPro Mobile Repair</h1><small>Repair Shop Manager</small></div><button class="btn2" onclick="go('new')">+ New Job</button></header>
+
+<div class="wrap">
+<!-- HOME -->
+<section class="page on" id="p-home">
+<div class="grid">
+<div class="stat"><b id="sRec">0</b><span>Received</span></div>
+<div class="stat"><b id="sRep">0</b><span>In Repair</span></div>
+<div class="stat"><b id="sReady">0</b><span>Ready</span></div>
+<div class="stat"><b id="sDel">0</b><span>Delivered</span></div>
+</div>
+<div class="grid" style="margin-top:10px;grid-template-columns:1fr 1fr">
+<div class="stat"><b class="money" id="sToday">Rs 0</b><span>Collected today</span></div>
+<div class="stat"><b class="due" id="sDue">Rs 0</b><span>Balance pending</span></div>
+</div>
+<h2>Due today &amp; late</h2><div id="dueList"></div>
+</section>
+
+<!-- JOBS -->
+<section class="page" id="p-jobs">
+<input id="q" placeholder="Search name, phone, model or job no." oninput="renderJobs()">
+<div class="tabs" id="ftabs"></div>
+<div id="jobList"></div>
+</section>
+
+<!-- NEW -->
+<section class="page" id="p-new">
+<div class="card">
+<h2 style="margin-top:0" id="formTitle">New Repair Job</h2>
+<input type="hidden" id="fId">
+<div class="row2"><div><label>Customer name</label><input id="fName"></div><div><label>Phone</label><input id="fPhone" inputmode="tel" placeholder="03xx-xxxxxxx"></div></div>
+<div class="row2"><div><label>Mobile model</label><input id="fModel" placeholder="e.g. Tecno Spark 20"></div><div><label>IMEI (optional)</label><input id="fImei" inputmode="numeric"></div></div>
+<label>Problem</label>
+<select id="fProb"><option>Screen broken</option><option>Battery issue</option><option>Charging port</option><option>Not turning on</option><option>Speaker / Mic</option><option>Software / Flash</option><option>Water damage</option><option>Camera</option><option>Other</option></select>
+<label>Notes</label><textarea id="fNotes" rows="2" placeholder="Phone lock, accessories received, etc."></textarea>
+<div class="row2"><div><label>Total charges (Rs)</label><input id="fTotal" type="number"></div><div><label>Advance (Rs)</label><input id="fAdv" type="number"></div></div>
+<div class="row2"><div><label>Delivery date</label><input id="fDate" type="date"></div><div><label>Technician</label><select id="fTech"><option>Ali</option><option>Usman</option><option>Bilal</option></select></div></div>
+<button class="btn" style="width:100%" onclick="saveJob()">Save Job</button>
+</div>
+</section>
+
+<!-- SETTINGS -->
+<section class="page" id="p-set">
+<div class="card">
+<label>Shop name</label><input id="setName" oninput="saveSet()">
+<label>Shop phone</label><input id="setPhone" oninput="saveSet()">
+<div class="switch"><span>Dark mode</span><input type="checkbox" id="setDark" style="width:auto" onchange="saveSet()"></div>
+<button class="btn2" onclick="resetDemo()">Reset demo data</button>
+</div>
+<div class="card" style="font-size:13px;color:var(--muted)">FixPro Repair Shop Manager — Jilan Apps Official</div>
+</section>
+</div>
+
+<nav>
+<button class="on" data-p="home" onclick="go('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+<button data-p="jobs" onclick="go('jobs')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>Jobs</button>
+<button data-p="new" onclick="go('new')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>New</button>
+<button data-p="set" onclick="go('set')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
+</nav>
+<div id="slip"></div>
+
+<script>
+const K='fixpro_demo_v1';
+const ST={received:'Received',repairing:'In Repair',ready:'Ready',delivered:'Delivered'};
+const NEXT={received:'repairing',repairing:'ready',ready:'delivered'};
+let D,filter='all';
+function today(o=0){const d=new Date();d.setDate(d.getDate()+o);return d.toISOString().slice(0,10)}
+function sample(){return{set:{name:'FixPro Mobile Repair',phone:'0300-0000000',dark:false},n:1006,jobs:[
+{id:1001,name:'Ahmed Raza',phone:'03001234567',model:'Samsung A15',imei:'',prob:'Screen broken',notes:'Back cover received',total:6500,adv:2000,paid:2000,date:today(0),tech:'Ali',status:'repairing',created:today(-2)},
+{id:1002,name:'Kamran Ali',phone:'03211234567',model:'Tecno Spark 20',imei:'',prob:'Charging port',notes:'',total:1200,adv:500,paid:500,date:today(-1),tech:'Usman',status:'received',created:today(-3)},
+{id:1003,name:'Sana Bibi',phone:'03451234567',model:'Infinix Hot 40',imei:'',prob:'Battery issue',notes:'Pattern lock given',total:2800,adv:0,paid:0,date:today(1),tech:'Bilal',status:'ready',created:today(-1)},
+{id:1004,name:'Usman Tariq',phone:'03331234567',model:'Vivo Y17',imei:'',prob:'Software / Flash',notes:'',total:1500,adv:1500,paid:1500,date:today(0),tech:'Ali',status:'delivered',created:today(-1),delivered:today(0)},
+{id:1005,name:'Bilal Hussain',phone:'03011234567',model:'Oppo A57',imei:'',prob:'Speaker / Mic',notes:'',total:1800,adv:800,paid:800,date:today(2),tech:'Usman',status:'received',created:today(0)}]}}
+function load(){try{D=JSON.parse(localStorage.getItem(K))}catch(e){}if(!D)D=sample()}
+function save(){localStorage.setItem(K,JSON.stringify(D))}
+function rs(n){return 'Rs '+Number(n||0).toLocaleString('en-PK')}
+function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function go(p){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('on',x.id=='p-'+p));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.p==p));if(p=='new'&&!document.getElementById('fId').value)clearForm();render();scrollTo(0,0)}
+function jobCard(j){const bal=j.total-j.paid;const late=j.status!='delivered'&&j.date<today();
+return `<div class="job"><div class="top"><div><div class="t">#${j.id} · ${esc(j.name)}</div><div class="s">${esc(j.model)} — ${esc(j.prob)}</div><div class="s">${esc(j.phone)} · Tech: ${esc(j.tech)}</div><div class="s">Delivery: <b style="color:${late?'var(--red)':'inherit'}">${j.date}${late?' (late)':''}</b> · Total ${rs(j.total)} · ${bal>0?'<span class="due">Balance '+rs(bal)+'</span>':'<span class="money">Paid</span>'}</div></div><span class="badge b-${j.status}">${ST[j.status]}</span></div>
+<div class="acts">${NEXT[j.status]?`<button class="btn" onclick="adv(${j.id})">Mark ${ST[NEXT[j.status]]}</button>`:''}
+<button class="wa" onclick="wa(${j.id})">WhatsApp</button><button class="btn2" onclick="slip(${j.id})">Print Slip</button><button class="btn2" onclick="edit(${j.id})">Edit</button></div></div>`}
+function render(){const s=D.set;document.getElementById('shopTitle').textContent=s.name;document.body.classList.toggle('dark',!!s.dark);
+const c=k=>D.jobs.filter(j=>j.status==k).length;sRec.textContent=c('received');sRep.textContent=c('repairing');sReady.textContent=c('ready');sDel.textContent=c('delivered');
+let t=0;D.jobs.forEach(j=>{if(j.created==today())t+=j.adv;if(j.delivered==today())t+=j.total-j.adv});sToday.textContent=rs(t);
+sDue.textContent=rs(D.jobs.filter(j=>j.status!='delivered').reduce((a,j)=>a+j.total-j.paid,0));
+const due=D.jobs.filter(j=>j.status!='delivered'&&j.date<=today());dueList.innerHTML=due.length?due.map(jobCard).join(''):'<div class="card" style="color:var(--muted)">Nothing due today.</div>';
+renderJobs();setName.value=s.name;setPhone.value=s.phone;setDark.checked=!!s.dark}
+function renderJobs(){const f=[['all','All'],...Object.entries(ST)];ftabs.innerHTML=f.map(([k,v])=>`<button class="${filter==k?'on':''}" onclick="filter='${k}';renderJobs()">${v}</button>`).join('');
+const q=(document.getElementById('q').value||'').toLowerCase();
+const L=D.jobs.filter(j=>(filter=='all'||j.status==filter)&&(!q||[j.id,j.name,j.phone,j.model].join(' ').toLowerCase().includes(q))).sort((a,b)=>b.id-a.id);
+jobList.innerHTML=L.length?L.map(jobCard).join(''):'<div class="card" style="color:var(--muted)">No jobs found.</div>'}
+function adv(id){const j=D.jobs.find(x=>x.id==id);j.status=NEXT[j.status];if(j.status=='delivered'){j.paid=j.total;j.delivered=today()}save();render()}
+function wa(id){const j=D.jobs.find(x=>x.id==id);const bal=j.total-j.paid;const msg={received:`Assalam-o-Alaikum ${j.name}, your ${j.model} has been received at ${D.set.name}. Job No: ${j.id}. Expected delivery: ${j.date}.`,repairing:`Assalam-o-Alaikum ${j.name}, your ${j.model} (Job ${j.id}) is being repaired. Expected delivery: ${j.date}.`,ready:`Assalam-o-Alaikum ${j.name}, good news! Your ${j.model} (Job ${j.id}) is ready. Balance: Rs ${bal}. Please collect from ${D.set.name}.`,delivered:`Thank you ${j.name} for choosing ${D.set.name}. Your ${j.model} (Job ${j.id}) has been delivered.`}[j.status];
+let p=j.phone.replace(/\D/g,'');if(p.startsWith('0'))p='92'+p.slice(1);window.open('https://wa.me/'+p+'?text='+encodeURIComponent(msg),'_blank')}
+function slip(id){const j=D.jobs.find(x=>x.id==id);document.getElementById('slip').innerHTML=`<h3 style="margin:0">${esc(D.set.name)}</h3><div>${esc(D.set.phone)}</div><hr><b>Job No: ${j.id}</b><br>Date: ${j.created}<br>Customer: ${esc(j.name)}<br>Phone: ${esc(j.phone)}<br>Model: ${esc(j.model)}<br>Problem: ${esc(j.prob)}<br>${j.notes?'Notes: '+esc(j.notes)+'<br>':''}<hr>Total: ${rs(j.total)}<br>Advance: ${rs(j.adv)}<br><b>Balance: ${rs(j.total-j.paid)}</b><br>Delivery: ${j.date}<hr><small>Please bring this slip when collecting your phone.</small>`;window.print()}
+function clearForm(){['fId','fName','fPhone','fModel','fImei','fNotes','fTotal','fAdv'].forEach(i=>document.getElementById(i).value='');fDate.value=today(1);formTitle.textContent='New Repair Job'}
+function edit(id){const j=D.jobs.find(x=>x.id==id);fId.value=j.id;fName.value=j.name;fPhone.value=j.phone;fModel.value=j.model;fImei.value=j.imei;fProb.value=j.prob;fNotes.value=j.notes;fTotal.value=j.total;fAdv.value=j.adv;fDate.value=j.date;fTech.value=j.tech;formTitle.textContent='Edit Job #'+j.id;go('new')}
+function saveJob(){if(!fName.value.trim()||!fModel.value.trim()){alert('Please enter customer name and mobile model.');return}
+const v={name:fName.value.trim(),phone:fPhone.value.trim(),model:fModel.value.trim(),imei:fImei.value.trim(),prob:fProb.value,notes:fNotes.value.trim(),total:+fTotal.value||0,adv:+fAdv.value||0,date:fDate.value||today(1),tech:fTech.value};
+if(fId.value){const j=D.jobs.find(x=>x.id==fId.value);Object.assign(j,v);if(j.status!='delivered')j.paid=v.adv}else{D.jobs.push({id:D.n++,...v,paid:v.adv,status:'received',created:today()})}
+save();fId.value='';go('jobs')}
+function saveSet(){D.set.name=setName.value||'My Repair Shop';D.set.phone=setPhone.value;D.set.dark=setDark.checked;save();render()}
+function resetDemo(){if(confirm('Reset all demo data?')){D=sample();save();render()}}
+load();render();
+</script>
+</body>
+</html>
