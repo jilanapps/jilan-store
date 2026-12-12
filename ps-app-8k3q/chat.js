@@ -2,7 +2,7 @@
 (function () {
   var PS = window.PS, S = PS.S, L = PS.L, $ = function (id) { return document.getElementById(id); }, esc = L.esc;
   var rendered = {}, firstLoad = true;
-  S.unread = 0;
+  S.unread = 0; S.latestMs = 0;
   function M() { return PS.G.collection('msgs'); }
   PS.renderUnread = function () { var u = $('unread'); u.style.display = S.unread ? 'block' : 'none'; u.textContent = S.unread > 9 ? '9+' : S.unread; };
 
@@ -34,7 +34,7 @@
     M().orderBy('at', 'desc').limit(150).onSnapshot({ includeMetadataChanges: false }, function (q) {
       var box = $('chat'), atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 120, newOnes = [];
       q.docChanges().forEach(function (ch) {
-        var id = ch.doc.id, m = ch.doc.data();
+        var id = ch.doc.id, m = ch.doc.data(); if (m.type !== 'sys') { var _ms = PS.ms(m.at); if (_ms > S.latestMs) S.latestMs = _ms; }
         if (ch.type === 'removed') { if (rendered[id]) { rendered[id].remove(); delete rendered[id]; } return; }
         var el = bubble(id, m);
         if (rendered[id]) { if (ch.type === 'modified' && !rendered[id].querySelector('audio')) { rendered[id].replaceWith(el); rendered[id] = el; } return; }
@@ -51,7 +51,7 @@
         box.insertBefore(el, kids[i + 1] || null);
       });
       if (firstLoad) { var seen = +localStorage.getItem('ps_lastSeen') || 0; q.docs.forEach(function (d) { var m = d.data(); if (m.by !== S.me && PS.ms(m.at) > seen && m.type !== 'sys') S.unread++; }); if (PS.cur === 'chat') S.unread = 0; PS.renderUnread(); }
-      firstLoad = false;
+      firstLoad = false; PS.markRead(); PS.renderSeen();
       if (atBottom || newOnes.some(function (e) { return e.classList.contains('me'); })) box.scrollTop = box.scrollHeight;
     }, PS.err);
   };
@@ -144,4 +144,41 @@
       '<div style="display:flex;gap:8px"><button class="btn2 grow" onclick="PS.closeModal()">Close</button><button class="btn grow" onclick="var v=document.getElementById(\'pinNew\').value.trim();if(v)PS.pinText(v).then(PS.pinsSheet)">Pin</button></div>');
   };
   PS.unpin = function (id) { PS.G.collection('pins').doc(id).delete().then(function () { if (S.pins.length <= 1) PS.closeModal(); else setTimeout(PS.pinsSheet, 300); }).catch(PS.err); };
+
+  // ---------- seen by + online ----------
+  function others() { return S.people.filter(function (p) { return p.joined && p.phone !== S.me; }); }
+  PS.isOnline = function (p) { return p.seen && Date.now() - PS.ms(p.seen) < 100000; };
+  PS.seenText = function (ms, full) {
+    var o = others(), seen = o.filter(function (p) { return (p.chatRead || 0) >= ms; });
+    if (!o.length) return full ? '<span class="muted">No one else has joined yet</span>' : '';
+    if (seen.length === o.length) return '✓✓ Seen by everyone';
+    if (!seen.length) return full ? '<span class="muted">✓ Sent · not seen yet</span>' : '✓ Sent';
+    return '✓✓ Seen by ' + seen.map(function (p) { return esc(p.name); }).join(', ');
+  };
+  PS.renderSeen = function () {
+    var box = $('chat'); if (!box) return;
+    box.querySelectorAll('.seenby').forEach(function (e) { e.remove(); });
+    var mine = box.querySelectorAll('.msg.me'), last = mine[mine.length - 1]; if (!last) return;
+    var t = PS.seenText(+last.dataset.ms); if (!t) return;
+    var d = document.createElement('div'); d.className = 'seenby'; d.dataset.ms = last.dataset.ms; d.innerHTML = t;
+    last.parentNode.insertBefore(d, last.nextSibling);
+  };
+  PS.headSub = function () {
+    var o = others(), on = o.filter(PS.isOnline), joined = S.people.filter(function (x) { return x.joined; }).length;
+    if (on.length) return '🟢 ' + on.map(function (p) { return p.name; }).join(', ') + ' online';
+    var ls = o.filter(function (p) { return p.seen; }).sort(function (a, b) { return PS.ms(b.seen) - PS.ms(a.seen); })[0];
+    if (ls) { var ms = PS.ms(ls.seen), d = new Date(ms), today = new Date().toDateString() === d.toDateString(); return ls.name + ' last seen ' + (today ? 'today ' : PS.fmtDate(L.localDate(d)) + ' ') + PS.hm(ms); }
+    return (S.people.length || 4) + ' friends · ' + joined + ' joined';
+  };
+  PS.markRead = function () {
+    if (!S.me || PS.cur !== 'chat' || PS.isBg() || !S.latestMs) return;
+    var me = S.people.filter(function (p) { return p.phone === S.me; })[0];
+    if (me && (me.chatRead || 0) >= S.latestMs) return;
+    PS.G.collection('people').doc(S.me).set({ chatRead: S.latestMs }, { merge: true }).catch(function () {});
+  };
+  PS.ping = function () { if (!S.me || PS.isBg()) return; PS.G.collection('people').doc(S.me).set({ seen: PS.ts() }, { merge: true }).catch(function () {}); };
+  var _l = PS.listenChat; PS.listenChat = function () { _l(); PS.ping(); };
+  setInterval(function () { PS.ping(); PS.markRead(); var g = $('gsub'); if (g && S.me) g.textContent = PS.headSub(); }, 45000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { PS.ping(); PS.markRead(); } });
+  var _t = PS.tab; PS.tab = function (p, n) { var r = _t.apply(this, arguments); if (p === 'chat') setTimeout(PS.markRead, 300); return r; };
 })();

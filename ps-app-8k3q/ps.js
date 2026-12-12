@@ -1,7 +1,7 @@
 // Party Sharty v1.0 — main app
 (function () {
   var L = window.PSL, $ = function (id) { return document.getElementById(id); };
-  var VERSION = '1.0';
+  var VERSION = '1.0.1';
   var COL = ['#7c3aed', '#db2777', '#0891b2', '#16a34a', '#ea580c', '#4f46e5'];
   var N = window.PSNative || null; // Android bridge
   var PS = window.PS = { L: L };
@@ -73,7 +73,7 @@
       if (!S.me) return;
       try { document.body.classList.toggle('dark', !!JSON.parse(localStorage.getItem('ps_prefs') || '{}').dark); } catch (e) {}
       var joined = S.people.filter(function (x) { return x.joined; }).length;
-      $('gsub').textContent = (S.people.length || 4) + ' friends · ' + joined + ' joined';
+      $('gsub').textContent = PS.headSub ? PS.headSub() : (S.people.length || 4) + ' friends · ' + joined + ' joined'; PS.renderSeen && PS.renderSeen();
       var f = PS.renderers[p || PS.cur]; if (f) f();
     } catch (e) { console.error(e); }
   };
