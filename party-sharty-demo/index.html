@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Party Sharty (Demo)</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#f7f5fb;--card:#fff;--text:#1d1830;--muted:#6f6a80;--line:#e7e3f0;--pri:#7c3aed;--pri2:#f1eafe;--acc:#f59e0b;--ok:#16a34a;--red:#e11d48}
+body.dark{--bg:#110e1a;--card:#1c1729;--text:#eeeaf7;--muted:#a49fb5;--line:#2e2740;--pri:#a78bfa;--pri2:#2a2140}
+*{box-sizing:border-box;min-width:0}html,body{overflow-x:hidden}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);padding-bottom:74px}
+.demo{background:#fff4d6;color:#7a5a00;font-size:12px;text-align:center;padding:6px}body.dark .demo{background:#3a2f10;color:#ffd77a}
+header{background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff;padding:14px 16px;position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:20px}header small{opacity:.9;font-size:12px}
+.wrap{max-width:760px;margin:0 auto;padding:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px}
+.hero{background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff;border:0}
+.hero b{font-size:22px;display:block;margin:4px 0}
+.av{width:38px;height:38px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:700;flex:none}
+.row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}
+.row .grow{flex:1}.row small{color:var(--muted);display:block}
+h2{font-size:16px;margin:18px 0 4px}
+button{border:0;border-radius:12px;padding:10px 14px;font-size:14px;font-weight:600;cursor:pointer}
+.btn{background:var(--pri);color:#fff}.btn2{background:var(--pri2);color:var(--pri)}
+input,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font-size:15px;margin:4px 0 10px}
+label{font-size:13px;color:var(--muted)}
+.page{display:none}.page.on{display:block}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;z-index:5}
+nav button{flex:1;background:none;color:var(--muted);padding:9px 2px;font-size:11px;border-radius:0;font-weight:500}
+nav button.on{color:var(--pri)}nav svg{display:block;margin:0 auto 3px;width:22px;height:22px}
+.chat{height:calc(100vh - 230px);overflow-y:auto;padding:4px 0}
+.msg{max-width:78%;padding:8px 12px;border-radius:14px;margin:6px 0;font-size:14px;line-height:1.4}
+.msg small{display:block;font-size:11px;opacity:.7;margin-bottom:2px}
+.them{background:var(--card);border:1px solid var(--line)}.me{background:var(--pri);color:#fff;margin-left:auto}
+.sys{text-align:center;font-size:12px;color:var(--muted);margin:8px 0}
+.poll{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin:6px 0;max-width:85%}
+.opt{display:block;width:100%;text-align:left;background:var(--bg);color:var(--text);border:1px solid var(--line);margin-top:6px;position:relative;overflow:hidden;font-weight:500}
+.opt i{position:absolute;left:0;top:0;bottom:0;background:var(--pri2);z-index:0}.opt span{position:relative}
+.send{display:flex;gap:8px;position:fixed;bottom:62px;left:0;right:0;padding:8px 14px;background:var(--bg);max-width:760px;margin:0 auto}
+.send input{margin:0}
+.tag{font-size:11px;padding:3px 8px;border-radius:20px;background:var(--pri2);color:var(--pri);white-space:nowrap}
+.big{font-size:22px;font-weight:800}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}.chips button{background:var(--bg);border:1px solid var(--line);color:var(--text);padding:6px 10px;font-weight:500}
+.chips button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.switch{display:flex;justify-content:space-between;align-items:center}
+</style>
+</head>
+<body>
+<div class="demo">Demo version — sample friends and data only</div>
+<header><h1>Party Sharty</h1><small id="gname">Yaar Dost group · 6 friends</small></header>
+<div class="wrap">
+
+<section class="page on" id="p-home">
+<div class="card hero"><small>Next treat is on</small><b id="nextName">Hamza</b><small id="nextInfo"></small>
+<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn2" style="background:#fff;color:#c2410c" onclick="tab('plan')">Plan the treat</button><button class="btn2" style="background:rgba(255,255,255,.25);color:#fff" onclick="remind()">Remind him</button></div></div>
+<div class="card" id="upcoming"></div>
+<h2>Treat turns</h2><div class="card" id="turns"></div>
+<h2>Kanjoos board</h2><div class="card" id="kanjoos"></div>
+</section>
+
+<section class="page" id="p-chat">
+<div class="chat" id="chat"></div>
+<div class="send"><input id="txt" placeholder="Message Yaar Dost..." onkeydown="if(event.key=='Enter')sendMsg()"><button class="btn" onclick="sendMsg()">Send</button></div>
+</section>
+
+<section class="page" id="p-plan">
+<div class="card">
+<b>Plan a treat</b>
+<label style="display:block;margin-top:8px">Who is giving the treat?</label><select id="pBy"></select>
+<label>Choose places for voting</label><div class="chips" id="pPlaces"></div>
+<div class="row2" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label>Date</label><input type="date" id="pDate"></div><div><label>Time</label><input type="time" id="pTime" value="20:00"></div></div>
+<button class="btn" style="width:100%" onclick="makePlan()">Send voting to group</button>
+</div>
+<h2>Split the bill</h2>
+<div class="card">
+<label>Total bill (Rs)</label><input id="bTotal" type="number" value="6000" oninput="split()">
+<label>Tip %</label><input id="bTip" type="number" value="5" oninput="split()">
+<label>Friends paying</label><input id="bPeople" type="number" value="6" oninput="split()">
+<div>Each person pays <span class="big" id="bEach"></span></div>
+</div>
+</section>
+
+<section class="page" id="p-hist">
+<div class="card"><div class="switch"><div><small style="color:var(--muted)">Total spent on treats</small><div class="big" id="hTotal"></div></div><span class="tag" id="hCount"></span></div></div>
+<div id="hist"></div>
+</section>
+
+<section class="page" id="p-set">
+<div class="card"><label>Group name</label><input id="sName" oninput="D.group=this.value;save();render()">
+<div class="switch"><span>Dark mode</span><input type="checkbox" id="sDark" style="width:auto" onchange="D.dark=this.checked;save();render()"></div>
+<button class="btn2" style="margin-top:10px" onclick="if(confirm('Reset demo?')){D=sample();save();render()}">Reset demo data</button></div>
+<div class="card" style="font-size:13px;color:var(--muted)">Party Sharty — Jilan Apps Official</div>
+</section>
+</div>
+
+<nav>
+<button class="on" data-p="home" onclick="tab('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9H3z"/></svg>Home</button>
+<button data-p="chat" onclick="tab('chat')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H8l-4 4z"/></svg>Chat</button>
+<button data-p="plan" onclick="tab('plan')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Plan</button>
+<button data-p="hist" onclick="tab('hist')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>History</button>
+<button data-p="set" onclick="tab('set')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9"/></svg>Settings</button>
+</nav>
+
+<script>
+const K='partysharty_demo_v1';
+const COL=['#7c3aed','#db2777','#0891b2','#16a34a','#ea580c','#4f46e5'];
+const PLACES=['Karachi Biryani House','Pizza Point','BBQ Tonight','Shinwari Tikka','Chai Dhaba','Burger Lab'];
+function dt(o){const d=new Date();d.setDate(d.getDate()+o);return d.toISOString().slice(0,10)}
+function sample(){return{group:'Yaar Dost',dark:false,me:'You',friends:['You','Ali','Hamza','Usman','Faizan','Zain'],
+hist:[{by:'Ali',place:'BBQ Tonight',amt:7200,date:dt(-6)},{by:'You',place:'Pizza Point',amt:5400,date:dt(-14)},{by:'Usman',place:'Shinwari Tikka',amt:8100,date:dt(-22)},{by:'Zain',place:'Burger Lab',amt:4800,date:dt(-31)},{by:'Faizan',place:'Chai Dhaba',amt:1500,date:dt(-45)}],
+plan:{by:'Hamza',date:dt(2),time:'20:00',votes:{'Karachi Biryani House':['Ali','Usman'],'BBQ Tonight':['Zain'],'Pizza Point':['Faizan']}},
+chat:[{f:'Ali',t:'Assalam o Alaikum dosto 😄'},{f:'Usman',t:'Hamza bhai is baar treat aap ki hai, yaad hai na?'},{f:'Hamza',t:'Haan yaar, Thursday ko pakka 😅'},{f:'Zain',t:'BBQ chalo is dafa!'},{sys:'Hamza started a vote for the treat'},{poll:1},{f:'Faizan',t:'Pizza bhi bura nahi 🍕'}]}}
+let D;try{D=JSON.parse(localStorage.getItem(K))}catch(e){}D=D||sample();
+function save(){localStorage.setItem(K,JSON.stringify(D))}
+const $=id=>document.getElementById(id);
+function rs(n){return 'Rs '+Number(n||0).toLocaleString('en-PK')}
+function av(n){const i=D.friends.indexOf(n);return `<span class="av" style="background:${COL[(i<0?0:i)%6]}">${n[0]}</span>`}
+function lastTreat(n){const h=D.hist.filter(x=>x.by==n).sort((a,b)=>b.date.localeCompare(a.date))[0];return h?h.date:null}
+function days(d){return d?Math.round((new Date(dt(0))-new Date(d))/864e5):null}
+function order(){return D.friends.slice().sort((a,b)=>(lastTreat(a)||'0000').localeCompare(lastTreat(b)||'0000'))}
+function tab(p){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('on',x.id=='p-'+p));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.p==p));render();if(p=='chat')$('chat').scrollTop=1e6;scrollTo(0,0)}
+function pollHTML(){const P=D.plan;if(!P)return'';const tot=Object.values(P.votes).reduce((a,v)=>a+v.length,0)||1;
+return `<div class="poll"><b>${P.by}'s treat · ${P.date} · ${P.time}</b><br><small style="color:var(--muted)">Where should we go?</small>`+
+Object.entries(P.votes).map(([pl,v])=>`<button class="opt" onclick="vote('${pl}')"><i style="width:${Math.round(v.length/tot*100)}%"></i><span>${pl} — ${v.length} vote${v.length==1?'':'s'}${v.includes(D.me)?' ✓':''}</span></button>`).join('')+`</div>`}
+function vote(pl){Object.values(D.plan.votes).forEach(v=>{const i=v.indexOf(D.me);if(i>=0)v.splice(i,1)});D.plan.votes[pl].push(D.me);save();render()}
+function render(){document.body.classList.toggle('dark',!!D.dark);$('gname').textContent=D.group+' group · '+D.friends.length+' friends';
+const o=order();const nx=D.plan?D.plan.by:o[0];$('nextName').textContent=nx==D.me?'You':nx;
+const ld=lastTreat(nx);$('nextInfo').textContent=ld?'Last treat '+days(ld)+' days ago':'Has never given a treat yet!';
+const P=D.plan;if(P){const top=Object.entries(P.votes).sort((a,b)=>b[1].length-a[1].length)[0];
+$('upcoming').innerHTML=`<div class="row"><div class="grow"><b>Upcoming treat</b><small>${P.by} · ${P.date} at ${P.time}</small><small>Leading: ${top[0]} (${top[1].length} votes)</small></div><button class="btn2" onclick="tab('chat')">Vote</button></div><button class="btn" style="width:100%;margin-top:8px" onclick="done()">Treat done — add bill</button>`}else $('upcoming').innerHTML='<small style="color:var(--muted)">No treat planned yet.</small>';
+$('turns').innerHTML=o.map((n,i)=>`<div class="row">${av(n)}<div class="grow"><b>${n}</b><small>${lastTreat(n)?'Last treat '+days(lastTreat(n))+' days ago':'No treat yet'}</small></div><span class="tag">${i==0?'Next':'#'+(i+1)}</span></div>`).join('');
+const k=o.slice(0,3);$('kanjoos').innerHTML=k.map((n,i)=>`<div class="row"><span style="font-size:20px">${['🥇','🥈','🥉'][i]}</span>${av(n)}<div class="grow"><b>${n}</b><small>${lastTreat(n)?days(lastTreat(n))+' days without a treat':'Never gave a treat 😅'}</small></div></div>`).join('');
+$('chat').innerHTML=D.chat.map(m=>m.sys?`<div class="sys">${m.sys}</div>`:m.poll?pollHTML():`<div class="msg ${m.f==D.me?'me':'them'}">${m.f==D.me?'':'<small>'+m.f+'</small>'}${esc(m.t)}</div>`).join('');
+$('pBy').innerHTML=D.friends.map(f=>`<option ${f==o[0]?'selected':''}>${f}</option>`).join('');
+if(!$('pPlaces').dataset.init){$('pPlaces').innerHTML=PLACES.map((p,i)=>`<button class="${i<3?'on':''}" onclick="this.classList.toggle('on')">${p}</button>`).join('');$('pPlaces').dataset.init=1;$('pDate').value=dt(2)}
+split();
+const tot=D.hist.reduce((a,h)=>a+h.amt,0);$('hTotal').textContent=rs(tot);$('hCount').textContent=D.hist.length+' treats';
+$('hist').innerHTML=D.hist.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(h=>`<div class="card"><div class="row" style="border:0;padding:0">${av(h.by)}<div class="grow"><b>${h.by} gave a treat</b><small>${h.place} · ${h.date}</small></div><b>${rs(h.amt)}</b></div></div>`).join('');
+$('sName').value=D.group;$('sDark').checked=!!D.dark}
+function esc(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
+function sendMsg(){const t=$('txt').value.trim();if(!t)return;D.chat.push({f:D.me,t});$('txt').value='';save();render();$('chat').scrollTop=1e6;
+setTimeout(()=>{const r=['😂😂','Pakka!','Treat kab hai phir?','Main to ready hoon','Hamza bhaag na jana 😄'];const f=D.friends[1+Math.floor(Math.random()*5)];D.chat.push({f,t:r[Math.floor(Math.random()*r.length)]});save();render();$('chat').scrollTop=1e6},1200)}
+function makePlan(){const pl=[...document.querySelectorAll('#pPlaces .on')].map(b=>b.textContent);if(pl.length<2){alert('Choose at least 2 places.');return}
+const v={};pl.forEach(p=>v[p]=[]);D.plan={by:$('pBy').value,date:$('pDate').value,time:$('pTime').value,votes:v};
+D.chat.push({sys:D.plan.by+' started a vote for the treat'});D.chat=D.chat.filter(m=>!m.poll);D.chat.push({poll:1});save();tab('chat')}
+function done(){const P=D.plan;const top=Object.entries(P.votes).sort((a,b)=>b[1].length-a[1].length)[0][0];const a=prompt('Total bill at '+top+' (Rs)?','6500');if(a===null)return;
+D.hist.push({by:P.by,place:top,amt:+a||0,date:dt(0)});D.chat.push({sys:'🎉 '+P.by+' gave the treat at '+top+'. Shukriya!'});D.chat=D.chat.filter(m=>!m.poll);D.plan=null;save();render()}
+function remind(){const n=$('nextName').textContent;D.chat.push({f:D.me,t:'@'+n+' bhai treat kab de rahe ho? 😄'});save();tab('chat')}
+function split(){const t=+$('bTotal').value||0,tip=+$('bTip').value||0,p=Math.max(1,+$('bPeople').value||1);$('bEach').textContent=rs(Math.ceil(t*(1+tip/100)/p))}
+render();
+</script>
+</body>
+</html>
