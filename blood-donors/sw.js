@@ -1,7 +1,7 @@
 /* BDBS offline cache — the app shell works without internet after the first visit.
    index.html and verify.html are network-first (so updates still reach the phone when online);
    other files are cache-first. */
-var CACHE = 'bdbs-v3';
+var CACHE = 'bdbs-v4';
 var SHELL = ['index.html', 'logo.png', 'firebase-config.js', 'verify.html', 'privacy-policy.html', 'delete-account.html'];
 self.addEventListener('install', function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(SHELL); }).catch(function(){}));
