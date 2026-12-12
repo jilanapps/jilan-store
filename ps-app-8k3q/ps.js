@@ -140,6 +140,7 @@
       S.people = q.docs.map(function (d) { var x = d.data(); x.phone = d.id; return x; }).sort(function (a, b) { return (a.order || 9) - (b.order || 9); });
       PS.renderAll(); PS.scheduleBirthdays(); PS.locTick && PS.locTick();
     }, PS.err);
+    G.collection('meta').doc('next').onSnapshot(function (d) { S.nextBy = d.exists ? d.data() : null; PS.renderAll(); });
     G.collection('plan').doc('current').onSnapshot(function (d) { S.plan = d.exists ? d.data() : null; PS.renderAll(); PS.scheduleTreat(); });
     G.collection('plans').orderBy('date').onSnapshot(function (q) { S.plans = q.docs.map(function (d) { var x = d.data(); x.id = d.id; return x; }); PS.renderAll(); PS.schedulePlans(); });
     G.collection('treats').orderBy('date', 'desc').onSnapshot(function (q) { S.treats = q.docs.map(function (d) { var x = d.data(); x.id = d.id; return x; }); PS.renderAll(); });

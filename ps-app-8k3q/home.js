@@ -2,7 +2,8 @@
 (function () {
   var PS = window.PS, S = PS.S, L = PS.L, $ = function (id) { return document.getElementById(id); }, esc = L.esc, rs = L.rs;
 
-  PS.nextHost = function () { if (S.plan && S.plan.by) return S.plan.by; var o = L.turnOrder(S.people, S.treats); return o.length ? o[0].phone : null; };
+  PS.orderNext = function () { var o = L.turnOrder(S.people, S.treats), n = (S.nextBy && S.nextBy.by && !S.treats.some(function (t) { return t.by === S.nextBy.by && t.date >= (S.nextBy.since || ''); })) ? S.nextBy.by : null; if (n) { var i = o.findIndex(function (x) { return x.phone === n; }); if (i > 0) o.unshift(o.splice(i, 1)[0]); } return o; };
+  PS.nextHost = function () { if (S.plan && S.plan.by) return S.plan.by; if (S.nextBy && S.nextBy.by && !S.treats.some(function (t) { return t.by === S.nextBy.by && t.date >= (S.nextBy.since || ''); })) return S.nextBy.by; var o = L.turnOrder(S.people, S.treats); return o.length ? o[0].phone : null; };
 
   PS.renderers.home = function () {
     var nx = PS.nextHost(), ld = nx ? L.lastTreat(nx, S.treats) : null;
@@ -23,7 +24,7 @@
     // birthdays in next 30 days
     var now = Date.now(), bl = S.people.filter(function (p) { return p.bday; }).map(function (p) { return { p: p, d: L.daysToBirthday(p.bday, now) }; }).filter(function (x) { return x.d !== null && x.d <= 30; }).sort(function (a, b) { return a.d - b.d; });
     $('bdayCard').innerHTML = bl.length ? '<div class="card">' + bl.map(function (x) { return '<div class="row">' + PS.av(x.p.phone) + '<div class="grow"><b>' + esc(x.p.name) + '</b><small>' + (x.d === 0 ? 'Birthday today! Birthday treat pakki 🎂' : 'Birthday in ' + x.d + ' day' + (x.d === 1 ? '' : 's')) + '</small></div><span style="font-size:22px">🎂</span></div>'; }).join('') + '</div>' : '';
-    var o = L.turnOrder(S.people, S.treats);
+    var o = PS.orderNext();
     $('turns').innerHTML = o.map(function (p, i) { var l = L.lastTreat(p.phone, S.treats); return '<div class="row">' + PS.av(p.phone) + '<div class="grow"><b>' + esc(p.name) + (p.phone === S.me ? ' (you)' : '') + '</b><small>' + (l ? 'Last treat ' + L.daysBetween(l, PS.today()) + ' days ago' : 'No treat yet') + '</small></div><span class="tag">' + (i === 0 ? 'Next' : '#' + (i + 1)) + '</span></div>'; }).join('') || '<div class="muted">Loading...</div>';
     $('kanjoos').innerHTML = o.slice(0, 3).map(function (p, i) { var l = L.lastTreat(p.phone, S.treats); return '<div class="row"><span style="font-size:20px">' + ['🥇', '🥈', '🥉'][i] + '</span>' + PS.av(p.phone) + '<div class="grow"><b>' + esc(p.name) + '</b><small>' + (l ? L.daysBetween(l, PS.today()) + ' days without a treat' : 'Never gave a treat 😅') + '</small></div></div>'; }).join('');
   };
@@ -54,7 +55,7 @@
       '<div style="margin-top:6px;font-size:12px" class="muted">' + Object.keys(P.votes || {}).map(function (ph) { return esc(PS.name(ph)); }).join(', ') + (Object.keys(P.votes || {}).length ? ' voted' : 'No votes yet') + '</div>';
   };
   PS.renderers.plans = function () {
-    var o = L.turnOrder(S.people, S.treats);
+    var o = PS.orderNext();
     var cur = $('pBy').value; $('pBy').innerHTML = S.people.map(function (p) { return '<option value="' + p.phone + '">' + esc(p.name) + '</option>'; }).join('');
     $('pBy').value = cur || (o[0] && o[0].phone) || ''; if (!$('pDate').value) $('pDate').value = L.addDays(PS.today(), 2);
     renderDraft();
