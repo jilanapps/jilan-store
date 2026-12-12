@@ -48,12 +48,12 @@
     },
     contact: {
       label: "Contact",
-      text: "WhatsApp: <b>+92 305 7867149</b><br>Email: <a href=\"mailto:jilanappsofficial@gmail.com\">jilanappsofficial@gmail.com</a><br>Fiverr: <a href=\"https://www.fiverr.com/jilanapps\" target=\"_blank\" rel=\"noopener\">fiverr.com/jilanapps</a><br>Based in Multan, Pakistan — we reply within 24 hours, usually much faster on WhatsApp.",
-      keys: ["contact","whatsapp","number","phone","email","mail","address","location","where","multan","call","reach","rabta"]
+      text: "WhatsApp: <b>+92 305 7867149</b><br>Email: <a href=\"mailto:jilanappsofficial@gmail.com\">jilanappsofficial@gmail.com</a><br>Fiverr: <a href=\"https://www.fiverr.com/jilanapps\" target=\"_blank\" rel=\"noopener\">fiverr.com/jilanapps</a><br>We reply within 24 hours, usually much faster on WhatsApp.",
+      keys: ["contact","whatsapp","number","phone","email","mail","address","location","where","call","reach","rabta"]
     },
     shop: {
       label: "Shop products",
-      text: "Looking for products? Visit our online store — cash on delivery all over Pakistan.<br><a class=\"jac-shop\" href=\"" + STORE + "\" target=\"_blank\" rel=\"noopener\">Shop Now</a>",
+      text: "Looking for products? Visit our online store — cash on delivery available.<br><a class=\"jac-shop\" href=\"" + STORE + "\" target=\"_blank\" rel=\"noopener\">Shop Now</a>",
       keys: ["shop now","products","buy","shopping","store","kharid","cod","cash on delivery"]
     }
   };
