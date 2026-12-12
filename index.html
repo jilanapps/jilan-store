@@ -336,6 +336,7 @@ gtag('config', 'G-5MMXNYT2HN');
     .showcase-card .price { margin: 8px 0 0; font-size: 15px; }
     .showcase-card .mini-add { margin-top: 8px; width: 100%; min-height: 38px; border: 0; border-radius: 9px; background: var(--brand); color: #fff; font-size: 12px; font-weight: 800; }
     :root[data-theme="dark"] .showcase-card .mini-add { color: #082a25; }
+    .showcase-card .mini-buy { margin-top: 6px; width: 100%; min-height: 36px; border: 1px solid var(--brand); border-radius: 9px; background: transparent; color: var(--brand); font-size: 12px; font-weight: 800; }
 
     /* Collapsible support FAB */
     .support-dock { display: block; }
@@ -1049,7 +1050,7 @@ button.oos{opacity:.5;cursor:not-allowed}
         return '<article class="showcase-card" data-product-card="' + p.id + '">' +
           '<div class="product-media"><img src="' + p.images[0] + '" alt="' + escapeHtml(p.name) + '" loading="lazy" decoding="async"></div>' +
           '<div class="product-body"><h3>' + escapeHtml(p.name) + '</h3><p class="price">' + money(p.price) + '</p>' +
-          '<button class="mini-add" type="button" data-add="' + p.id + '">' + (inCart ? 'Add another' : 'Add to cart') + '</button><br><button class="share-btn" type="button" data-share="' + p.id + '">🔗 Share &amp; Earn</button></div></article>';
+          '<button class="mini-add" type="button" data-add="' + p.id + '">' + (inCart ? 'Add another' : 'Add to cart') + '</button><button class="mini-buy" type="button" data-order-now="' + p.id + '">Buy now</button></div></article>';
       }
 
       function renderShowcases() {
@@ -1087,7 +1088,7 @@ button.oos{opacity:.5;cursor:not-allowed}
           return '<article class="product-card" data-product-card="' + p.id + '">' +
             '<div class="product-media" data-imgs=\'' + JSON.stringify(p.images) + '\'><img src="' + p.images[0] + '" alt="' + escapeHtml(p.name) + '" loading="' + loadMode + '" fetchpriority="' + priority + '" decoding="async">' + (p.images.length>1?'<span class="img-count">1/'+p.images.length+'</span>':'') + (oos?'<span class="stock-badge stock-out">Out of Stock</span>':'<span class="stock-badge stock-in">In Stock</span>') + '<span class="category-badge">' + escapeHtml(p.category) + '</span></div>' +
             '<div class="product-body"><h3>' + escapeHtml(p.name) + '</h3><p class="price">' + money(p.price) + '</p>' +
-            '<div class="card-actions">' + (oos?'<button class="add-button oos" type="button" disabled>Out of Stock</button>':'<button class="add-button' + (inCart ? ' added' : '') + '" type="button" data-add="' + p.id + '">' + (inCart ? 'Add another' : 'Add to cart') + '</button><button class="order-now-button" type="button" data-order-now="' + p.id + '">Order now</button>') + '</div><button class="share-btn" type="button" data-share="' + p.id + '">🔗 Share &amp; Earn</button></div></article>';
+            '<div class="card-actions">' + (oos?'<button class="add-button oos" type="button" disabled>Out of Stock</button>':'<button class="add-button' + (inCart ? ' added' : '') + '" type="button" data-add="' + p.id + '">' + (inCart ? 'Add another' : 'Add to cart') + '</button><button class="order-now-button" type="button" data-order-now="' + p.id + '">Buy now</button>') + '</div></div></article>';
         }).join('');
         catalogMore.hidden = shown.length >= visible.length;
         if (!catalogMore.hidden) {
