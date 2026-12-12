@@ -240,7 +240,7 @@ footer a{color:var(--green);font-weight:600}
 <div id="toast"></div>
 
 <script>
-const APP_VER="1.4";
+const APP_VER="1.5";
 const SELF_PKG="com.jilanapps.appstore";
 const SELF_URL="https://jilanapps.github.io/jilan-store/app-store/jilan-app-store.apk";
 let APPS=[],CAT="all",Q="";
@@ -607,8 +607,13 @@ async function selfUpdate(){
   try{
     const r=await fetch("appstore-version.json?t="+Date.now());
     if(!r.ok)return;const v=await r.json();
+    if(!window.AppStore)return; /* normal browser: never show the store-app update card */
     const rv=v.versionName||v.version;
-    if(rv&&rv!==APP_VER){$("updateCard").classList.remove("hidden");paintSelfBtn();}
+    const ic=installedCode(SELF_PKG);
+    let need;
+    if(ic>=0&&typeof v.versionCode==="number")need=v.versionCode>ic;
+    else{const iv=installedVer(SELF_PKG)||APP_VER;need=!!(rv&&rv!==iv);}
+    if(need){$("updateCard").classList.remove("hidden");paintSelfBtn();}
   }catch(e){}
 }
 (async()=>{
