@@ -60,6 +60,7 @@ nav button.on{color:var(--pri)}nav svg{display:block;margin:0 auto 3px;width:22p
 </section>
 
 <section class="page" id="p-chat">
+<div style="display:flex;gap:8px"><button class="btn" style="flex:1" onclick="call('Voice')">Group voice call</button><button class="btn2" style="flex:1" onclick="call('Video')">Group video call</button></div>
 <div class="chat" id="chat"></div>
 <div class="send"><input id="txt" placeholder="Message Yaar Dost..." onkeydown="if(event.key=='Enter')sendMsg()"><button class="btn" onclick="sendMsg()">Send</button></div>
 </section>
@@ -76,7 +77,7 @@ nav button.on{color:var(--pri)}nav svg{display:block;margin:0 auto 3px;width:22p
 <div class="card">
 <label>Total bill (Rs)</label><input id="bTotal" type="number" value="6000" oninput="split()">
 <label>Tip %</label><input id="bTip" type="number" value="5" oninput="split()">
-<label>Friends paying</label><input id="bPeople" type="number" value="6" oninput="split()">
+<label>Friends paying</label><input id="bPeople" type="number" value="4" oninput="split()">
 <div>Each person pays <span class="big" id="bEach"></span></div>
 </div>
 </section>
@@ -101,16 +102,20 @@ nav button.on{color:var(--pri)}nav svg{display:block;margin:0 auto 3px;width:22p
 <button data-p="hist" onclick="tab('hist')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>History</button>
 <button data-p="set" onclick="tab('set')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9"/></svg>Settings</button>
 </nav>
+<div id="callScr" style="display:none;position:fixed;inset:0;background:linear-gradient(160deg,#4c1d95,#831843);color:#fff;z-index:20;text-align:center;padding:40px 20px">
+<div id="callType" style="opacity:.85"></div><h2 style="font-size:22px;margin:6px 0 4px" id="callGrp"></h2><div id="callTime" style="opacity:.85">Calling...</div>
+<div id="callAv" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:300px;margin:34px auto"></div>
+<div style="display:flex;justify-content:center;gap:14px"><button style="background:rgba(255,255,255,.2);color:#fff;border-radius:50px;padding:14px 18px" onclick="this.textContent=this.textContent=='Mute'?'Unmute':'Mute'">Mute</button><button style="background:#e11d48;color:#fff;border-radius:50px;padding:14px 22px" onclick="endCall()">End</button></div></div>
 
 <script>
-const K='partysharty_demo_v1';
+const K='partysharty_demo_v2';
 const COL=['#7c3aed','#db2777','#0891b2','#16a34a','#ea580c','#4f46e5'];
 const PLACES=['Karachi Biryani House','Pizza Point','BBQ Tonight','Shinwari Tikka','Chai Dhaba','Burger Lab'];
 function dt(o){const d=new Date();d.setDate(d.getDate()+o);return d.toISOString().slice(0,10)}
-function sample(){return{group:'Yaar Dost',dark:false,me:'You',friends:['You','Ali','Hamza','Usman','Faizan','Zain'],
-hist:[{by:'Ali',place:'BBQ Tonight',amt:7200,date:dt(-6)},{by:'You',place:'Pizza Point',amt:5400,date:dt(-14)},{by:'Usman',place:'Shinwari Tikka',amt:8100,date:dt(-22)},{by:'Zain',place:'Burger Lab',amt:4800,date:dt(-31)},{by:'Faizan',place:'Chai Dhaba',amt:1500,date:dt(-45)}],
-plan:{by:'Hamza',date:dt(2),time:'20:00',votes:{'Karachi Biryani House':['Ali','Usman'],'BBQ Tonight':['Zain'],'Pizza Point':['Faizan']}},
-chat:[{f:'Ali',t:'Assalam o Alaikum dosto 😄'},{f:'Usman',t:'Hamza bhai is baar treat aap ki hai, yaad hai na?'},{f:'Hamza',t:'Haan yaar, Thursday ko pakka 😅'},{f:'Zain',t:'BBQ chalo is dafa!'},{sys:'Hamza started a vote for the treat'},{poll:1},{f:'Faizan',t:'Pizza bhi bura nahi 🍕'}]}}
+function sample(){return{group:'Yaar Dost',dark:false,me:'Dr Asif',friends:['Dr Asif','Dr Adnan','Saad','Dr Arslan'],
+hist:[{by:'Dr Adnan',place:'BBQ Tonight',amt:6200,date:dt(-7)},{by:'Dr Asif',place:'Pizza Point',amt:4400,date:dt(-16)},{by:'Dr Arslan',place:'Shinwari Tikka',amt:5800,date:dt(-27)}],
+plan:{by:'Saad',date:dt(2),time:'20:00',votes:{'Karachi Biryani House':['Dr Adnan'],'BBQ Tonight':['Dr Arslan'],'Pizza Point':[]}},
+chat:[{f:'Dr Adnan',t:'Assalam o Alaikum dosto 😄'},{f:'Dr Arslan',t:'Saad bhai is baar treat aap ki hai, yaad hai na?'},{f:'Saad',t:'Haan yaar, pakka 😅'},{f:'Dr Adnan',t:'Biryani chalo is dafa!'},{sys:'Saad started a vote for the treat'},{poll:1},{f:'Dr Arslan',t:'BBQ bhi bura nahi 🔥'}]}}
 let D;try{D=JSON.parse(localStorage.getItem(K))}catch(e){}D=D||sample();
 function save(){localStorage.setItem(K,JSON.stringify(D))}
 const $=id=>document.getElementById(id);
@@ -125,7 +130,7 @@ return `<div class="poll"><b>${P.by}'s treat · ${P.date} · ${P.time}</b><br><s
 Object.entries(P.votes).map(([pl,v])=>`<button class="opt" onclick="vote('${pl}')"><i style="width:${Math.round(v.length/tot*100)}%"></i><span>${pl} — ${v.length} vote${v.length==1?'':'s'}${v.includes(D.me)?' ✓':''}</span></button>`).join('')+`</div>`}
 function vote(pl){Object.values(D.plan.votes).forEach(v=>{const i=v.indexOf(D.me);if(i>=0)v.splice(i,1)});D.plan.votes[pl].push(D.me);save();render()}
 function render(){document.body.classList.toggle('dark',!!D.dark);$('gname').textContent=D.group+' group · '+D.friends.length+' friends';
-const o=order();const nx=D.plan?D.plan.by:o[0];$('nextName').textContent=nx==D.me?'You':nx;
+const o=order();const nx=D.plan?D.plan.by:o[0];$('nextName').textContent=nx;
 const ld=lastTreat(nx);$('nextInfo').textContent=ld?'Last treat '+days(ld)+' days ago':'Has never given a treat yet!';
 const P=D.plan;if(P){const top=Object.entries(P.votes).sort((a,b)=>b[1].length-a[1].length)[0];
 $('upcoming').innerHTML=`<div class="row"><div class="grow"><b>Upcoming treat</b><small>${P.by} · ${P.date} at ${P.time}</small><small>Leading: ${top[0]} (${top[1].length} votes)</small></div><button class="btn2" onclick="tab('chat')">Vote</button></div><button class="btn" style="width:100%;margin-top:8px" onclick="done()">Treat done — add bill</button>`}else $('upcoming').innerHTML='<small style="color:var(--muted)">No treat planned yet.</small>';
@@ -140,7 +145,7 @@ $('hist').innerHTML=D.hist.slice().sort((a,b)=>b.date.localeCompare(a.date)).map
 $('sName').value=D.group;$('sDark').checked=!!D.dark}
 function esc(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
 function sendMsg(){const t=$('txt').value.trim();if(!t)return;D.chat.push({f:D.me,t});$('txt').value='';save();render();$('chat').scrollTop=1e6;
-setTimeout(()=>{const r=['😂😂','Pakka!','Treat kab hai phir?','Main to ready hoon','Hamza bhaag na jana 😄'];const f=D.friends[1+Math.floor(Math.random()*5)];D.chat.push({f,t:r[Math.floor(Math.random()*r.length)]});save();render();$('chat').scrollTop=1e6},1200)}
+setTimeout(()=>{const r=['😂😂','Pakka!','Treat kab hai phir?','Main to ready hoon','Saad bhai bhaag na jana 😄'];const f=D.friends[1+Math.floor(Math.random()*(D.friends.length-1))];D.chat.push({f,t:r[Math.floor(Math.random()*r.length)]});save();render();$('chat').scrollTop=1e6},1200)}
 function makePlan(){const pl=[...document.querySelectorAll('#pPlaces .on')].map(b=>b.textContent);if(pl.length<2){alert('Choose at least 2 places.');return}
 const v={};pl.forEach(p=>v[p]=[]);D.plan={by:$('pBy').value,date:$('pDate').value,time:$('pTime').value,votes:v};
 D.chat.push({sys:D.plan.by+' started a vote for the treat'});D.chat=D.chat.filter(m=>!m.poll);D.chat.push({poll:1});save();tab('chat')}
@@ -148,6 +153,12 @@ function done(){const P=D.plan;const top=Object.entries(P.votes).sort((a,b)=>b[1
 D.hist.push({by:P.by,place:top,amt:+a||0,date:dt(0)});D.chat.push({sys:'🎉 '+P.by+' gave the treat at '+top+'. Shukriya!'});D.chat=D.chat.filter(m=>!m.poll);D.plan=null;save();render()}
 function remind(){const n=$('nextName').textContent;D.chat.push({f:D.me,t:'@'+n+' bhai treat kab de rahe ho? 😄'});save();tab('chat')}
 function split(){const t=+$('bTotal').value||0,tip=+$('bTip').value||0,p=Math.max(1,+$('bPeople').value||1);$('bEach').textContent=rs(Math.ceil(t*(1+tip/100)/p))}
+let cT,cS;
+function call(type){$('callType').textContent='Group '+type.toLowerCase()+' call';$('callGrp').textContent=D.group;$('callTime').textContent='Calling...';
+$('callAv').innerHTML=D.friends.map((f,i)=>`<div><span class="av" style="width:70px;height:70px;font-size:26px;background:${COL[i%6]}">${f.replace('Dr ','')[0]}</span><div style="margin-top:6px;font-size:14px">${f}</div><small id="cs${i}" style="opacity:.75">${i==0?'You':'Ringing...'}</small></div>`).join('');
+$('callScr').style.display='block';cS=0;clearInterval(cT);
+setTimeout(()=>{D.friends.forEach((f,i)=>{if(i){const e=$('cs'+i);if(e)e.textContent='Joined'}});cT=setInterval(()=>{cS++;$('callTime').textContent=String(Math.floor(cS/60)).padStart(2,'0')+':'+String(cS%60).padStart(2,'0')},1000)},2000)}
+function endCall(){clearInterval(cT);$('callScr').style.display='none';D.chat.push({sys:'Group call ended'+(cS?' · '+Math.floor(cS/60)+'m '+(cS%60)+'s':'')});save();render();$('chat').scrollTop=1e6}
 render();
 </script>
 </body>
