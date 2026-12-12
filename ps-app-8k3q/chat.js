@@ -57,6 +57,7 @@
           if (pr.msgn !== false && PS.isBg()) PS.notify(id, PS.name(m.by), m.type === 'voice' ? '🎤 Voice note' : m.type === 'image' ? '📷 Photo' : m.type === 'poll' ? '📊 New poll' : (m.text || '').slice(0, 100));
         }
       });
+      if (PS.markRead) setTimeout(PS.markRead, 400);
       newOnes.forEach(function (el) {
         var ms = +el.dataset.ms, kids = box.children, i = kids.length - 1;
         while (i >= 0 && +kids[i].dataset.ms > ms) i--;
@@ -192,6 +193,8 @@
   PS.ping = function () { if (!S.me || PS.isBg()) return; PS.G.collection('people').doc(S.me).set({ seen: PS.ts() }, { merge: true }).catch(function () {}); };
   var _l = PS.listenChat; PS.listenChat = function () { _l(); PS.ping(); };
   setInterval(function () { PS.ping(); PS.markRead(); var g = $('gsub'); if (g && S.me) g.textContent = PS.headSub(); }, 45000);
+  setInterval(function () { var g = $('gsub'); if (g && S.me) g.textContent = PS.headSub(); PS.renderSeen(); }, 15000);
+  setTimeout(PS.ping, 1500);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { PS.ping(); PS.markRead(); } });
   var _t = PS.tab; PS.tab = function (p, n) { var r = _t.apply(this, arguments); if (p === 'chat') setTimeout(PS.markRead, 300); return r; };
 })();
