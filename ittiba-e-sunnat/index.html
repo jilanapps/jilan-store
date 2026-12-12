@@ -1245,5 +1245,122 @@ function azTab(i){document.querySelectorAll(".az-b").forEach(function(b,j){b.cla
 })();
 </script>
 <script>function tzCopyAcc(b,n){n=String(n);function done(){b.classList.add("ok");b.innerHTML="کاپی ہو گیا · <span class=\"lat\">Copied</span>";setTimeout(function(){b.classList.remove("ok");b.innerHTML="کاپی کریں · <span class=\"lat\">Copy</span>";},2200);}function fb(){try{var t=document.createElement("textarea");t.value=n;t.setAttribute("readonly","");t.style.position="fixed";t.style.opacity="0";document.body.appendChild(t);t.select();t.setSelectionRange(0,99);document.execCommand("copy");document.body.removeChild(t);}catch(e){}done();}try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(n).then(done,fb);}else fb();}catch(e){fb();}}</script>
+<style id="dawat-style">
+/* ===== Dawat-e-Islami style layout — SAME colours, SAME placement (black/white/saffron) =====
+   Traits borrowed (style only): flat square-cornered blocks, crisp thin borders, soft even shadows,
+   rectangular solid buttons, centred ornamental section headings (line · emblem · line / line · dot · line),
+   "tag" labels with offset shadow, wide flat hero banner, structured multi-column footer. */
+
+:root{--r-sm:3px!important;--r:4px!important;--r-lg:4px!important;
+  --sh-1:0 0 10px rgba(20,20,20,.07)!important;--sh-2:0 4px 18px rgba(20,20,20,.12)!important}
+
+/* ---------- header: black, organisation-portal look ---------- */
+.site-header{background:#141414!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-bottom:0!important}
+.site-header::before{content:"";display:block;height:5px;
+  background:repeating-linear-gradient(90deg,#d0701f 0 18px,#141414 18px 22px,#d0701f 22px 26px,#141414 26px 30px)}
+.brand img{border-radius:50%!important;box-shadow:0 0 0 2px #d0701f!important}
+.brand-en{letter-spacing:.22em!important}
+.menu-btn{border-radius:3px!important;border-color:rgba(255,255,255,.22)!important}
+.nav-links a{border-radius:2px!important}
+.langbar{border-top:1px solid rgba(255,255,255,.08);border-bottom:3px solid #d0701f!important;padding:8px 0!important}
+.langsw{gap:4px!important;margin:0 auto!important}
+.langsw button{border-radius:2px!important;min-height:34px!important;padding:3px 14px!important;font-weight:600;
+  background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.12)!important}
+.langsw button.on{background:#d0701f!important;border-color:#d0701f!important}
+.drawer a{border-radius:2px!important}
+.drawer .dl{border-radius:2px!important}
+
+/* ---------- hero: wide flat banner ---------- */
+.hero{border-radius:0!important;border-bottom:4px solid #d0701f!important;
+  background:radial-gradient(700px 320px at 50% 0, rgba(208,112,31,.22), transparent 70%),#141414!important}
+.hero-in{padding:34px 18px 40px!important}
+.hero .logo{width:112px!important;height:112px!important;padding:4px!important;
+  box-shadow:0 0 0 3px #d0701f,0 10px 26px rgba(0,0,0,.45)!important}
+.hero h1{margin-top:20px!important;font-size:clamp(1.7em,5.6vw,2.4em)!important}
+/* ornamental divider under the English title: line · diamond · line */
+.hero .en{position:relative;padding-bottom:22px}
+.hero .en::after{content:"";position:absolute;left:50%;bottom:4px;transform:translateX(-50%);width:170px;height:9px;
+  background:
+   linear-gradient(#d0701f,#d0701f) left center/70px 1px no-repeat,
+   linear-gradient(#d0701f,#d0701f) right center/70px 1px no-repeat,
+   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Cpath d='M5 0L10 5L5 10L0 5Z' fill='%23d0701f'/%3E%3C/svg%3E") center/9px 9px no-repeat}
+.tagline{border-radius:2px!important;margin-top:12px!important;background:transparent!important;
+  border:0!important;border-top:1px solid rgba(208,112,31,.6)!important;border-bottom:1px solid rgba(208,112,31,.6)!important;padding:2px 26px!important}
+.btn{border-radius:3px!important;min-height:50px!important;padding:4px 30px!important}
+.btn-primary{box-shadow:0 6px 0 -2px rgba(0,0,0,.35)!important}
+.btn-primary:hover{transform:none!important;filter:brightness(1.06)}
+.cta .btn{min-width:240px}
+
+/* ---------- section heading: centred, emblem line above + dot line below ---------- */
+.sec-head{flex-direction:column!important;gap:0!important;margin:46px 0 22px!important;text-align:center}
+.sec-head .orn{order:-1;width:26px!important;height:26px!important;margin-bottom:2px}
+.sec-head::before{content:"";order:-2;display:block;width:230px;height:1px;margin-bottom:-14px;
+  background:linear-gradient(90deg,transparent,#d0701f 20%,#d0701f 38%,transparent 38% 62%,#d0701f 62%,#d0701f 80%,transparent)}
+.sec-head h2{font-size:1.45em!important}
+.sec-head::after,html[dir="rtl"] .sec-head::after{flex:none!important;width:200px!important;height:9px!important;margin-top:2px;
+  background:
+   linear-gradient(90deg,transparent,#d0701f) left center/86px 1px no-repeat,
+   linear-gradient(90deg,#d0701f,transparent) right center/86px 1px no-repeat,
+   radial-gradient(circle,#d0701f 0 3px,transparent 3.5px) center/9px 9px no-repeat!important}
+
+/* ---------- department tiles: flat square service cards ---------- */
+.tiles{gap:10px!important}
+.tile{border-radius:2px!important;border:1px solid rgba(20,20,20,.08)!important;box-shadow:0 0 10px rgba(20,20,20,.07)!important;
+  min-height:132px!important;padding:18px 10px 14px!important;gap:12px!important;transition:box-shadow .2s,border-color .2s!important}
+.tile::after{top:auto!important;bottom:-1px!important;inset-inline:0!important;height:3px!important;border-radius:0!important;
+  transform:scaleX(.18);transition:transform .25s!important}
+.tile:hover{transform:none!important;box-shadow:0 6px 22px rgba(20,20,20,.13)!important}
+.tile:hover::after{transform:scaleX(1)}
+.tile .ic{width:54px!important;height:54px!important;border-radius:3px!important;box-shadow:none!important}
+.tile .ic svg{width:28px!important;height:28px!important}
+.tile .t{font-size:1.02em!important}
+.tiles>.tile:last-child:nth-child(odd){grid-column:1/-1}
+
+/* ---------- cards / panels ---------- */
+.card{border-radius:2px!important;border:1px solid rgba(20,20,20,.08)!important;box-shadow:0 0 12px rgba(20,20,20,.07)!important}
+.card h2{font-size:1.5em!important}
+.card h2 + .rule{width:180px!important;height:9px!important;border-radius:0!important;margin-bottom:20px!important;
+  background:
+   linear-gradient(90deg,transparent,#d0701f) left center/76px 1px no-repeat,
+   linear-gradient(90deg,#d0701f,transparent) right center/76px 1px no-repeat,
+   radial-gradient(circle,#d0701f 0 3px,transparent 3.5px) center/9px 9px no-repeat!important}
+.card h2 + .rule::before,.card h2 + .rule::after{display:none!important}
+.card h3{border-inline-start:3px solid #d0701f;padding-inline-start:10px}
+.taaruf p{text-align:right!important;text-align-last:auto!important}
+.taaruf .closing,.don-line,.don-acc{border-radius:2px!important}
+.back{border-radius:2px!important}
+.chip,.mz-tab{border-radius:2px!important}
+.person,.chain .node,.bayan{border-radius:2px!important}
+.person .av,.bayan .play{border-radius:2px!important}
+.baani img,.mk-ph,.mk-ph2,.mk-ph3,.mk-gal img{border-radius:2px!important}
+.dcard .dar{border-radius:2px!important}
+.don-copy{border-radius:2px!important}
+
+/* "tag" labels with offset shadow (Dawat's section-tag look) */
+.dcard .dlabel{border-radius:0!important;padding:0 16px!important;box-shadow:4px 4px 0 rgba(20,20,20,.10)}
+.ev-k{font-weight:700}
+.ev-day{border-radius:0!important}
+.ev-img img,.ev-imgs img{border-radius:2px!important}
+
+/* durood banner full-bleed feel */
+.dcard{border:1px solid #d0701f!important;border-top:3px solid #d0701f!important}
+.dcard .dimg{border-radius:0!important}
+
+/* ---------- footer: structured portal footer ---------- */
+footer{border-radius:0!important;border-top:4px solid #d0701f!important}
+footer h3{position:relative;padding-bottom:8px}
+footer h3::after{content:"";position:absolute;bottom:0;inset-inline-start:0;width:40px;height:2px;background:#d0701f}
+footer .ft-brand img{border-radius:50%!important}
+footer .ft-bottom{border-top:1px solid rgba(255,255,255,.1)}
+
+/* square-corner consistency across remaining components */
+body .back,body .pg-d,body .ev-img,body .ev-img img,body .gl-it,body .gl-it img,body .az-b,body .bk-cover,body .bk-go,body .bt-b,body .kk-c,body .sz,body .drawer-close,body .nav-cta{border-radius:2px!important}
+/* accent bar only on left-aligned sub-headings, not centred event headings */
+.tz-card h3{border-inline-start:0!important;padding-inline-start:0!important}
+/* footer heading underline centred to match centred footer */
+footer h3::after{inset-inline-start:50%!important;transform:translateX(50%)}
+html[dir="ltr"] footer h3::after{transform:translateX(-50%)}
+
+</style>
 </body>
 </html>
