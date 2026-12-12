@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mobile Repair Guide (Demo)</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--text:#1b2233;--muted:#667085;--line:#e3e7ef;--pri:#0f7b6c;--pri2:#e3f4f1;--warn:#b54708;--warnbg:#fff4e5}
+body.dark{--bg:#0f1420;--card:#181f2e;--text:#e9edf5;--muted:#9aa3b5;--line:#2a3346;--pri:#2fc4ad;--pri2:#16302d;--warn:#ffb46b;--warnbg:#3a2a14}
+*{box-sizing:border-box;min-width:0}html,body{overflow-x:hidden}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);padding-bottom:74px}
+header{background:var(--pri);color:#fff;padding:14px 16px;position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px}
+header h1{font-size:18px;margin:0}header small{display:block;opacity:.85;font-size:12px}
+#back{display:none;background:rgba(255,255,255,.2);color:#fff;border:0;border-radius:10px;padding:8px 12px;font-size:14px}
+.wrap{max-width:760px;margin:0 auto;padding:14px}
+.demo{background:#fff4d6;color:#7a5a00;font-size:12px;text-align:center;padding:6px}body.dark .demo{background:#3a2f10;color:#ffd77a}
+input{width:100%;padding:11px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font-size:15px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;cursor:pointer}
+.tile b{display:block;font-size:15px}.tile span{font-size:12px;color:var(--muted)}
+.ico{width:36px;height:36px;border-radius:10px;background:var(--pri2);color:var(--pri);display:flex;align-items:center;justify-content:center;font-weight:800;margin-bottom:8px}
+h2{font-size:16px;margin:18px 0 6px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:8px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.item small{color:var(--muted);display:block}
+.lvl{font-size:11px;padding:3px 8px;border-radius:20px;background:var(--pri2);color:var(--pri);white-space:nowrap}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:10px;line-height:1.55}
+.card h3{margin:0 0 6px;font-size:15px;color:var(--pri)}
+ol,ul{margin:4px 0;padding-left:20px}li{margin:4px 0}
+.warn{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:14px}
+.done{display:flex;gap:8px;align-items:center;margin-top:12px}
+button.big{width:100%;background:var(--pri);color:#fff;border:0;border-radius:12px;padding:12px;font-size:15px;font-weight:600;margin-top:12px}
+.opt{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:12px;margin-top:8px;font-size:15px}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;z-index:5}
+nav button{flex:1;background:none;border:0;color:var(--muted);padding:10px 4px;font-size:12px}
+nav button.on{color:var(--pri)}nav svg{display:block;margin:0 auto 3px;width:22px;height:22px}
+.page{display:none}.page.on{display:block}
+.prog{height:8px;background:var(--line);border-radius:8px;overflow:hidden;margin-top:6px}.prog i{display:block;height:100%;background:var(--pri)}
+.switch{display:flex;justify-content:space-between;align-items:center;padding:6px 0}
+</style>
+</head>
+<body>
+<div class="demo">Demo version — sample guides only</div>
+<header><button id="back" onclick="goBack()">Back</button><div><h1 id="htitle">Mobile Repair Guide</h1><small id="hsub">Learn step by step</small></div></header>
+<div class="wrap">
+
+<section class="page on" id="p-home">
+<input id="q" placeholder="Search: charging, battery, screen..." oninput="search()">
+<div id="searchRes"></div>
+<div id="homeBody">
+<div class="card" style="margin-top:12px"><b>Your progress</b><div class="prog"><i id="progBar" style="width:0"></i></div><small id="progTxt" style="color:var(--muted)"></small></div>
+<h2>Categories</h2><div class="grid" id="cats"></div>
+</div>
+</section>
+
+<section class="page" id="p-cat"><div id="catList"></div></section>
+<section class="page" id="p-guide"><div id="guideBody"></div></section>
+
+<section class="page" id="p-fault">
+<div class="card"><b>Fault Finder</b><br><small style="color:var(--muted)">Answer a few questions to find the likely problem.</small></div>
+<div id="faultBox"></div>
+</section>
+
+<section class="page" id="p-tools">
+<h2 style="margin-top:4px">Basic toolkit</h2><div id="toolList"></div>
+</section>
+
+<section class="page" id="p-set">
+<div class="card"><div class="switch"><span>Dark mode</span><input type="checkbox" id="dark" onchange="setDark()"></div>
+<button class="big" style="background:var(--pri2);color:var(--pri)" onclick="resetProg()">Reset progress</button></div>
+<div class="card" style="font-size:13px;color:var(--muted)">Mobile Repair Guide — Jilan Apps Official<br>For learning only. Repair at your own risk.</div>
+</section>
+</div>
+
+<nav>
+<button class="on" data-p="home" onclick="tab('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Guides</button>
+<button data-p="fault" onclick="tab('fault')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg>Fault Finder</button>
+<button data-p="tools" onclick="tab('tools')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 6l4 4-9 9H5v-4z"/></svg>Tools</button>
+<button data-p="set" onclick="tab('set')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9"/></svg>Settings</button>
+</nav>
+
+<script>
+const CATS=[
+{id:'charge',n:'Charging',d:'Port, cable, slow charging',i:'C'},
+{id:'battery',n:'Battery',d:'Drain, swelling, replacement',i:'B'},
+{id:'screen',n:'Screen',d:'Broken glass, touch, lines',i:'S'},
+{id:'water',n:'Water Damage',d:'First aid for wet phones',i:'W'},
+{id:'sound',n:'Speaker & Mic',d:'Low sound, no voice',i:'A'},
+{id:'soft',n:'Software',d:'Hang, restart, reset',i:'P'}];
+const G=[
+{id:'g1',c:'charge',t:'Phone not charging — first checks',l:'Beginner',
+sym:['Charging icon does not appear','Charges only at a certain angle','Very slow charging'],
+tools:['Another original charger and cable','Torch','Wooden toothpick or plastic pick','Soft brush'],
+steps:['Try a different charger, cable and wall socket. Most "not charging" cases are a bad cable.','Restart the phone and check again.','Switch off the phone. Shine a torch into the charging port and look for dust or lint.','Gently clean the port with a wooden toothpick or soft brush. Never use a metal pin.','If it still does not charge, the charging port (sub board) or battery may need replacement.'],
+warn:'Never clean the port while the phone is on or charging.'},
+{id:'g2',c:'charge',t:'Replacing a charging sub board',l:'Intermediate',
+sym:['Port is loose or damaged','Charges only with pressure on the cable'],
+tools:['Screwdriver set','Opening picks and spudger','Heat gun or hair dryer (for glued back covers)','Correct sub board for the model'],
+steps:['Switch off the phone and remove the SIM tray.','Open the back cover carefully. Warm glued covers gently first.','Remove the screws and plates covering the sub board.','Disconnect the battery connector first.','Disconnect the flex cables from the sub board and remove the old board.','Fit the new board, reconnect flex cables, then the battery.','Test charging before closing the phone fully.'],
+warn:'Always disconnect the battery before touching any board or flex cable.'},
+{id:'g3',c:'battery',t:'Fast battery drain — what to check',l:'Beginner',
+sym:['Battery finishes in a few hours','Phone gets warm without use'],
+tools:['Nothing special — phone settings only'],
+steps:['Open Settings → Battery and see which app uses the most power.','Update or uninstall apps that drain power in the background.','Lower screen brightness and screen timeout.','Check that the phone is not searching for weak signal all day.','If the battery is old (2+ years) and drops fast even when idle, replacement may be needed.'],
+warn:''},
+{id:'g4',c:'battery',t:'Swollen battery — safety first',l:'Beginner',
+sym:['Back cover lifting','Screen pushing out','Phone does not sit flat'],
+tools:['Do not try to fix — replace only'],
+steps:['Stop charging the phone immediately.','Do not press, puncture or bend the battery.','Keep the phone away from heat and flammable things.','Replace the battery with the correct model battery.','Dispose of the old battery safely, never in fire or normal trash.'],
+warn:'A swollen battery can catch fire. Never puncture it or keep using the phone.'},
+{id:'g5',c:'screen',t:'Touch not working — basic checks',l:'Beginner',
+sym:['Some parts of screen do not respond','Ghost touches'],
+tools:['Soft cloth'],
+steps:['Remove the screen protector and clean the screen.','Restart the phone.','Check in Safe Mode whether a downloaded app is causing the problem.','If the glass is cracked or touch fails in one area, the display combo usually needs replacement.'],
+warn:''},
+{id:'g6',c:'screen',t:'Replacing a display combo',l:'Advanced',
+sym:['Broken glass','Black screen with sound working','Lines on display'],
+tools:['Heat gun or hair dryer','Suction cup and picks','Screwdriver set','B-7000 or T-7000 glue','Correct display for the model'],
+steps:['Switch off the phone and remove the SIM tray.','Heat the edges gently to soften the glue.','Lift the screen with a suction cup and slide picks around the edge.','Open carefully — the display flex is still connected.','Disconnect the battery, then the display flex.','Connect the new display and the battery, then test before gluing.','Apply glue evenly, close, and keep under light pressure while it sets.'],
+warn:'Do not overheat — too much heat can damage the battery and new display.'},
+{id:'g7',c:'water',t:'Phone fell in water — first aid',l:'Beginner',
+sym:['Phone got wet','Screen flickering after water'],
+tools:['Soft cloth','Fan or dry air'],
+steps:['Take the phone out quickly and switch it off. Do not try to turn it on.','Remove the case, SIM tray and memory card.','Wipe the outside and gently shake out water from the ports.','Keep it in a dry, airy place with the ports facing down.','Get it opened and cleaned at a repair shop as soon as possible.'],
+warn:'Do not charge a wet phone and do not use a hair dryer on high heat.'},
+{id:'g8',c:'sound',t:'Low speaker sound',l:'Beginner',
+sym:['Sound is low or crackling','Caller cannot be heard'],
+tools:['Soft brush'],
+steps:['Check the volume and that Bluetooth is not connected to another device.','Clean the speaker grill gently with a dry soft brush.','Test with different apps and a call.','If one speaker is still weak, the speaker part may need replacement.'],
+warn:''},
+{id:'g9',c:'soft',t:'Phone hanging and restarting',l:'Beginner',
+sym:['Phone is slow','Restarts by itself'],
+tools:['Nothing special'],
+steps:['Check storage: keep at least 10–15% free space.','Clear cache of heavy apps or uninstall unused apps.','Update the phone software.','Back up data, then try a factory reset if the problem continues.','If restarts continue after reset, check the battery or board.'],
+warn:'A factory reset deletes all data. Make a backup first.'}];
+const TOOLS=[['Precision screwdriver set','For phone screws (Phillips, Pentalobe, Torx).'],['Opening picks & spudger','Plastic tools to open the phone without scratching.'],['Suction cup','To lift screens and back glass.'],['Tweezers','For small connectors and screws.'],['Heat gun or hair dryer','Softens glue on screens and back covers.'],['Multimeter','To check voltage, current and short circuits.'],['B-7000 / T-7000 glue','For fixing screens and back covers.'],['Anti-static mat & brush','Keeps parts safe and clean.'],['USB current meter','Shows how much current the phone is taking while charging.']];
+const FAULT={q:'What is the main problem?',o:[
+['Phone does not charge',{q:'Does it charge with another original cable and charger?',o:[['Yes','r:Your old cable or charger is faulty. Replace it.'],['No',{q:'Is there dust in the charging port?',o:[['Yes','r:Clean the port gently with a wooden toothpick (phone off). Guide: Phone not charging — first checks.|g1'],['No / already cleaned','r:Charging port sub board or battery is likely faulty. Guide: Replacing a charging sub board.|g2']]}]]}],
+['Battery finishes fast',{q:'Is the back cover or screen lifting?',o:[['Yes','r:Battery may be swollen. Stop charging and replace it. Guide: Swollen battery — safety first.|g4'],['No','r:Check battery usage in settings first. Guide: Fast battery drain.|g3']]}],
+['Screen problem',{q:'Is the glass cracked or is the display black/lined?',o:[['Yes','r:Display combo replacement is likely needed. Guide: Replacing a display combo.|g6'],['No, only touch issue','r:Try basic touch checks first. Guide: Touch not working.|g5']]}],
+['Phone got wet','r:Switch it off now and do not charge it. Guide: Phone fell in water — first aid.|g7'],
+['Phone hangs or restarts','r:Start with storage and software checks. Guide: Phone hanging and restarting.|g9']]};
+const PK='repairguide_demo_v1';let S;try{S=JSON.parse(localStorage.getItem(PK))}catch(e){}S=S||{done:[],dark:false};
+function save(){localStorage.setItem(PK,JSON.stringify(S))}
+let hist=[];
+function show(p,title,sub){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('on',x.id=='p-'+p));htitle.textContent=title||'Mobile Repair Guide';hsub.textContent=sub||'Learn step by step';back.style.display=hist.length?'block':'none';scrollTo(0,0)}
+function tab(p){hist=[];document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.p==p));if(p=='fault')fault(FAULT);show(p,{home:'',fault:'Fault Finder',tools:'Tools',set:'Settings'}[p]||'',p=='home'?'':' ');renderHome()}
+function goBack(){const h=hist.pop();if(!h)return tab('home');h()}
+function renderHome(){cats.innerHTML=CATS.map(c=>`<div class="tile" onclick="openCat('${c.id}')"><div class="ico">${c.i}</div><b>${c.n}</b><span>${c.d}</span></div>`).join('');
+const n=S.done.length;progBar.style.width=Math.round(n/G.length*100)+'%';progTxt.textContent=n+' of '+G.length+' guides completed';document.body.classList.toggle('dark',!!S.dark);dark.checked=!!S.dark}
+function item(g){return `<div class="item" onclick="openGuide('${g.id}')"><div><b>${g.t}</b><small>${S.done.includes(g.id)?'Completed':'Not started'}</small></div><span class="lvl">${g.l}</span></div>`}
+function openCat(id){const c=CATS.find(x=>x.id==id);hist.push(()=>{hist=[];show('home');});catList.innerHTML=G.filter(g=>g.c==id).map(item).join('');show('cat',c.n,c.d)}
+function openGuide(id){const g=G.find(x=>x.id==id);const cur=document.querySelector('.page.on').id;const prevCat=g.c;
+if(cur=='p-cat')hist.push(()=>{hist.pop&&0;openCatNoPush(prevCat)});else if(cur=='p-fault')hist.push(()=>{show('fault','Fault Finder',' ')});else hist.push(()=>{show('home')});
+guideBody.innerHTML=`<div class="card"><h3>Symptoms</h3><ul>${g.sym.map(s=>'<li>'+s+'</li>').join('')}</ul></div>
+<div class="card"><h3>Tools needed</h3><ul>${g.tools.map(s=>'<li>'+s+'</li>').join('')}</ul></div>
+<div class="card"><h3>Steps</h3><ol>${g.steps.map(s=>'<li>'+s+'</li>').join('')}</ol>${g.warn?'<div class="warn"><b>Safety:</b> '+g.warn+'</div>':''}</div>
+<button class="big" onclick="markDone('${g.id}')">${S.done.includes(g.id)?'Completed ✓':'Mark as completed'}</button>`;show('guide',g.t,g.l)}
+function openCatNoPush(id){const c=CATS.find(x=>x.id==id);catList.innerHTML=G.filter(g=>g.c==id).map(item).join('');show('cat',c.n,c.d)}
+function markDone(id){if(!S.done.includes(id))S.done.push(id);save();openGuide(id);hist.pop();renderHome()}
+function search(){const q=document.getElementById('q').value.toLowerCase().trim();homeBody.style.display=q?'none':'block';
+searchRes.innerHTML=q?(G.filter(g=>(g.t+' '+g.sym.join(' ')+' '+g.c).toLowerCase().includes(q)).map(item).join('')||'<div class="card">No guide found.</div>'):''}
+function fault(node){if(typeof node=='string'){const [txt,gid]=node.slice(2).split('|');faultBox.innerHTML=`<div class="card"><h3>Likely solution</h3>${txt}</div>${gid?`<button class="big" onclick="openGuide('${gid}')">Open guide</button>`:''}<button class="big" style="background:var(--pri2);color:var(--pri)" onclick="fault(FAULT)">Start again</button>`;return}
+faultBox.innerHTML=`<div class="card"><b>${node.q}</b></div>`+node.o.map((o,i)=>`<button class="opt" data-i="${i}">${o[0]}</button>`).join('');
+faultBox.querySelectorAll('.opt').forEach(b=>b.onclick=()=>fault(node.o[b.dataset.i][1]))}
+function setDark(){S.dark=dark.checked;save();renderHome()}
+function resetProg(){if(confirm('Reset progress?')){S.done=[];save();renderHome()}}
+toolList.innerHTML=TOOLS.map(t=>`<div class="card" style="margin-top:8px"><b>${t[0]}</b><br><small style="color:var(--muted)">${t[1]}</small></div>`).join('');
+renderHome();
+</script>
+</body>
+</html>
