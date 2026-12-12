@@ -10,7 +10,7 @@
     var mine = m.by === S.me, t = PS.hm(PS.ms(m.at)), d = document.createElement('div');
     d.dataset.id = id; d.dataset.ms = PS.ms(m.at);
     if (m.type === 'sys') { d.className = 'sys'; d.innerHTML = esc(m.text) + (m.kind === 'treatpoll' ? '<div class="poll" data-treatpoll="1" style="text-align:left;color:var(--text)">' + PS.treatPollHTML() + '</div>' : ''); return d; }
-    if (m.type === 'poll') { d.className = 'poll'; d.dataset.poll = m.pollId; d.innerHTML = PS.pollHTML(m.pollId); return d; }
+    if (m.type === 'poll') { d.className = 'poll'; d.dataset.poll = m.pollId; d.innerHTML = PS.pollHTML(m.pollId); addPress(d, function () { pollMenu(id, m); }); return d; }
     d.className = 'msg ' + (mine ? 'me' : 'them');
     var body = '';
     if (m.type === 'voice') body = '<audio controls preload="none" src="' + m.data + '"></audio><small class="t">Voice ' + (m.dur || 0) + 's</small>';
@@ -22,6 +22,18 @@
     d.addEventListener('touchend', function () { clearTimeout(pt); }); d.addEventListener('touchmove', function () { clearTimeout(pt); }, { passive: true });
     return d;
   }
+  function addPress(d, fn) {
+    d.addEventListener('contextmenu', function (e) { e.preventDefault(); fn(); });
+    var pt; d.addEventListener('touchstart', function () { pt = setTimeout(fn, 600); }, { passive: true });
+    d.addEventListener('touchend', function () { clearTimeout(pt); }); d.addEventListener('touchmove', function () { clearTimeout(pt); }, { passive: true });
+  }
+  function pollMenu(id, m) {
+    var p = S.polls.find(function (x) { return x.id === m.pollId; });
+    PS.modal('<b>Poll</b><div class="muted" style="margin:6px 0 12px">' + esc(p ? p.q : 'Poll') + '</div>' +
+      (m.by === S.me ? '<button class="btn2 full" style="color:var(--red)" onclick="PS.delPollMsg(\'' + id + '\',\'' + m.pollId + '\')">Delete poll</button>' : '<div class="muted">Only ' + esc(PS.name(m.by)) + ' can delete this poll.</div>') +
+      '<button class="btn full" style="margin-top:8px" onclick="PS.closeModal()">Close</button>');
+  }
+  PS.delPollMsg = function (mid, pid) { if (!confirm('Delete this poll?')) return; PS.G.collection('polls').doc(pid).delete().catch(function () {}); M().doc(mid).delete().then(PS.closeModal).catch(PS.err); };
   function msgMenu(id, m) {
     PS.modal('<b>Message</b><div class="muted" style="margin:6px 0 12px">' + esc((m.text || (m.type === 'voice' ? 'Voice note' : 'Photo')).slice(0, 120)) + '</div>' +
       (m.type === 'text' ? '<button class="btn2 full" onclick="PS.pinText(' + esc(JSON.stringify(m.text)) + ');PS.closeModal()">Pin to top</button>' : '') +
@@ -126,6 +138,7 @@
   PS.savePoll = function () {
     var q = $('npQ').value.trim(), opts = [].slice.call(document.querySelectorAll('.npO')).map(function (e) { return e.value.trim(); }).filter(Boolean);
     if (!q) return PS.toast('Write a question'); if (opts.length < 2) return PS.toast('At least 2 options');
+    if (PS._pollBusy) return; PS._pollBusy = true; setTimeout(function () { PS._pollBusy = false; }, 4000);
     PS.G.collection('polls').add({ q: q, opts: opts.map(function (t, i) { return { id: 'o' + i, t: t.slice(0, 50) }; }), votes: {}, by: S.me, at: PS.ts() })
       .then(function (r) { PS.closeModal(); return PS.send({ type: 'poll', pollId: r.id }); }).then(function () { PS.tab('chat'); }).catch(PS.err);
   };

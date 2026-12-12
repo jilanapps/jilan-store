@@ -156,7 +156,7 @@
   // ---------- Polls page ----------
   PS.renderers.polls = function () { $('pollList').innerHTML = S.polls.map(function (p) { return '<div class="poll card" style="margin-top:10px">' + PS.pollHTML(p.id) + (p.by === S.me ? '<button class="btn2" style="margin-top:8px;padding:6px 10px" onclick="PS.delPoll(\'' + p.id + '\')">Delete</button>' : '') + '</div>'; }).join('') || '<div class="card muted">No polls yet.</div>'; };
   $('btnPoll2').onclick = function () { PS.newPoll(); };
-  PS.delPoll = function (id) { if (confirm('Delete this poll?')) G().collection('polls').doc(id).delete().catch(PS.err); };
+  PS.delPoll = function (id) { if (!confirm('Delete this poll?')) return; G().collection('polls').doc(id).delete().catch(PS.err); G().collection('msgs').where('pollId', '==', id).get().then(function (q) { q.forEach(function (d) { d.ref.delete(); }); }).catch(function () {}); };
 
   // ---------- Settings ----------
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];

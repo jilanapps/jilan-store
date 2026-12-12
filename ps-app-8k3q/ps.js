@@ -1,7 +1,7 @@
 // Party Sharty v1.0 — main app
 (function () {
   var L = window.PSL, $ = function (id) { return document.getElementById(id); };
-  var VERSION = '1.0.1';
+  var VERSION = '1.0.2';
   var COL = ['#7c3aed', '#db2777', '#0891b2', '#16a34a', '#ea580c', '#4f46e5'];
   var N = window.PSNative || null; // Android bridge
   var PS = window.PS = { L: L };
