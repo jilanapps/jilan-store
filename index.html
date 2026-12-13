@@ -844,6 +844,18 @@ button.oos{opacity:.5;cursor:not-allowed}
       /* ============ /THEME MANAGER ============ */
 
       var products = [];
+      var catalogReady = false;
+      var pendingSearch = "";
+      (function earlySearch(){
+        var si = document.getElementById('searchInput');
+        var cs = document.getElementById('clearSearch');
+        var go = document.getElementById('searchGo');
+        if (!si) return;
+        si.addEventListener('input', function(){ if (!catalogReady) { pendingSearch = si.value; if (cs) cs.hidden = !si.value; } });
+        si.addEventListener('keydown', function(e){ if (!catalogReady && e.key === 'Enter') { e.preventDefault(); pendingSearch = si.value; } });
+        if (go) go.addEventListener('click', function(){ if (!catalogReady) { pendingSearch = si.value; si.focus(); } });
+        if (cs) cs.addEventListener('click', function(){ if (!catalogReady) { pendingSearch = ''; si.value = ''; cs.hidden = true; si.focus(); } });
+      })();
       var PRODUCTS_URL = "https://jilanapps.github.io/jilan-store/products-lite.json";
       var PRODUCTS_VER = "4.1";
       /* Catalog products.json se live load hota hai taake naye products ke liye naya APK na bhejna pare */
@@ -914,7 +926,8 @@ button.oos{opacity:.5;cursor:not-allowed}
       var activeGroup = "All";
       var showAllGroups = false;
       var GROUP_PREVIEW = 8;
-      var searchTerm = "";
+      var searchTerm = pendingSearch || "";
+      catalogReady = true;
       var pageSize = 24;
       var visibleLimit = pageSize;
       var cart = {};
@@ -1414,6 +1427,7 @@ button.oos{opacity:.5;cursor:not-allowed}
         else if (chatPanel.classList.contains('open')) closeChat();
       });
 
+      if (searchTerm) { searchInput.value = searchTerm; clearSearch.hidden = false; }
       computeGroups();
       renderCatPills();
       renderShowcases();
