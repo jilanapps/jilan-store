@@ -1089,7 +1089,9 @@ button.oos{opacity:.5;cursor:not-allowed}
         var shown = visible.slice(0, visibleLimit);
         resultCount.textContent = visible.length + (visible.length === 1 ? ' product' : ' products') + ' available';
         if (!visible.length) {
-          grid.innerHTML = '<div class="empty-results"><strong>No products found.</strong><br>Try another search.</div>';
+          grid.innerHTML = products.length
+            ? '<div class="empty-results"><strong>No products found.</strong><br>Try another search.</div>'
+            : '<div class="empty-results"><strong>Products load ho rahe hain...</strong><br>Thora intezar karein.</div>';
           catalogMore.hidden = true;
           return;
         }
@@ -1443,14 +1445,24 @@ button.oos{opacity:.5;cursor:not-allowed}
           if (grid) grid.innerHTML = '<div class="empty-results"><strong>Products load nahi ho sakay</strong><br>Internet check karein.<br><br><button class="add-button" type="button" onclick="location.reload()">Dobara koshish karein</button></div>';
           if (rc) rc.textContent = '0 products available';
         }
-        fetch(PRODUCTS_URL + '?v=' + encodeURIComponent(PRODUCTS_VER), {cache: 'default'}).then(function(r){
-          if (!r.ok) throw new Error('HTTP ' + r.status);
-          return r.json();
-        }).then(function(d){
-          if (!d || !d.length) throw new Error('empty');
-          products = d;
-          __boot();
-        }).catch(function(){ fail(); });
+        var tries = 0;
+        function load(){
+          tries++;
+          var url = PRODUCTS_URL + '?v=' + encodeURIComponent(PRODUCTS_VER) + (tries > 1 ? '&r=' + Date.now() : '');
+          fetch(url, {cache: tries > 1 ? 'reload' : 'default'}).then(function(r){
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+          }).then(function(d){
+            if (!d || !d.length) throw new Error('empty');
+            if (catalogReady) return;
+            products = d;
+            __boot();
+          }).catch(function(){
+            if (tries < 3) setTimeout(load, 1500);
+            else fail();
+          });
+        }
+        load();
       })();
     })();
   </script>
