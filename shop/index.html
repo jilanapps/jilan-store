@@ -71,6 +71,19 @@ main{padding:4px 14px 30px;max-width:1100px;margin:0 auto}
 .qty b{min-width:32px;text-align:center;font-size:14.5px;color:var(--txt)}
 .ordbox{background:var(--navy);border:1px solid #2a3458;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.55;margin-top:10px;color:var(--txt)}
 footer{text-align:center;color:var(--muted);font-size:12.5px;padding:26px 14px 40px;border-top:1px solid #1e2a4a}
+
+:root{--line:#2a3458;--line2:#1e2a4a;--imgbg:#16203a;--headbg:rgba(11,17,32,.97)}
+body.light{--navy:#f6f7f9;--navy2:#ffffff;--gold:#b8860b;--gold-d:#96690a;--txt:#16203a;--muted:#5b6b82;--line:#d8dee8;--line2:#e4e9f0;--imgbg:#eef1f5;--headbg:rgba(255,255,255,.97)}
+header{background:var(--headbg)}
+.search,.chip,.f-field input,.f-field textarea,.qty,.ordbox{border-color:var(--line)}
+.card{border-color:var(--line2)}
+.card img,.modal-box img{background:var(--imgbg)}
+.cat{background:var(--line2)}
+.mbtn.copy,.qty button{background:var(--line2)}
+footer{border-top-color:var(--line2)}
+body.light .cod-strip{background:linear-gradient(90deg,#dcfce7,#bbf7d0);color:#14532d}
+body.light .cod-note{color:#166534}
+.theme-btn{margin-left:auto;width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--navy2);color:var(--gold);font-size:19px;cursor:pointer;flex:0 0 auto}
 </style>
 </head>
 <body>
@@ -93,6 +106,7 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:26px 14px 4
   <div class="brand">
     <div class="logo">J</div>
     <h1>Jilan Online Shopping Store<small>Sasta aur mayari — Cash on Delivery</small></h1>
+    <button class="theme-btn" id="themeBtn" type="button" aria-label="Light / Dark mode">☀️</button>
   </div>
   <input class="search" id="search" type="search" placeholder="Product talash karein... (misal: watch, shoes)" autocomplete="off">
 </header>
@@ -151,5 +165,22 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:26px 14px 4
 
 <script src="products.js"></script>
 <script src="app.js"></script>
+
+<script>
+(function(){
+  var btn=document.getElementById('themeBtn');
+  function apply(mode){
+    document.body.classList.toggle('light', mode==='light');
+    if(btn) btn.textContent = mode==='light' ? '🌙' : '☀️';
+    try{ localStorage.setItem('jilan_shop_theme', mode); }catch(e){}
+  }
+  var saved='dark';
+  try{ saved=localStorage.getItem('jilan_shop_theme')||'dark'; }catch(e){}
+  apply(saved);
+  if(btn) btn.addEventListener('click',function(){
+    apply(document.body.classList.contains('light') ? 'dark' : 'light');
+  });
+})();
+</script>
 </body>
 </html>
