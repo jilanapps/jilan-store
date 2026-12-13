@@ -1,7 +1,7 @@
 /* Jilan Online Shopping Store — app logic (no external libraries) */
 (function () {
   'use strict';
-  var WA_NUMBER = '923057867149';
+  var WA_NUMBER = '923007379385';
   var PAGE_SIZE = 30;
 
   var grid = document.getElementById('grid');
@@ -24,6 +24,18 @@
   backdrop.addEventListener('click', function (e) { if (e.target === backdrop) closeModal(); });
 
   var activeCat = 'Sab';
+  var backSteps = 0;
+  function pushBackStep() {
+    try { history.pushState({ jilanPanel: true }, ''); backSteps++; } catch (e) {}
+  }
+  function popBackStep() {
+    if (backSteps > 0) { backSteps--; try { history.back(); } catch (e) {} }
+  }
+  window.addEventListener('popstate', function () {
+    if (backSteps > 0) backSteps--;
+    if (formBackdrop.classList.contains('open')) { closeForm(true); return; }
+    if (backdrop.classList.contains('open')) { closeModal(true); return; }
+  });
   var query = '';
   var filtered = [];
   var shown = 0;
@@ -49,11 +61,10 @@
   }
 
   function itemCode(p) {
-    var m = String(p.link || '').match(/(\d+)\/?$/);
-    return m ? m[1] : '';
+    return p.code ? String(p.code) : '';
   }
 
-  /* Order message — bilkul purana format, bas Markaz link ki jagah Item Code
+  /* Order message — bilkul purana format, sirf Item Code jata hai
      (link customer ko nazar a jata tha; code se product foran mil jata hai). */
   function orderMsg(cust, p, qty) {
     var code = itemCode(p);
@@ -126,12 +137,15 @@
     mCat.textContent = p.cat;
     mName.textContent = p.name;
     mPrice.textContent = fmtRs(p.price);
+    if (!backdrop.classList.contains('open')) pushBackStep();
     backdrop.classList.add('open');
     document.body.style.overflow = 'hidden';
   }
 
-  function closeModal() {
+  function closeModal(fromBack) {
+    var wasOpen = backdrop.classList.contains('open');
     backdrop.classList.remove('open');
+    if (wasOpen && !fromBack) popBackStep();
     document.body.style.overflow = '';
     currentProduct = null;
   }
@@ -189,11 +203,14 @@
     var code = itemCode(p);
     fSummary.innerHTML = '<b>' + esc(p.name) + '</b><br>' + fmtRs(p.price) +
       (code ? ' • Item Code: JLN-' + code : '') + '<br><span style="color:var(--muted)">Cash on Delivery</span>';
+    if (!formBackdrop.classList.contains('open')) pushBackStep();
     formBackdrop.classList.add('open');
     document.body.style.overflow = 'hidden';
   }
-  function closeForm() {
+  function closeForm(fromBack) {
+    var wasOpen = formBackdrop.classList.contains('open');
     formBackdrop.classList.remove('open');
+    if (wasOpen && !fromBack) popBackStep();
     document.body.style.overflow = '';
     formProduct = null;
   }
