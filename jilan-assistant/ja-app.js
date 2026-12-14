@@ -670,8 +670,9 @@ function startVoice() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) { vout('<div class="note">⚠️ Voice is not supported in this browser — it works in the Android app. You can type commands below.</div>'); if (convo.on) convoStop(true); return; }
   if (listening) { try { recog.stop(); } catch (e) {} resetVoiceUI(); return; }
-  recog = new SR(); recog.lang = vLang; recog.interimResults = true; recog.maxAlternatives = 3;
-  recog.onresult = e => { let interim = "", fin = null; for (let i = e.resultIndex; i < e.results.length; i++) { if (e.results[i].isFinal) fin = Array.from(e.results[i]).map(a => a.transcript); else interim += e.results[i][0].transcript; } if (interim) $("micState").textContent = "🗣️ " + interim; if (fin) { clearTimeout(listenTimer); runVoiceAlts(fin); } };
+  /* web 2.3.15: 5 alternatives, highest-confidence first (Dr Asif: "sunta bhi theek nahi hai") */
+  recog = new SR(); recog.lang = vLang; recog.interimResults = true; recog.maxAlternatives = 5;
+  recog.onresult = e => { let interim = "", fin = null; for (let i = e.resultIndex; i < e.results.length; i++) { if (e.results[i].isFinal) fin = Array.from(e.results[i]).sort((a, b) => (b.confidence || 0) - (a.confidence || 0)).map(a => a.transcript); else interim += e.results[i][0].transcript; } if (interim) $("micState").textContent = "🗣️ " + interim; if (fin) { clearTimeout(listenTimer); runVoiceAlts(fin); } };
   recog.onerror = e => voiceFail(e.error === "not-allowed" ? "Allow microphone permission" : e.error === "no-speech" ? L("Awaz nahi aayi", "No speech heard") : e.error === "network" ? "Voice needs internet in this browser" : L("Samajh nahi aaya, dobara bolein", "Could not understand, try again"));
   recog.onend = () => { if (listening) voiceFail(L("Ruk gaya — dobara try karein", "Stopped — try again")); };
   listening = true; $("micBig").classList.add("lis"); orbState("listen"); $("micState").textContent = "Listening… speak";

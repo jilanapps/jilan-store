@@ -9,7 +9,22 @@
   "use strict";
   var nf = function (n) { try { return N.fn(n); } catch (e) { return false; } };
   var vcAvail = function () { return hasBridge() && nf("vcStart"); };
-  var VC = { on: false, gen: 0, q: [], playing: false, cur: null, waitPhone: false, think: false, last: 0, poll: null, img: null, turns: [], first: "", rest: "", spokeFirst: false, ended: false, sess: 0, asking: false, askQ: [], busy: 0 };
+  var VC = { on: false, gen: 0, q: [], playing: false, cur: null, waitPhone: false, think: false, last: 0, poll: null, img: null, turns: [], first: "", rest: "", spokeFirst: false, ended: false, sess: 0, asking: false, askQ: [], busy: 0, bargeT: null, speechAt: 0 };
+  /* web 2.3.15: barge-in must be confirmed. A short/light noise used to stop the reply voice and
+     cancel the work in progress at once (Dr Asif 2026-12-14). Now the voice only stops when speech
+     is still going after ~550 ms, or when a real transcript arrives. Noise segments end before
+     that (vcOnNoise / vcOnUtterance) and cancel the pending interrupt. */
+  var BARGE_MS = 550;
+  function cancelBarge() { if (VC.bargeT) { clearTimeout(VC.bargeT); VC.bargeT = null; } }
+  function armBarge() {
+    if (VC.bargeT || !speaking()) return;
+    VC.bargeT = setTimeout(function () {
+      VC.bargeT = null;
+      if (!VC.on || !speaking()) return;
+      hush(); setPhase("listen");
+      var h = document.getElementById("orbHint"); if (h) h.textContent = LL("Sun raha hoon…", "Listening…");
+    }, BARGE_MS);
+  }
   window.__vc = VC;
   var SILENCE_MS = 20000;
   var END_RE = /^\s*(bas|bus|bss|bas karo|bas kro|bas kar do|band karo|band kro|band kar do|bnd kro|ruk jao|stop|stop it|khuda hafiz|khudahafiz|allah hafiz|bye|bye bye|goodbye|theek hai bas|thik hai bas|ok bas|chalo bas|بس|بس کرو|بس کر دو|بند کرو|بند کر دو|رک جاؤ|خدا حافظ|اللہ حافظ|बस|बंद करो)\s*[.!۔,،]*\s*(jilan|جیلان)?\s*[.!۔]*\s*$/i;
@@ -178,7 +193,8 @@
   /* ---------- Gemini: voice -> text ---------- */
   async function transcribe(b64) {
     var key = localStorage.getItem(LS_KEY); if (!key) return { err: "nokey" };
-    var prompt = "Transcribe this short voice message exactly as it was spoken. The speaker usually talks in Urdu, Roman Urdu, Punjabi, Saraiki or English, often mixed. Write Urdu, Punjabi and Saraiki words in Urdu script and English words in English letters. Output ONLY the spoken words, nothing else. If there is no clear human speech meant for an assistant (silence, noise, TV, music, a beep), output exactly: <none>";
+    /* web 2.3.15: richer prompt + the full Flash model first (not Flash-Lite) — Dr Asif: "sunta bhi theek nahi hai" */
+    var prompt = "Transcribe this short voice message exactly as it was spoken, word for word. The speaker is a Pakistani man talking to his assistant named Jilan; he usually speaks Urdu, Roman Urdu, Punjabi, Saraiki or English, often mixed in one sentence. Write Urdu, Punjabi and Saraiki words in Urdu script and English words in English letters. Keep names, app names (WhatsApp, YouTube, Facebook, TikTok, Jilan, Rah-e-Noor), numbers, times and amounts exactly as spoken; write numbers as digits. Do not translate, do not correct grammar, do not add or drop words. If a word is unclear, write the most likely Urdu/Roman Urdu word that fits the sentence. Output ONLY the spoken words, nothing else. If there is no clear human speech meant for an assistant (silence, background noise, TV, music, a beep, someone else talking far away), output exactly: <none>";
     var rr = await aiRun(async function (m) {
       var ctl = new AbortController(), tm = setTimeout(function () { ctl.abort(); }, 12000);
       try {
@@ -194,7 +210,7 @@
         }
         return { status: r.status, ok: r.ok, j: j };
       } finally { clearTimeout(tm); }
-    });
+    }, (typeof GEMINI_MODEL !== "undefined" && GEMINI_MODEL) ? [GEMINI_MODEL, "gemini-3.5-flash-lite", "gemini-2.5-flash-lite"] : undefined);
     if (!rr || !rr.ok) return { err: (rr && rr.status === 429) ? "quota" : "net" };
     var p = ((((rr.j || {}).candidates || [])[0] || {}).content || {}).parts || [];
     var t = p.filter(function (x) { return !x.thought; }).map(function (x) { return x.text || ""; }).join("").trim();
@@ -331,6 +347,7 @@
     if (!localStorage.getItem(LS_KEY)) { try { toast(LL("Voice chat ke liye pehle AI chat me apni Gemini key lagayein", "Add your Gemini key in AI chat first"), "warn"); } catch (e) {} return false; }
     var ok = false; try { ok = !!Assistant.vcStart(); } catch (e) {}
     if (!ok) return false; // mic permission popup or no mic — the old way is not started (it beeps)
+    cancelBarge();
     VC.on = true; VC.ended = false; VC.turns = []; VC.gen++; VC.sess++; VC.asking = false; VC.askQ = []; VC.busy = 0; VC.last = Date.now(); VC.q = []; VC.playing = false; VC.think = false;
     convo.on = true; convo.fails = 0; convo.gen++; convo.hfWas = false;
     try { if (curTab !== "s-home") go("s-home"); } catch (e) {}
@@ -346,6 +363,7 @@
   }
   function end(quiet, bySilence) {
     if (!VC.on) return;
+    cancelBarge();
     VC.on = false; VC.ended = true; clearInterval(VC.poll); VC.sess++; VC.askQ = []; VC.asking = false;
     try { N.call("vcStop"); } catch (e) {}
     hush();
@@ -392,36 +410,43 @@
   /* ---------- native events ---------- */
   window.vcOnSpeechStart = function () {
     if (!VC.on) return;
-    VC.last = Date.now();
-    if (speaking()) hush(); // barge-in
-    setPhase("listen");
-    var h = document.getElementById("orbHint"); if (h) h.textContent = LL("Sun raha hoon…", "Listening…");
+    VC.last = Date.now(); VC.speechAt = Date.now();
+    /* web 2.3.15: do NOT stop the reply voice on the first blip. Light/short noise ends before
+       BARGE_MS and cancels the interrupt; only sustained speech (or a real transcript) hushes. */
+    if (speaking()) { armBarge(); return; }
+    if (!VC.think && !VC.asking) setPhase("listen");
+    var h = document.getElementById("orbHint"); if (h && !VC.asking) h.textContent = LL("Sun raha hoon…", "Listening…");
   };
-  window.vcOnNoise = function () { if (VC.on && !speaking() && !VC.think) setPhase("listen"); };
+  window.vcOnNoise = function () {
+    cancelBarge(); // it was only noise — the reply voice / pending work carries on
+    if (VC.on && !speaking() && !VC.think && !VC.asking) setPhase("listen");
+  };
   window.vcOnError = function () { if (VC.on) { end(true); try { toast(LL("Mic band ho gaya — orb dobara dabayein", "Microphone stopped — tap the orb again"), "warn"); } catch (e) {} } };
   window.vcOnUtterance = async function () {
     if (!VC.on) return;
+    cancelBarge(); // segment ended; interrupt only if the transcript turns out to be real speech
     var wav = ""; try { wav = Assistant.vcTake(); } catch (e) {}
     if (!wav) return;
     var s = VC.sess; VC.last = Date.now(); VC.busy++;
-    if (speaking()) hush(); // barge-in only stops the voice that is talking
-    if (!VC.asking) { VC.think = true; setPhase("think"); }
-    var u = addBubble("u", '<span class="spin"></span>');
+    /* web 2.3.15: no hush and no bubble yet — a noise segment must not stop the reply voice,
+       cancel the pending answer, or flicker a listening bubble on screen. */
+    if (!VC.asking && !speaking()) { VC.think = true; setPhase("think"); }
     var r = await transcribe(wav);
     VC.busy = Math.max(0, VC.busy - 1);
     if (!VC.asking) VC.think = false;
-    if (!VC.on || s !== VC.sess) { if (u && u.parentNode) u.parentNode.removeChild(u); return; }
+    if (!VC.on || s !== VC.sess) return;
     if (r.err) {
-      if (u && u.parentNode) u.parentNode.removeChild(u);
+      if (VC.speechAt && Date.now() - VC.speechAt < 900 && r.err === "net") { if (!VC.asking && !speaking()) setPhase("listen"); return; } // short noise + network hiccup: stay silent
       var m = r.err === "nokey" ? LL("Pehle Gemini key lagayein.", "Add your Gemini key first.") : r.err === "quota" ? LL("Google ki had poori ho gayi, thori der baad.", "Google limit reached, try a bit later.") : LL("Internet slow hai, dobara bolein.", "Network is slow, please say it again.");
-      addBubble("a err", esc2(m)); if (!VC.asking) sayQ(m); return;
+      addBubble("a err", esc2(m)); if (!VC.asking && !speaking()) sayQ(m); return;
     }
     var t = String(r.text || "").trim();
-    if (!t) { if (u && u.parentNode) u.parentNode.removeChild(u); if (!VC.asking && !speaking()) setPhase("listen"); return; }
-    if (u) u.textContent = t;
+    if (!t) { if (!VC.asking && !speaking()) setPhase("listen"); return; } // noise: nothing was cancelled
+    if (!END_RE.test(t) && t.replace(/[\s.,!?؟۔،]/g, "").length < 3) { if (!VC.asking && !speaking()) setPhase("listen"); return; } // tiny fragment
+    if (speaking()) hush(); // confirmed real speech: now stop the reply voice (barge-in)
+    var u = addBubble("u", esc2(t));
     VC.last = Date.now();
     if (END_RE.test(t)) { end(false); return; }
-    if (VC.asking && t.replace(/[\s.,!?؟۔،]/g, "").length < 3) { if (u && u.parentNode) u.parentNode.removeChild(u); return; } // tiny noise while waiting
     if (VC.askQ.length >= 3) VC.askQ.shift();
     VC.askQ.push({ t: t, u: u });
     if (VC.asking && u) { u.style.opacity = ".75"; }
