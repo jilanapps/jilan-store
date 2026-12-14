@@ -79,7 +79,10 @@
       add += " Main official website of Jilan Apps Official is https://jilanapps.com — give it when the user asks for the Jilan Apps Official / company / main website (speech may mishear it as Zilaan Apps, Jalal Apps, Jio app official).";
       add += " To OPEN one of these websites for the user, start your reply with ONE line exactly like: ACTION {\"action\":\"url\",\"url\":\"<one of the links above>\"} then one short sentence.";
       if (al.length) {
-        add += " The Jilan App Store (" + (inf.sites.filter(function (x) { return x.id === "apps"; })[0] || {}).url + ") currently has " + al.length + " apps: " + al.map(function (x) { return x.n; }).join(", ") + ".";
+        /* web 2.3.14 (speed): the full app-name list (~219 names) goes only with app/store questions;
+           normal chat answers start much faster without it. Mentioned-app details still always included. */
+        var appQ = /\b(app|apps|store|download|install|link|website|site|jilan)\b|ایپ|اسٹور|ڈاؤن لوڈ|لنک/i.test(String(q || ""));
+        if (appQ) add += " The Jilan App Store (" + (inf.sites.filter(function (x) { return x.id === "apps"; })[0] || {}).url + ") currently has " + al.length + " apps: " + al.map(function (x) { return x.n; }).join(", ") + ".";
         var hit = appsFor(q || "");
         if (hit.length) add += " Details of apps mentioned now: " + hit.map(function (x) { return x.n + " v" + x.v + " — " + x.d + " Link: " + x.w; }).join(" || ") + ". When asked for an app's link give its Link above.";
       }

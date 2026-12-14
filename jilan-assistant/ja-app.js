@@ -652,7 +652,7 @@ let voiceMode = "cmd"; // cmd | task | aichat | dictate
 let recog = null, listenTimer = null;
 let vLang = "en-IN"; // v2.0.1: set from Settings > Language by ja-v201.js
 function updVLangBtns() {}
-function vout(html) { const o = $("voiceOut"); if (o) o.innerHTML = html; const b = $("convoOut"); if (b && convo.on) b.innerHTML = html; }
+function vout(html) { const o = $("voiceOut"); if (o) o.innerHTML = html; const b = $("convoOut"); if (b && convo.on) { /* web 2.3.14: append, never wipe earlier voice messages */ const prev = b.querySelector(".convoNote:last-of-type"); if (prev && /spin|Asking AI/.test(prev.innerHTML)) prev.remove(); const n = document.createElement("div"); n.className = "convoNote"; n.style.margin = "4px 0"; n.innerHTML = html; b.appendChild(n); while (b.children.length > 40) b.removeChild(b.firstChild); } }
 function resetVoiceUI() { listening = false; clearTimeout(listenTimer); listenTimer = null; $("micBig").classList.remove("lis"); if (!convo.on) orbState("idle"); $("micState").textContent = "Tap the mic…"; }
 function voiceFail(msg) {
   resetVoiceUI();
@@ -831,8 +831,8 @@ function convoAfterSpeak() { // called after a reply was spoken (or shown)
 }
 function convoAfterFail(msg) {
   convo.fails++;
-  if (convo.fails >= 3) { $("convoOut").innerHTML = '<div class="note">😴 No speech for a while — voice mode stopped. Tap the orb to talk again.</div>'; convoStop(true); return; }
-  $("convoOut").innerHTML = '<div class="note">… ' + esc(msg) + "</div>";
+  if (convo.fails >= 3) { const b3 = $("convoOut"); const d3 = document.createElement("div"); d3.className = "cv a"; d3.textContent = "😴 No speech for a while — voice mode stopped. Tap the orb to talk again."; b3.appendChild(d3); convoStop(true); return; }
+  { const b4 = $("convoOut"); const n4 = document.createElement("div"); n4.className = "convoNote"; n4.style.margin = "4px 0"; n4.innerHTML = '<div class="note">… ' + esc(msg) + "</div>"; b4.appendChild(n4); }
   setTimeout(convoListen, 400);
 }
 let lastSpokenLen = 0;

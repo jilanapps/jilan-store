@@ -33,7 +33,7 @@ async function aiRun(fn, chain) {
       const gone = x.status === 404 || /not found|not supported/i.test(msg);
       if (gone && !/tool|search|ground/i.test(msg)) break;           // model missing → next model
       if (!aiTransient(x.status) && !/overload|high demand|unavailable|try again/i.test(msg)) return x; // real error (key etc.) → stop
-      if (t + 1 < tries) await aiWait(1200);
+      if (t + 1 < tries) await aiWait(600);
     }
   }
   return last || { status: 0, ok: false, j: null, net: true };
@@ -80,7 +80,7 @@ onVoiceError = function (c) {
     vRetry++; if (langBad) Sraw("ja_vinbad_" + vm, "1");
     vLang = "ur-PK"; resetVoiceUI();
     const m = langBad ? "This phone can't recognise " + LANG_NAME[vm] + " speech — listening in Urdu now, please say it again" : "Didn't catch that — listening in Urdu now, please say it again";
-    if (convo.on) { $("convoOut").innerHTML = '<div class="note">🎙️ ' + esc(m) + "</div>"; setTimeout(() => { if (convo.on) convoListen(); }, 350); }
+    if (convo.on) { const cb = $("convoOut"); const cn = document.createElement("div"); cn.className = "convoNote"; cn.innerHTML = '<div class="note">🎙️ ' + esc(m) + "</div>"; cb.appendChild(cn); setTimeout(() => { if (convo.on) convoListen(); }, 350); }
     else { vout('<div class="note">🎙️ ' + esc(m) + "</div>"); setTimeout(startVoice, 350); }
     return;
   }
@@ -88,7 +88,7 @@ onVoiceError = function (c) {
     vRetry++; vLang = vLang === "ur-PK" ? "en-IN" : "ur-PK";
     resetVoiceUI();
     const m = vLang === "ur-PK" ? "Didn't catch that — listening in Urdu now, please say it again" : "Didn't catch that — listening in English now, please say it again";
-    if (convo.on) { $("convoOut").innerHTML = '<div class="note">🎙️ ' + esc(m) + "</div>"; setTimeout(() => { if (convo.on) convoListen(); }, 350); }
+    if (convo.on) { const cb = $("convoOut"); const cn = document.createElement("div"); cn.className = "convoNote"; cn.innerHTML = '<div class="note">🎙️ ' + esc(m) + "</div>"; cb.appendChild(cn); setTimeout(() => { if (convo.on) convoListen(); }, 350); }
     else { vout('<div class="note">🎙️ ' + esc(m) + "</div>"); setTimeout(startVoice, 350); }
     return;
   }
@@ -288,8 +288,8 @@ sysPrompt = function (q) {
     " Keep answers short, clear and useful (2-5 sentences unless asked for more). Never invent Quran verses, hadith or references; if unsure, say so. You cannot see the user's screen or read inside other apps, but this app CAN open any installed app (WhatsApp, YouTube, Facebook, camera, settings, etc.), make calls and send WhatsApp messages — never say you cannot open apps or lack access to them. When the user asks to open, start or turn on an app, start your reply with ONE line exactly like: ACTION {\"action\":\"open\",\"app\":\"whatsapp\"} (app = the app's English name), then one short sentence in the user's language." +
     (mem.length ? "\n\nThings the user told you earlier (on-phone memory — use them when relevant, e.g. \"you told me…\"; never claim to remember anything else):\n- " + mem.join("\n- ") : "");
 };
-const LIVE_RE = /\b(research|search|search karo|google|google karo|talash|dhoondo|dhundo|look up|find out|online check)\b|ریسرچ|تلاش|سرچ|گوگل|\b(news|khabar|khabrein|headlines?|latest|today|tonight|aaj|abhi|current(ly)?|price|prices|rate|rates|qeemat|keemat|score|match|weather|mausam|forecast|dollar|gold|sona|petrol|diesel|election|won|winner|stock|bitcoin|crypto|result|results|2026|2027|this week|yesterday|kal ka|live)\b|خبر|قیمت|ریٹ|आज|खबर|اخبار|سعر/i;
-const AI_TIMEOUT = 20000, AI_FIRST = 10000; // AI_FIRST: max wait for the first words of a reply
+const LIVE_RE = /\b(research|search|search karo|google|google karo|talash|dhoondo|dhundo|look up|find out|online check)\b|ریسرچ|تلاش|سرچ|گوگل|\b(news|khabar|khabrein|headlines?|latest|price|prices|rate|rates|qeemat|keemat|score|weather|mausam|forecast|dollar|gold|sona|petrol|diesel|election|stock|bitcoin|crypto|result|results|2026|2027|live)\b|خبر|قیمت|ریٹ|खबर|اخبار|سعر/i; /* web 2.3.14: bare aaj/abhi/today removed — casual chat no longer waits for a live search; NEEDSEARCH fallback remains */
+const AI_TIMEOUT = 20000, AI_FIRST = 7000; // AI_FIRST: max wait for the first words of a reply
 function thinkOff(model) { return localStorage.getItem("ja_nothink_" + model) === "1"; }
 /** v2.1.3: one Gemini chat call — low thinking (faster), 20 s timeout, streamed text when the page asked for it (window.aiOnChunk) */
 async function geminiCall2(contents, model, live, q, noThink) {
@@ -340,8 +340,8 @@ async function geminiCall2(contents, model, live, q, noThink) {
 geminiCall = function (contents, model) { return geminiCall2(contents, model, false, ""); };
 /* v2.2.6: one shared conversation (AI chat + Home voice) — last ~20 turns within a size budget; images as short text; roles merged */
 function jaBuildHist() {
-  const a = getChat().filter(m => !m.err && !m.gvid), out = []; let budget = 16000;
-  for (let i = a.length - 1; i >= 0 && out.length < 40; i--) {
+  const a = getChat().filter(m => !m.err && !m.gvid), out = []; let budget = 9000;
+  for (let i = a.length - 1; i >= 0 && out.length < 24; i--) {
     const m = a[i]; let t = m.gimg ? "[I created an image for the user: " + String(m.cap || m.t || "").slice(0, 200) + "]" : String(m.t || "");
     if (!t.trim()) continue; t = t.slice(0, 2500); budget -= t.length; if (budget < 0 && out.length) break;
     out.unshift({ role: m.r === "u" ? "user" : "model", parts: [{ text: t }] });

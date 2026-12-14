@@ -83,7 +83,7 @@
   function addBubble(cls, html) {
     var o = box(); if (!o) return null;
     var d = document.createElement("div"); d.className = "cv " + cls; d.setAttribute("dir", "auto"); d.innerHTML = html; o.appendChild(d);
-    while (o.querySelectorAll(".cv").length > 12) { var f = o.querySelector(".cv"); f.parentNode.removeChild(f); }
+    while (o.querySelectorAll(".cv").length > 30) { var f = o.querySelector(".cv"); f.parentNode.removeChild(f); }
     try { d.scrollIntoView({ block: "end", behavior: "smooth" }); } catch (e) {}
     return d;
   }
@@ -182,9 +182,16 @@
     var rr = await aiRun(async function (m) {
       var ctl = new AbortController(), tm = setTimeout(function () { ctl.abort(); }, 12000);
       try {
-        var r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent?key=" + encodeURIComponent(key), { method: "POST", signal: ctl.signal, headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ contents: [{ role: "user", parts: [{ inline_data: { mime_type: "audio/wav", data: b64 } }, { text: prompt }] }], generationConfig: { temperature: 0 } }) });
+        /* web 2.3.14 (speed): low thinking for transcription; if a model rejects it, retry once without */
+        var gc = { temperature: 0 }; if (/gemini-3/.test(m) && localStorage.getItem("ja_nothink_" + m) !== "1") gc.thinkingConfig = { thinkingLevel: "low" };
+        var mk = function (g) { return fetch("https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent?key=" + encodeURIComponent(key), { method: "POST", signal: ctl.signal, headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: [{ role: "user", parts: [{ inline_data: { mime_type: "audio/wav", data: b64 } }, { text: prompt }] }], generationConfig: g }) }); };
+        var r = await mk(gc);
         var j = null; try { j = await r.json(); } catch (e) {}
+        if (r.status === 400 && gc.thinkingConfig && /think/i.test((j && j.error && j.error.message) || "")) {
+          try { localStorage.setItem("ja_nothink_" + m, "1"); } catch (e) {}
+          r = await mk({ temperature: 0 }); j = null; try { j = await r.json(); } catch (e) {}
+        }
         return { status: r.status, ok: r.ok, j: j };
       } finally { clearTimeout(tm); }
     });
@@ -327,7 +334,7 @@
     VC.on = true; VC.ended = false; VC.turns = []; VC.gen++; VC.sess++; VC.asking = false; VC.askQ = []; VC.busy = 0; VC.last = Date.now(); VC.q = []; VC.playing = false; VC.think = false;
     convo.on = true; convo.fails = 0; convo.gen++; convo.hfWas = false;
     try { if (curTab !== "s-home") go("s-home"); } catch (e) {}
-    var o = box(); if (o) { o.classList.remove("hidden"); o.innerHTML = ""; }
+    var o = box(); if (o) { o.classList.remove("hidden"); /* web 2.3.14: keep earlier voice messages on the home screen (Dr Asif: next message removed the previous one) */ var stale = o.querySelectorAll(".cv.thinking"); stale.forEach(function (n) { n.parentNode.removeChild(n); }); }
     bar(); setPhase("listen");
     clearInterval(VC.poll);
     VC.poll = setInterval(function () {

@@ -215,17 +215,27 @@
   try {
     convoAsk = async function (text) {
       var g = convo.gen, my = ++cseq; orbPhase("think");
-      $("convoOut").innerHTML = '<div class="cv u" dir="auto">' + esc(text) + '</div><div class="cv a thinking"><span class="spin"></span> Thinking…</div>';
-      window.aiOnChunk = function (t) { if (!convo.on || g !== convo.gen || my !== cseq) return; var b = document.querySelector("#convoOut .cv.a.thinking"); if (b) { b.classList.add("streaming"); b.setAttribute("dir", "auto"); b.textContent = t; } };
+      /* web 2.3.14: append bubbles — earlier voice messages stay on the home screen, like typed ones */
+      var box = $("convoOut"); box.classList.remove("hidden");
+      var ub = document.createElement("div"); ub.className = "cv u"; ub.setAttribute("dir", "auto"); ub.textContent = text; box.appendChild(ub);
+      var ab = document.createElement("div"); ab.className = "cv a thinking"; ab.setAttribute("dir", "auto"); ab.innerHTML = '<span class="spin"></span> Thinking…'; box.appendChild(ab);
+      while (box.querySelectorAll(".cv").length > 30) { var f0 = box.querySelector(".cv"); if (!f0 || f0 === ub) break; f0.parentNode.removeChild(f0); }
+      try { ab.scrollIntoView({ block: "end", behavior: "smooth" }); } catch (e) {}
+      window.aiOnChunk = function (t) { if (!convo.on || g !== convo.gen || my !== cseq) return; ab.classList.add("streaming"); ab.textContent = t; };
       var r; try { r = await aiAsk(text, null); } catch (e) { r = { text: "⚠️ Something went wrong, please try again.", err: true }; } finally { window.aiOnChunk = null; }
       if (r && r.stale) { try { renderChat(); } catch (e) {} return; }
       if (!convo.on || g !== convo.gen || my !== cseq) return;
-      $("convoOut").innerHTML = '<div class="cv u" dir="auto">' + esc(text) + "</div>" + (r.err ? '<div class="cv a err"><i class="ic" data-ic="info"></i><div dir="auto">' + esc(cleanErr(r.text)) + (r.retry ? '<div class="row" style="margin-top:10px"><button class="btn ghost sm" id="convoRetry">↻ Retry</button></div>' : "") + "</div></div>" : '<div class="cv a" dir="auto">' + esc(r.text) + "</div>");
-      if (r.retry && $("convoRetry")) $("convoRetry").onclick = function () {
-        dropErrPair(r.retry);
-        if (!convo.on) { convo.on = true; convo.fails = 0; convo.gen++; $("convoOut").classList.remove("hidden"); }
-        convoAsk(r.retry);
-      };
+      ab.className = "cv a" + (r.err ? " err" : "");
+      if (r.err) {
+        ab.innerHTML = '<i class="ic" data-ic="info"></i><div dir="auto">' + esc(cleanErr(r.text)) + (r.retry ? '<div class="row" style="margin-top:10px"><button class="btn ghost sm" type="button">↻ Retry</button></div>' : "") + "</div>";
+        var rb = ab.querySelector("button");
+        if (r.retry && rb) rb.onclick = function () {
+          dropErrPair(r.retry);
+          if (!convo.on) { convo.on = true; convo.fails = 0; convo.gen++; $("convoOut").classList.remove("hidden"); }
+          convoAsk(r.retry);
+        };
+      } else ab.textContent = r.text;
+      try { ab.scrollIntoView({ block: "end", behavior: "smooth" }); } catch (e) {}
       try { renderChat(); } catch (e) {}
       if (r.err) { try { nspeak(cleanErr(r.text)); } catch (e) {} convoStop(true); try { orbPhase(""); orbState("idle"); } catch (e) {} return; }
       nspeak(r.speak || r.text); convoAfterSpeak();
