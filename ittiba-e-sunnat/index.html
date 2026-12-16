@@ -585,6 +585,130 @@ html[dir="ltr"] .tz-force{text-align:left}
         <div class="dnote" id="dNote" data-noi></div>
       </div>
     </div>
+    <div class="card" id="prayerTimes" data-noi dir="ltr" style="text-align:left;border-top:4px solid var(--saffron)">
+      <style>
+      #prayerTimes h2{text-align:center;margin:2px 0}
+      #prayerTimes .pt-sub{text-align:center;color:var(--muted);font-size:.9em;margin:4px 0 10px}
+      #prayerTimes .pt-next{background:#141414;color:#ffffff;border-radius:12px;padding:12px;text-align:center;margin:10px 0}
+      #prayerTimes .pt-next b{color:var(--saffron);font-size:1.25em}
+      #prayerTimes .pt-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+      #prayerTimes .pt-row{display:flex;justify-content:space-between;gap:8px;background:#ffffff;border:1px solid rgba(20,20,20,.14);border-radius:10px;padding:10px}
+      #prayerTimes .pt-row.on{border:2px solid var(--saffron);background:rgba(208,112,31,.10)}
+      #prayerTimes .pt-name{font-weight:700}
+      #prayerTimes .pt-ur{color:var(--muted);font-size:.85em}
+      #prayerTimes .pt-time{font-weight:800;white-space:nowrap}
+      #prayerTimes .pt-controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+      #prayerTimes select,#prayerTimes input{padding:10px;border:1px solid rgba(20,20,20,.3);border-radius:9px;background:#ffffff;color:#141414;max-width:100%}
+      #prayerTimes .pt-note{font-size:.85em;color:var(--muted);line-height:1.7;margin-top:10px}
+      @media(max-width:520px){#prayerTimes .pt-grid{grid-template-columns:1fr}}
+      </style>
+      <h2>Prayer Times</h2>
+      <div class="pt-sub" id="ptDate">Today</div>
+      <div class="pt-next" id="ptNext">Loading prayer times...</div>
+      <div class="pt-grid" id="ptGrid"></div>
+      <div class="pt-controls">
+        <button class="btn btn-primary" type="button" id="ptGps">Use My Location</button>
+        <select id="ptCity" aria-label="Select city">
+          <option value="">Select City</option>
+          <option value="30.1575,71.5249,Multan">Multan</option>
+          <option value="31.5204,74.3587,Lahore">Lahore</option>
+          <option value="24.8608,67.0011,Karachi">Karachi</option>
+          <option value="33.7294,73.0931,Islamabad">Islamabad</option>
+          <option value="31.4504,73.1350,Faisalabad">Faisalabad</option>
+          <option value="34.0151,71.5249,Peshawar">Peshawar</option>
+          <option value="30.1798,66.9750,Quetta">Quetta</option>
+          <option value="32.1877,74.1945,Gujranwala">Gujranwala</option>
+          <option value="33.5651,73.0169,Rawalpindi">Rawalpindi</option>
+          <option value="25.3960,68.3578,Hyderabad">Hyderabad</option>
+          <option value="29.3956,71.6836,Bahawalpur">Bahawalpur</option>
+          <option value="30.5852,71.1499,Basti Malook">Basti Malook</option>
+        </select>
+      </div>
+      <div class="pt-controls">
+        <input id="ptLat" type="number" step="0.0001" placeholder="Latitude" aria-label="Latitude">
+        <input id="ptLng" type="number" step="0.0001" placeholder="Longitude" aria-label="Longitude">
+        <button class="btn" type="button" id="ptManual">Set Location</button>
+      </div>
+      <div class="pt-note" id="ptLoc">Location: Multan (default)</div>
+      <div class="pt-note">Calculation: Karachi method, Hanafi Asar. Tahajjud time is the start of the last third of the night. Ishraq is 20 minutes after sunrise. Chasht is shown at the first quarter of the day. Times are calculated offline on your device.</div>
+    </div>
+<script>
+(function(){
+var D=Math.PI/180;
+function fix(a){a%=360;return a<0?a+360:a}
+function fixh(a){a%=24;return a<0?a+24:a}
+function sin(a){return Math.sin(a*D)} function cos(a){return Math.cos(a*D)}
+function tan(a){return Math.tan(a*D)} function asin(a){return Math.asin(a)/D}
+function acos(a){return Math.acos(Math.max(-1,Math.min(1,a)))/D}
+function atan2(y,x){return Math.atan2(y,x)/D}
+function julian(y,m,d){if(m<=2){y--;m+=12}var A=Math.floor(y/100),B=2-A+Math.floor(A/4);return Math.floor(365.25*(y+4716))+Math.floor(30.6001*(m+1))+d+B-1524.5}
+function sunPos(jd){var d=jd-2451545,g=fix(357.529+0.98560028*d),q=fix(280.459+0.98564736*d),L=fix(q+1.915*sin(g)+0.020*sin(2*g)),e=23.439-0.00000036*d,RA=fixh(atan2(cos(e)*sin(L),cos(L))/15),decl=asin(sin(e)*sin(L)),eqt=q/15-RA;return{decl:decl,eqt:eqt}}
+function midDay(jd,t){return fixh(12-sunPos(jd+t).eqt)}
+function angleTime(jd,angle,lat,t,dir){var decl=sunPos(jd+t).decl,noon=midDay(jd,t),x=(-sin(angle)-sin(decl)*sin(lat))/(cos(decl)*cos(lat));if(x<-1||x>1)return NaN;var ha=acos(x)/15;return noon+(dir<0?-ha:ha)}
+function asrTime(jd,factor,lat,t){var decl=sunPos(jd+t).decl,angle=-Math.atan(1/(factor+tan(Math.abs(lat-decl))))/D;return angleTime(jd,angle,lat,t,1)}
+function calc(date,lat,lng,tz){
+ var jd=julian(date.getFullYear(),date.getMonth()+1,date.getDate())-lng/(15*24);
+ var t={fajr:5/24,sunrise:6/24,zohar:12/24,asar:13/24,maghrib:18/24,isha:18/24};
+ for(var i=0;i<2;i++){
+  t.fajr=angleTime(jd,18,lat,t.fajr,-1);
+  t.sunrise=angleTime(jd,0.833,lat,t.sunrise,-1);
+  t.zohar=midDay(jd,t.zohar);
+  t.asar=asrTime(jd,2,lat,t.asar);
+  t.maghrib=angleTime(jd,0.833,lat,t.maghrib,1);
+  t.isha=angleTime(jd,18,lat,t.isha,1);
+ }
+ var adj=tz-lng/15;
+ for(var k in t)t[k]=fixh(t[k]+adj);
+ return t;
+}
+window.TzPrayerCalc=calc;
+var names=[['tahajjud','Tahajjud','تہجد'],['fajr','Fajr','فجر'],['sunrise','Sunrise','طلوعِ آفتاب'],['ishraq','Ishraq','اشراق'],['chasht','Chasht','چاشت'],['zohar','Zohar','ظہر'],['asar','Asar','عصر'],['maghrib','Maghrib','مغرب'],['isha','Isha','عشاء']];
+var loc={lat:30.1575,lng:71.5249,name:'Multan (default)'};
+try{var saved=JSON.parse(localStorage.getItem('tz-prayer-loc')||'null');if(saved&&isFinite(saved.lat)&&isFinite(saved.lng))loc=saved}catch(e){}
+function fmt(h){if(!isFinite(h))return '--:--';h=fixh(h);var hh=Math.floor(h),mm=Math.round((h-hh)*60);if(mm===60){hh=(hh+1)%24;mm=0}var ap=hh>=12?'PM':'AM',h12=hh%12||12;return h12+':'+(mm<10?'0':'')+mm+' '+ap}
+function render(){
+ var now=new Date(),tz=-now.getTimezoneOffset()/60;
+ var today=calc(now,loc.lat,loc.lng,tz);
+ var tomorrowDate=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
+ var tomorrow=calc(tomorrowDate,loc.lat,loc.lng,tz);
+ var night=(tomorrow.fajr+24)-today.maghrib;
+ today.tahajjud=fixh(today.maghrib+night*2/3);
+ today.ishraq=fixh(today.sunrise+20/60);
+ today.chasht=fixh(today.sunrise+(today.maghrib-today.sunrise)/4);
+ document.getElementById('ptDate').textContent=now.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+ document.getElementById('ptLoc').textContent='Location: '+loc.name+' ('+loc.lat.toFixed(4)+', '+loc.lng.toFixed(4)+')';
+ var nowH=now.getHours()+now.getMinutes()/60+now.getSeconds()/3600;
+ var order=['fajr','sunrise','ishraq','chasht','zohar','asar','maghrib','isha','tahajjud'];
+ var next=null,nextH=99;
+ order.forEach(function(k){var h=today[k];if(h>nowH&&h<nextH){next=k;nextH=h}});
+ var nextLabel,nextTime,diff;
+ if(next){nextLabel=names.filter(function(n){return n[0]===next})[0][1];nextTime=today[next];diff=nextTime-nowH}
+ else{next='fajr';nextLabel='Fajr';nextTime=tomorrow.fajr;diff=(tomorrow.fajr+24)-nowH}
+ var dh=Math.floor(diff),dm=Math.floor((diff-dh)*60);
+ document.getElementById('ptNext').innerHTML='Next: <b>'+nextLabel+'</b> at '+fmt(nextTime)+'<br>Remaining: '+dh+'h '+(dm<10?'0':'')+dm+'m';
+ document.getElementById('ptGrid').innerHTML=names.map(function(n){
+  return '<div class="pt-row'+(n[0]===next?' on':'')+'"><span><span class="pt-name">'+n[1]+'</span> <span class="pt-ur">'+n[2]+'</span></span><span class="pt-time">'+fmt(today[n[0]])+'</span></div>';
+ }).join('');
+}
+function save(){try{localStorage.setItem('tz-prayer-loc',JSON.stringify(loc))}catch(e){}render()}
+document.getElementById('ptCity').addEventListener('change',function(){
+ if(!this.value)return;var p=this.value.split(',');loc={lat:parseFloat(p[0]),lng:parseFloat(p[1]),name:p[2]};save();
+});
+document.getElementById('ptManual').addEventListener('click',function(){
+ var la=parseFloat(document.getElementById('ptLat').value),ln=parseFloat(document.getElementById('ptLng').value);
+ if(!isFinite(la)||!isFinite(ln)||la<-90||la>90||ln<-180||ln>180){alert('Please enter correct latitude and longitude.');return}
+ loc={lat:la,lng:ln,name:'Manual location'};save();
+});
+document.getElementById('ptGps').addEventListener('click',function(){
+ var btn=this;btn.textContent='Getting Location...';
+ if(!navigator.geolocation){btn.textContent='Use My Location';alert('Location is not available. Please select a city.');return}
+ navigator.geolocation.getCurrentPosition(function(pos){
+  loc={lat:pos.coords.latitude,lng:pos.coords.longitude,name:'My location'};btn.textContent='Use My Location';save();
+ },function(){btn.textContent='Use My Location';alert('Location permission was not given. Please select a city.');render()},{enableHighAccuracy:true,timeout:15000,maximumAge:300000});
+});
+render();setInterval(render,60000);
+})();
+</script>
     <div id="tz-event" class="card tz-card" data-noi data-until="2026-12-13">
 <style>#tz-event h3{margin:2px 0;text-align:center}#tz-event .ev-sub{text-align:center;color:var(--saffron);font-weight:700;margin:4px 0}#tz-event .ev-row{padding:6px 0;border-bottom:1px dashed var(--line)}#tz-event .ev-k{color:var(--saffron);font-weight:700}#tz-event .ev-imgs{display:flex;gap:8px;margin:10px 0}#tz-event .ev-img{flex:1;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:none;cursor:pointer}#tz-event .ev-img img{width:100%;height:auto;display:block}#tz-event .ev-img .gl-cap{display:none}#tz-event .ev-day{margin:10px 0 2px;font-weight:700;color:var(--saffron)}#tz-event ul{margin:0;padding-right:18px}#tz-event .ev-call{display:block;text-align:center;margin-top:12px}</style>
 <h2>سالانہ روحانی اجتماع</h2><div class="rule"></div>
