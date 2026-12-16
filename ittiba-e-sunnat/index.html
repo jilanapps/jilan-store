@@ -597,6 +597,11 @@ html[dir="ltr"] .tz-force{text-align:left}
       #prayerTimes .pt-name{font-weight:700}
       #prayerTimes .pt-ur{color:var(--muted);font-size:.85em}
       #prayerTimes .pt-time{font-weight:800;white-space:nowrap}
+      #prayerTimes .pt-times{text-align:right;white-space:nowrap}
+      #prayerTimes .pt-se{display:block;font-size:.92em;line-height:1.55}
+      #prayerTimes .pt-se b{font-weight:800}
+      #prayerTimes .pt-lab{color:var(--muted);font-size:.82em;font-weight:700;letter-spacing:.02em}
+      #prayerTimes .pt-sub2{display:block;color:var(--muted);font-size:.8em}
       #prayerTimes .pt-controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
       #prayerTimes select,#prayerTimes input{padding:10px;border:1px solid rgba(20,20,20,.3);border-radius:9px;background:#ffffff;color:#141414;max-width:100%}
       #prayerTimes .pt-note{font-size:.85em;color:var(--muted);line-height:1.7;margin-top:10px}
@@ -630,7 +635,7 @@ html[dir="ltr"] .tz-force{text-align:left}
         <button class="btn" type="button" id="ptManual">Set Location</button>
       </div>
       <div class="pt-note" id="ptLoc">Location: Multan (default)</div>
-      <div class="pt-note">Calculation: Karachi method, Hanafi Asar. Tahajjud time is the start of the last third of the night. Ishraq is 20 minutes after sunrise. Chasht is shown at the first quarter of the day. Times are calculated offline on your device.</div>
+      <div class="pt-note">Each prayer shows its Start and End time. Calculation: Karachi method, Hanafi Asar. Tahajjud starts at the last third of the night and ends at Fajr. Ishraq is 20 minutes after sunrise; Chasht ends before Zawal. Asar becomes Makruh in the last minutes before sunset. Times are calculated offline on your device.</div>
     </div>
 <script>
 (function(){
@@ -686,8 +691,11 @@ function render(){
  else{next='fajr';nextLabel='Fajr';nextTime=tomorrow.fajr;diff=(tomorrow.fajr+24)-nowH}
  var dh=Math.floor(diff),dm=Math.floor((diff-dh)*60);
  document.getElementById('ptNext').innerHTML='Next: <b>'+nextLabel+'</b> at '+fmt(nextTime)+'<br>Remaining: '+dh+'h '+(dm<10?'0':'')+dm+'m';
+ var ends={tahajjud:today.fajr,fajr:today.sunrise,sunrise:today.ishraq,ishraq:today.chasht,chasht:fixh(today.zohar-10/60),zohar:today.asar,asar:today.maghrib,maghrib:today.isha,isha:tomorrow.fajr};
+ var subs={sunrise:'Makruh time till Ishraq',chasht:'Ends before Zawal',asar:'Makruh before sunset'};
  document.getElementById('ptGrid').innerHTML=names.map(function(n){
-  return '<div class="pt-row'+(n[0]===next?' on':'')+'"><span><span class="pt-name">'+n[1]+'</span> <span class="pt-ur">'+n[2]+'</span></span><span class="pt-time">'+fmt(today[n[0]])+'</span></div>';
+  var sub=subs[n[0]]?'<span class="pt-sub2">'+subs[n[0]]+'</span>':'';
+  return '<div class="pt-row'+(n[0]===next?' on':'')+'"><span><span class="pt-name">'+n[1]+'</span> <span class="pt-ur">'+n[2]+'</span>'+sub+'</span><span class="pt-times"><span class="pt-se"><span class="pt-lab">Start</span> <b>'+fmt(today[n[0]])+'</b></span><span class="pt-se"><span class="pt-lab">End&nbsp;&nbsp;</span> <b>'+fmt(ends[n[0]])+'</b></span></span></div>';
  }).join('');
 }
 function save(){try{localStorage.setItem('tz-prayer-loc',JSON.stringify(loc))}catch(e){}render()}
