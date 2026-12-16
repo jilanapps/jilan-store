@@ -1462,5 +1462,13 @@ footer h3::after{inset-inline-start:50%!important;transform:translateX(50%)}
 html[dir="ltr"] footer h3::after{transform:translateX(-50%)}
 
 </style>
+<script>
+/* Download button hamesha latest APK: version.json fresh fetch, cache-busting query */
+(function(){var V='https://jilanapps.github.io/jilan-store/ittiba-e-sunnat/version.json';
+fetch(V+'?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
+ if(!d||!d.url)return;var u=d.url+(d.url.indexOf('?')<0?'?':'&')+'v='+(d.apkVersionCode||d.version||Date.now());
+ document.querySelectorAll('a[href*="ittiba-e-sunnat.apk"]').forEach(function(a){a.href=u;a.setAttribute('data-latest-version',d.version||'');});
+}).catch(function(){});})();
+</script>
 </body>
 </html>
