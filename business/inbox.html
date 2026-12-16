@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Website Messages — Jilan Apps Official</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#0b1120;color:#f1f5f9;margin:0;padding:18px}
+.wrap{max-width:760px;margin:auto}h1{font-size:22px}
+.card{background:#111c33;border:1px solid rgba(232,185,60,.25);border-radius:16px;padding:16px;margin:12px 0}
+.card.unread{border-color:#e8b93c}
+button{background:#e8b93c;color:#0b1120;border:0;border-radius:999px;padding:10px 18px;font-weight:700;cursor:pointer}
+button.ghost{background:transparent;color:#f1f5f9;border:1px solid rgba(255,255,255,.3)}
+a{color:#7ee2a8}.meta{color:#a9b2c6;font-size:13px}.msg{white-space:pre-wrap;line-height:1.6}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+</style>
+</head>
+<body><div class="wrap">
+<h1>✉️ Website Messages</h1>
+<p class="meta">jilanapps.com se aaye hue direct messages. Sirf owner Gmail login kar sakti hai.</p>
+<div id="login"><button onclick="doGoogle()">G&nbsp; Google se Login</button>
+<p class="meta">jilanappsofficial@gmail.com ya doctorasifattari0012@gmail.com</p></div>
+<div id="app" style="display:none">
+<div class="row"><button onclick="loadMsgs()">🔄 Refresh</button>
+<button class="ghost" onclick="firebase.auth().signOut().then(()=>location.reload())">Logout</button>
+<span id="count" class="meta"></span></div>
+<div id="list"></div></div>
+<p id="err" style="color:#ffb4a2"></p>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script>
+var ADMINS=["jilanappsofficial@gmail.com","doctorasifattari0012@gmail.com"];
+var GCID="442847596741-97cebkonkpjhrt68nec8g58eqeujf13m.apps.googleusercontent.com";
+var GRET="https://jilanapps.github.io/jilan-store/jilan-chat/oauth-return.html";
+firebase.initializeApp({apiKey:"AIzaSyCRSugFDu9Uvf85Qr9aprHsxD40aSjdJn0",authDomain:"jilan-chat.firebaseapp.com",projectId:"jilan-chat",storageBucket:"jilan-chat.firebasestorage.app",messagingSenderId:"442847596741",appId:"1:442847596741:web:434c1c8fb65d56d5c3a0ac"});
+var db=firebase.firestore();
+function esc(s){return String(s||"").replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+function rnd(){var c="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789",o="",b=new Uint8Array(32);crypto.getRandomValues(b);for(var i=0;i<b.length;i++)o+=c.charAt(b[i]%c.length);return o;}
+function doGoogle(){var st="wmsg."+rnd();try{localStorage.setItem("wmsg-state",st);}catch(e){}
+ location.href="https://accounts.google.com/o/oauth2/v2/auth?client_id="+encodeURIComponent(GCID)+"&redirect_uri="+encodeURIComponent(GRET)+"&response_type=id_token&scope="+encodeURIComponent("openid email profile")+"&state="+encodeURIComponent(st)+"&nonce="+encodeURIComponent(rnd())+"&prompt=select_account";}
+(function(){var h=location.hash.replace(/^#/,"");if(h.indexOf("id_token=")<0)return;
+ var q={};h.split("&").forEach(function(x){var i=x.indexOf("=");if(i>0)q[x.slice(0,i)]=decodeURIComponent(x.slice(i+1));});
+ history.replaceState(null,"",location.pathname);
+ var st=null;try{st=localStorage.getItem("wmsg-state");localStorage.removeItem("wmsg-state");}catch(e){}
+ if(!q.id_token||!st||q.state!==st){document.getElementById("err").textContent="Login ki tasdeeq nahi hui, dobara try karein.";return;}
+ firebase.auth().signInWithCredential(firebase.auth.GoogleAuthProvider.credential(q.id_token))
+ .catch(function(e){document.getElementById("err").textContent="Login nahi hua: "+(e.code||e.message);});})();
+firebase.auth().onAuthStateChanged(function(u){
+ if(u&&u.emailVerified&&ADMINS.indexOf((u.email||"").toLowerCase())>=0){
+   document.getElementById("login").style.display="none";
+   document.getElementById("app").style.display="block";loadMsgs();
+ }else if(u){document.getElementById("err").textContent="Ye account admin nahi hai: "+u.email;firebase.auth().signOut();}
+});
+function loadMsgs(){
+ db.collection("website_messages").orderBy("createdAt","desc").limit(200).get().then(function(snap){
+  var unread=0,html="";
+  snap.forEach(function(d){var m=d.data();if(!m.read)unread++;
+   var when=m.createdAt&&m.createdAt.toDate?m.createdAt.toDate().toLocaleString():"";
+   var digits=String(m.phone||"").replace(/[^0-9]/g,"");
+   if(digits.indexOf("0")===0)digits="92"+digits.slice(1);
+   html+='<div class="card'+(m.read?"":" unread")+'"><b>'+esc(m.name)+'</b> '+(m.read?"":"🆕")
+    +'<div class="meta">'+esc(when)+(m.business?" · "+esc(m.business):"")+'</div>'
+    +'<div class="meta" dir="ltr" style="text-align:right">'+esc(m.phone)+'</div>'
+    +'<p class="msg">'+esc(m.message)+'</p><div class="row">'
+    +'<a href="https://wa.me/'+digits+'" target="_blank" rel="noopener"><button>WhatsApp par jawab</button></a>'
+    +(m.read?"":'<button class="ghost" onclick="markRead(\''+d.id+'\')">✔ Parh liya</button>')
+    +'<button class="ghost" onclick="delMsg(\''+d.id+'\')">🗑 Delete</button></div></div>';});
+  document.getElementById("list").innerHTML=html||'<p class="meta">Abhi koi message nahi.</p>';
+  document.getElementById("count").textContent="Kul "+snap.size+" · Naye "+unread;
+ }).catch(function(e){document.getElementById("err").textContent="Messages load nahi hue: "+(e.code||e.message);});
+}
+function markRead(id){db.collection("website_messages").doc(id).update({read:true}).then(loadMsgs);}
+function delMsg(id){if(confirm("Ye message delete karein?"))db.collection("website_messages").doc(id).delete().then(loadMsgs);}
+</script>
+</body></html>
