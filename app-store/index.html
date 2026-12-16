@@ -164,6 +164,19 @@ main{max-width:1120px;margin:auto;padding:0 16px}
 .btn-gplay .gp-s{font-size:10px;letter-spacing:.3px;text-transform:uppercase}
 .btn-gplay .gp-b{font-size:19px;font-weight:600}
 .btn-gplay:active{opacity:.85}
+/* compact black Google Play badge on home cards (Dr Asif 2026-12-16: bahir wala Install hata kar yehi lagao) */
+.btn-gplay.card{height:38px;padding:0 12px 0 9px;margin-top:0;border-radius:8px;gap:7px;white-space:nowrap}
+.btn-gplay.card svg{width:19px;height:19px}
+.btn-gplay.card .gp-s{font-size:7.5px}
+.btn-gplay.card .gp-b{font-size:14px}
+.btn-gplay.card.hero{height:46px;padding:0 16px 0 12px;border-radius:9px;gap:9px}
+.btn-gplay.card.hero svg{width:23px;height:23px}
+.btn-gplay.card.hero .gp-s{font-size:8.5px}
+.btn-gplay.card.hero .gp-b{font-size:17px}
+.btn-gplay.card.hcard{width:96px;height:34px;padding:0 7px;gap:5px;justify-content:flex-start}
+.btn-gplay.card.hcard svg{width:16px;height:16px}
+.btn-gplay.card.hcard .gp-s{font-size:6.5px}
+.btn-gplay.card.hcard .gp-b{font-size:11.5px}
 .d-web{display:inline-block;margin-top:10px;font-size:14px;color:var(--green);font-weight:600}
 .d-sec{margin-top:26px}
 .d-sec h3{font-size:16.5px;font-weight:600;margin-bottom:9px}
@@ -388,10 +401,11 @@ function btnInnerHTML(a,style){
     if(style==="hero")return '<a class="btn btn-hero" style="color:#01734f" href="'+esc(act.url)+'" target="_blank" onclick="event.stopPropagation()">Open</a>';
     return '<a class="btn btn-outline" href="'+esc(act.url)+'" target="_blank" onclick="event.stopPropagation()">Open</a>';
   }
-  /* Play Store app: no APK Install button, Play only (Dr Asif 2026-12-10 "Green wala mita dena tha") */
+  /* Play Store app: no APK Install button, Play only (Dr Asif 2026-12-10 "Green wala mita dena tha").
+     Home cards par bhi Install ki jagah black Google Play badge (Dr Asif 2026-12-16 "Bahir wala install wala khatam kar k wohi laga do") */
   if(a.play){
     if(style==="big")return "";
-    return '<a class="'+clsBase+'" href="https://play.google.com/store/apps/details?id='+esc(a.play)+'" data-play="'+esc(a.play)+'" onclick="event.stopPropagation();return openPlay(event,this.dataset.play)"'+heroStyle+'>Install</a>';
+    return playHTML(a,"card"+(style==="hero"?" hero":(style==="hcard"?" hcard":"")),true);
   }
   const label=act.kind==="update"?"Update":"Install";
   const dl=a.package?DL[a.package]:null;
@@ -416,10 +430,10 @@ function btnInnerHTML(a,style){
   return '<a class="'+clsBase+'" href="'+esc(act.url)+'" download data-dl="'+esc(a.id)+'" onclick="event.stopPropagation()"'+heroStyle+'>'+label+'</a>';
 }
 /* Google Play button: opens the Play Store APP directly (Dr Asif 2026-12-10) */
-function playHTML(a){
+function playHTML(a,extraCls,stopProp){
   if(!a||!a.play)return "";
   const web="https://play.google.com/store/apps/details?id="+encodeURIComponent(a.play);
-  return '<a class="btn-gplay" href="'+esc(web)+'" data-play="'+esc(a.play)+'" onclick="return openPlay(event,this.dataset.play)" rel="noopener">'
+  return '<a class="btn-gplay'+(extraCls?" "+extraCls:"")+'" href="'+esc(web)+'" data-play="'+esc(a.play)+'" onclick="'+(stopProp?"event.stopPropagation();":"")+'return openPlay(event,this.dataset.play)" rel="noopener">'
    +'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#00d7fe" d="M3.6 1.8 13.5 12l-9.9 10.2c-.4-.2-.6-.7-.6-1.2V3c0-.5.2-1 .6-1.2z"/><path fill="#ffce00" d="m16.8 8.7 3.6 2.1c.8.5.8 1.9 0 2.4l-3.6 2.1L13.5 12z"/><path fill="#00f076" d="M3.6 1.8c.3-.2.8-.2 1.2 0l12 6.9-3.3 3.3z"/><path fill="#f63448" d="m13.5 12 3.3 3.3-12 6.9c-.4.2-.9.2-1.2 0z"/></svg>'
    +'<span class="gp-t"><span class="gp-s">Get it on</span><span class="gp-b">Google Play</span></span></a>';
 }
@@ -466,13 +480,13 @@ function heroHTML(a){
 function hcardHTML(a){
   return '<div class="hcard" data-app="'+esc(a.id)+'">'+iconBox(a,"hic",40)
     +'<div class="hnm">'+esc(a.name)+'</div><div class="hmt">'+metaLine(a)+'</div>'
-    +btnHTML(a)+'</div>';
+    +btnHTML(a,"hcard")+'</div>';
 }
 function lrowHTML(a){
   return '<div class="lrow" data-app="'+esc(a.id)+'">'+iconBox(a,"lic",24)
     +'<div class="linfo"><div class="lnm">'+esc(a.name)+' '+badgeFor(a)+'</div>'
     +'<div class="lds">'+esc(a.desc)+'</div><div class="lmt">'+metaLine(a)+' • '+esc(catLabel(a.category))+'</div></div>'
-    +btnHTML(a)+'</div>';
+    +btnHTML(a,"lrow")+'</div>';
 }
 
 /* ---------- views ---------- */
@@ -550,7 +564,7 @@ function renderDetail(a){
     +'<div><div class="v">'+esc(catLabel(a.category))+'</div><div class="k">Category</div></div></div>'
     +'<div class="d-install">'+btnHTML(a,"big")+playHTML(a)
     +((!HAS_INSTALLER&&a.apk&&!a.play)?'<div style="margin-top:10px;font-size:13px;color:var(--sub);max-width:460px">If the download does not start, this page is open inside another app\'s browser — open the store in <b>Chrome</b> (or in the Jilan App Store app) and tap Install again.</div>':"")
-    +(a.apk&&a.web?'<br><a class="d-web" href="'+esc(a.web)+'" target="_blank">🌐 Open web version</a>':"")
+    +((a.apk&&a.web&&!a.play)?'<br><a class="d-web" href="'+esc(a.web)+'" target="_blank">🌐 Open web version</a>':"")
     +'</div>'
     +'<div class="d-sec"><h3>About this app</h3><p class="d-about">'+esc(a.desc)+'</p></div>'
     +'<div class="d-sec"><h3>App info</h3>'
