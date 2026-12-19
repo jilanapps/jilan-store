@@ -693,43 +693,75 @@ html[dir="rtl"] .hero-copy{text-align:right}
 <div class="wrap content">
   <!-- HOME: tab tiles (order follows Dr Asif's sheet; no numbers shown) -->
   <section id="home" class="panel on">
-    <div id="fikri-nashist" class="card" data-noi data-until="2026-12-19" style="text-align:center">
-<style>#fikri-nashist h2{margin:2px 0;color:#fff}#fikri-nashist .fn-sub{color:var(--saffron);font-weight:700;margin:4px 0 12px}#fikri-nashist .fn-img{display:block;width:100%;max-width:560px;height:auto;margin:0 auto;border-radius:12px;border:1px solid var(--line)}#fikri-nashist .fn-share{display:inline-flex;align-items:center;gap:8px;margin-top:14px;font-size:1.05rem;padding:12px 34px}#fikri-nashist .fn-note{margin-top:8px;font-size:.9rem;opacity:.85}</style>
-<h2>ماہانہ محفل فکری نشست</h2><div class="rule"></div>
-<p class="fn-sub">آج شام بعد نمازِ عشاء، 7:30 تا 8:30</p>
-<img class="fn-img" src="events/fikri-nashist-2026-12-19.jpg" alt="ماہانہ محفل فکری نشست کا اشتہار — موضوع: اللہ اور اس کے رسول ﷺ کی نظر میں مقامِ صدیقِ اکبر رضی اللہ عنہ، بیان: خلیفہ انجینئر شعیب عالم عظیمی مجددی، مقام: اتباعِ رسول مرکز علم و عرفان، کوٹ مصری خان">
+    <div id="remote-event" class="card" data-noi style="text-align:center;display:none">
+<style>#remote-event h2{margin:2px 0;color:#fff}#remote-event .fn-sub{color:var(--saffron);font-weight:700;margin:4px 0 12px}#remote-event .fn-img{display:block;width:100%;max-width:560px;height:auto;margin:0 auto;border-radius:12px;border:1px solid var(--line)}#remote-event .fn-share{display:inline-flex;align-items:center;gap:8px;margin-top:14px;font-size:1.05rem;padding:12px 34px}#remote-event .fn-note{margin-top:8px;font-size:.9rem;opacity:.85}</style>
+<h2 id="fnTitle"></h2><div class="rule"></div>
+<p class="fn-sub" id="fnSub"></p>
+<img class="fn-img" id="fnImg" src="" alt="">
 <button class="btn btn-primary fn-share" id="fnShare" type="button"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span>شیئر کریں</span></button>
 <div class="fn-note" id="fnNote" data-noi></div>
 </div>
 <script>(function(){
-var e=document.getElementById('fikri-nashist');if(!e)return;
-var t=new Date(Date.now()+5*3600e3).toISOString().slice(0,10);
-if(t>e.getAttribute('data-until')){e.style.display='none';return;}
-var txt='ماہانہ محفل فکری نشست\nموضوع: اللہ اور اس کے رسول ﷺ کی نظر میں مقامِ صدیقِ اکبر رضی اللہ عنہ\nبیان: خلیفہ انجینئر شعیب عالم عظیمی مجددی\nآج بروز ہفتہ 19 دسمبر 2026، بعد نمازِ عشاء 7:30 تا 8:30\nمقام: اتباعِ رسول مرکز علم و عرفان، کوٹ مصری خان\nhttps://tehreek.jilanapps.com/';
+/* Remote event/poster: website par events/current-event.json badlo, app baghair update ke naya poster dikhayega.
+   Offline/fetch fail par neeche wala bundled poster fallback hai. */
+var FALLBACK={active:true,until:'2026-12-19',title:'ماہانہ محفل فکری نشست',subtitle:'آج شام بعد نمازِ عشاء، 7:30 تا 8:30',image:'events/fikri-nashist-2026-12-19.jpg',alt:'ماہانہ محفل فکری نشست کا اشتہار — موضوع: اللہ اور اس کے رسول ﷺ کی نظر میں مقامِ صدیقِ اکبر رضی اللہ عنہ، بیان: خلیفہ انجینئر شعیب عالم عظیمی مجددی، مقام: اتباعِ رسول مرکز علم و عرفان، کوٹ مصری خان',shareTitle:'ماہانہ محفل فکری نشست',shareText:'ماہانہ محفل فکری نشست\nموضوع: اللہ اور اس کے رسول ﷺ کی نظر میں مقامِ صدیقِ اکبر رضی اللہ عنہ\nبیان: خلیفہ انجینئر شعیب عالم عظیمی مجددی\nآج بروز ہفتہ 19 دسمبر 2026، بعد نمازِ عشاء 7:30 تا 8:30\nمقام: اتباعِ رسول مرکز علم و عرفان، کوٹ مصری خان\nhttps://tehreek.jilanapps.com/'};
+var e=document.getElementById('remote-event');if(!e)return;
 var note=document.getElementById('fnNote');
+var cur=null;
+function pktToday(){return new Date(Date.now()+5*3600e3).toISOString().slice(0,10);}
+function imgUrl(u){
+  if(!u)return '';
+  if(/^https?:\/\//.test(u))return u;
+  if(location.protocol==='file:')return 'https://tehreek.jilanapps.com/'+u.replace(/^\//,'');
+  return u;
+}
+function render(d){
+  if(!d||d.active===false||!d.image||(d.until&&pktToday()>d.until)){e.style.display='none';cur=null;return;}
+  cur=d;
+  document.getElementById('fnTitle').textContent=d.title||'';
+  document.getElementById('fnSub').textContent=d.subtitle||'';
+  var im=document.getElementById('fnImg');
+  im.src=imgUrl(d.image)+(imgUrl(d.image).indexOf('?')<0?'?':'&')+'t='+Date.now();
+  im.alt=d.alt||d.title||'';
+  e.style.display='';
+}
 function fallback(){
-  if(window.Android&&typeof Android.shareText==='function'){Android.shareText('ماہانہ محفل فکری نشست',txt);return;}
-  window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
-  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).catch(function(){});}
+  if(window.Android&&typeof Android.shareText==='function'&&cur){Android.shareText(cur.shareTitle||cur.title||'',cur.shareText||'');return;}
+  if(!cur)return;
+  window.open('https://wa.me/?text='+encodeURIComponent(cur.shareText||''),'_blank');
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(cur.shareText||'').catch(function(){});}
   note.textContent='WhatsApp share khul gaya hai.';
 }
 document.getElementById('fnShare').addEventListener('click',function(){
-  fetch('events/fikri-nashist-2026-12-19.jpg').then(function(r){if(!r.ok)throw 0;return r.blob();}).then(function(b){
+  if(!cur)return;
+  var url=imgUrl(cur.image);
+  var fname=(cur.image.split('/').pop()||'poster.jpg').split('?')[0];
+  fetch(url).then(function(r){if(!r.ok)throw 0;return r.blob();}).then(function(b){
     if(window.Android&&typeof Android.shareImage==='function'){
       var fr=new FileReader();
-      fr.onload=function(){Android.shareImage(fr.result,txt);};
+      fr.onload=function(){Android.shareImage(fr.result,cur.shareText||'');};
       fr.onerror=fallback;
       fr.readAsDataURL(b);return;
     }
-    var f=new File([b],'fikri-nashist-2026-12-19.jpg',{type:'image/jpeg'});
+    var f=new File([b],fname,{type:b.type||'image/jpeg'});
     if(navigator.canShare&&navigator.canShare({files:[f]})){
-      navigator.share({files:[f],text:txt,title:'ماہانہ محفل فکری نشست'}).catch(function(){});
+      navigator.share({files:[f],text:cur.shareText||'',title:cur.shareTitle||cur.title||''}).catch(function(){});
       return;
     }
-    if(navigator.share){navigator.share({text:txt,title:'ماہانہ محفل فکری نشست',url:'https://tehreek.jilanapps.com/'}).catch(function(){});return;}
+    if(navigator.share){navigator.share({text:cur.shareText||'',title:cur.shareTitle||cur.title||'',url:'https://tehreek.jilanapps.com/'}).catch(function(){});return;}
     fallback();
   }).catch(fallback);
 });
+render(FALLBACK);
+var EVENT_URL=(location.protocol==='file:'?'https://tehreek.jilanapps.com/events/current-event.json':'events/current-event.json');
+var opts={cache:'no-store'};
+try{
+  var ctl=new AbortController();opts.signal=ctl.signal;
+  setTimeout(function(){ctl.abort();},7000);
+}catch(err){}
+fetch(EVENT_URL+'?t='+Date.now(),opts).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){
+  if(d&&typeof d==='object')render(d);
+}).catch(function(){/* bundled fallback pehle se laga hai */});
 })();</script>
 
     <div class="card dcard" id="durood">
