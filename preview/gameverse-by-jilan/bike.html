@@ -34,9 +34,9 @@ function init(){scene=new THREE.Scene();scene.background=new THREE.Color(0x7dd3f
 function buildBike(){bike=new THREE.Group();
  // wheels
  [[0,.55,-1.05],[0,.55,1.05]].forEach(p=>{let w=new THREE.Group();
-   let tire=new THREE.Mesh(new THREE.TorusGeometry(.52,.17,10,22),mat(0x111827));w.add(tire);
+   let tire=new THREE.Mesh(new THREE.TorusGeometry(.52,.17,10,22),mat(0x111827));tire.rotation.y=Math.PI/2;w.add(tire); // tyre seedha: YZ plane, axle X
    let hub=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.22,12),mat(0xd1d5db));hub.rotation.z=Math.PI/2;w.add(hub);
-   for(let i=0;i<3;i++){let sp=box(.07,.95,.07,0x9ca3af,0,0,0,w);sp.rotation.z=i*Math.PI/3}
+   for(let i=0;i<3;i++){let sp=box(.07,.95,.07,0x9ca3af,0,0,0,w);sp.rotation.x=i*Math.PI/3}
    w.position.set(p[0],p[1],p[2]);bike.add(w);wheels.push(w)});
  let body=box(.42,.5,1.9,0xdc2626,0,1.02,0,bike);body.rotation.x=.06;
  let tank=box(.52,.42,.85,0xef4444,0,1.32,-.18,bike);tank.rotation.x=-.18;
