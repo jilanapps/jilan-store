@@ -31,9 +31,15 @@ function draw(){x.clearRect(0,0,W,H);
   x.fillStyle='#052e16cc';x.beginPath();x.roundRect(ox-6,oy-6,cell*COLS+12,cell*rows+12,16);x.fill();
   x.fillStyle='#ffffff10';
   for(let i=0;i<COLS;i++)for(let j=0;j<rows;j++)if((i+j)%2===0)x.fillRect(ox+i*cell,oy+j*cell,cell,cell);
-  x.font=(cell*.95)+'px system-ui';x.textAlign='center';x.textBaseline='middle';
-  x.fillText('🍎',ox+(food.x+.5)*cell,oy+(food.y+.55)*cell);
-  if(bonus)x.fillText('⭐',ox+(bonus.x+.5)*cell,oy+(bonus.y+.55)*cell);
+  // Bright vector apple (emoji can render dark/invisible in some WebViews)
+  {let ax=ox+(food.x+.5)*cell,ay=oy+(food.y+.52)*cell,pulse=1+Math.sin(Date.now()/180)*.08,r=cell*.46*pulse;
+   x.save();x.shadowColor='#ff1744';x.shadowBlur=cell*.55;
+   x.fillStyle='#ffffff';x.beginPath();x.arc(ax,ay,r*1.18,0,7);x.fill();
+   x.shadowBlur=cell*.35;x.fillStyle='#ff1744';x.beginPath();x.arc(ax-r*.32,ay+r*.12,r*.72,0,7);x.arc(ax+r*.32,ay+r*.12,r*.72,0,7);x.fill();
+   x.shadowBlur=0;x.strokeStyle='#5d2b00';x.lineWidth=Math.max(2,cell*.09);x.beginPath();x.moveTo(ax,ay-r*.55);x.quadraticCurveTo(ax+r*.12,ay-r*1.05,ax+r*.42,ay-r*1.12);x.stroke();
+   x.fillStyle='#00e676';x.beginPath();x.ellipse(ax+r*.48,ay-r*.88,r*.42,r*.22,-.55,0,7);x.fill();
+   x.fillStyle='#ffffff';x.beginPath();x.ellipse(ax-r*.38,ay-r*.18,r*.18,r*.32,-.5,0,7);x.fill();x.restore()}
+  if(bonus){let bx=ox+(bonus.x+.5)*cell,by=oy+(bonus.y+.5)*cell;x.save();x.shadowColor='#ffd600';x.shadowBlur=cell*.5;x.fillStyle='#ffd600';x.beginPath();for(let i=0;i<10;i++){let a=-Math.PI/2+i*Math.PI/5,rr=cell*(i%2?.22:.46);x[i?'lineTo':'moveTo'](bx+Math.cos(a)*rr,by+Math.sin(a)*rr)}x.closePath();x.fill();x.restore()}
   snake.forEach((s,i)=>{let px=ox+(s.x+.5)*cell,py=oy+(s.y+.5)*cell;
     x.fillStyle=i===0?'#4ade80':(i%2?'#22c55e':'#16a34a');
     x.beginPath();x.arc(px,py,cell*(i===0?.48:.42),0,7);x.fill();
