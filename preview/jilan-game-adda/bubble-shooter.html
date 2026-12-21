@@ -1,74 +1,90 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Bubble Shooter Frenzy</title><style>*{margin:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{font-family:system-ui,Arial;background:linear-gradient(#1e1b4b,#312e81 60%,#0ea5e9);overflow:hidden;touch-action:none;color:#fff}#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:12px 16px;font-weight:900;font-size:18px;z-index:3;text-shadow:0 2px 6px #0008}canvas{display:block}.over{position:fixed;inset:0;background:#11182799;display:none;place-items:center;z-index:5}.box{text-align:center;background:#1e293bee;padding:28px;border-radius:24px;max-width:88vw}button{background:#f59e0b;border:0;color:#fff;font-weight:900;font-size:20px;padding:14px 34px;border-radius:999px;margin-top:16px}a{position:fixed;left:10px;bottom:10px;z-index:9;background:#111827;color:#fff;text-decoration:none;font:700 14px system-ui;padding:9px 14px;border-radius:999px}#hint{position:fixed;bottom:46px;right:12px;font-size:13px;font-weight:700;opacity:.9;text-shadow:0 2px 6px #0008;z-index:3}</style></head><body>
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Bubble Shooter Frenzy</title><style>*{margin:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{font-family:system-ui,Arial;background:linear-gradient(#1e1b4b,#312e81 60%,#0ea5e9);overflow:hidden;touch-action:none;color:#fff}#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:12px 16px;font-weight:900;font-size:18px;z-index:3;text-shadow:0 2px 6px #0008;pointer-events:none}canvas{display:block}.over{position:fixed;inset:0;background:#11182799;display:none;place-items:center;z-index:5}.box{text-align:center;background:#1e293bee;padding:28px;border-radius:24px;max-width:88vw}button{background:#f59e0b;border:0;color:#fff;font-weight:900;font-size:20px;padding:14px 34px;border-radius:999px;margin-top:16px}a{position:fixed;left:10px;bottom:10px;z-index:9;background:#111827;color:#fff;text-decoration:none;font:700 14px system-ui;padding:9px 14px;border-radius:999px}#hint{position:fixed;bottom:14px;right:12px;font-size:13px;font-weight:700;opacity:.95;text-shadow:0 2px 6px #0008;z-index:3;pointer-events:none}</style></head><body>
 <div id="hud"><span>🎯 <span id="score">0</span></span><span>Level <span id="level">1</span></span><span>Best <span id="best">0</span></span></div>
 <canvas id="c"></canvas>
 <div class="over" id="over"><div class="box"><h1 id="title">Game Over</h1><h2 id="final"></h2><button onclick="start()">Play Again</button></div></div>
-<a href="index.html">⌂ Games</a><div id="hint">Aim &amp; tap to shoot!</div>
+<a href="index.html">⌂ Games</a><div id="hint">Drag to aim, release to shoot!</div>
 <script>
 const cv=document.getElementById('c'),x=cv.getContext('2d');
-const COLS=9,R=0;let W,H,r,grid=[],cur,next,shot=null,score=0,level=1,shots=0,aim=null,run=false;
+const COLS=9,TOP=64;
+let W,H,r,boardX,grid=[],parity=0,cur,next,shot=null,score=0,level=1,shots=0,aim=null,run=false,lastT=0;
 const COLORS=['#ef4444','#3b82f6','#22c55e','#f59e0b','#a855f7','#ec4899'];
-let best=+localStorage.getItem('bs_best')||0;
-function rs(){W=cv.width=innerWidth;H=cv.height=innerHeight;r=Math.min(W/(COLS*2+1),26)}
+let best=0;try{best=+localStorage.getItem('bs_best')||0}catch(e){}
+const scoreEl=document.getElementById('score'),levelEl=document.getElementById('level'),bestEl=document.getElementById('best'),over=document.getElementById('over');
+function rs(){W=cv.width=innerWidth;H=cv.height=innerHeight;r=Math.min(W/(COLS*2),30);boardX=(W-COLS*2*r)/2}
 addEventListener('resize',()=>{rs();draw()});rs();
+function eff(row){return (row+parity)%2}
+function rowLen(row){return COLS-eff(row)}
 function nColors(){return Math.min(6,3+level)}
-function randColor(){return Math.floor(Math.random()*nColors())}
-function cellXY(row,col){return{x:r+col*2*r+(row%2?r:0),y:64+r+row*r*1.72}}
-function start(){grid=[];score=0;level=1;shots=0;shot=null;
-  let rows=4+Math.min(3,level);
-  for(let i=0;i<rows;i++){grid.push([]);for(let j=0;j<COLS-(i%2);j++)grid[i].push(randColor())}
+function presentColors(){let s=new Set();grid.forEach(row=>row.forEach(v=>{if(v>=0)s.add(v)}));return [...s]}
+function randColor(){let p=presentColors();if(p.length&&Math.random()<0.9)return p[Math.floor(Math.random()*p.length)];return Math.floor(Math.random()*nColors())}
+function cellXY(row,col){return{x:boardX+r+col*2*r+(eff(row)?r:0),y:TOP+r+row*r*1.72}}
+function newBoard(){grid=[];parity=0;let rows=4+Math.min(3,level);
+  for(let i=0;i<rows;i++){grid.push([]);for(let j=0;j<rowLen(i);j++)grid[i].push(Math.floor(Math.random()*nColors()))}}
+function start(){score=0;level=1;shots=0;shot=null;aim=null;newBoard();
   cur=randColor();next=randColor();run=true;over.style.display='none';upd();draw()}
 function upd(){scoreEl.textContent=score;levelEl.textContent=level;bestEl.textContent=best}
-const scoreEl=document.getElementById('score'),levelEl=document.getElementById('level'),bestEl=document.getElementById('best'),over=document.getElementById('over');
 function bubble(px,py,c,rad){rad=rad||r;let g=x.createRadialGradient(px-rad/3,py-rad/3,3,px,py,rad);
   g.addColorStop(0,'#ffffffee');g.addColorStop(.35,COLORS[c]);g.addColorStop(1,COLORS[c]);
   x.beginPath();x.arc(px,py,rad-1,0,7);x.fillStyle=g;x.fill();x.strokeStyle='#ffffff88';x.lineWidth=1.5;x.stroke();
   x.beginPath();x.arc(px-rad/3,py-rad/3,rad/4,0,7);x.fillStyle='#ffffffaa';x.fill()}
-function shooter(){return{x:W/2,y:H-64}}
+function shooter(){return{x:W/2,y:H-70}}
+function aimDir(){let s=shooter();if(!aim)return{x:0,y:-1};
+  let dx=aim.x-s.x,dy=aim.y-s.y;
+  // keep at least ~15 degrees above horizontal so shots never loop sideways
+  let maxDx=Math.abs(dy)*3.7;if(dy>-40)dy=-40;
+  dx=Math.max(-Math.abs(dy)*3.7,Math.min(Math.abs(dy)*3.7,dx));
+  let d=Math.hypot(dx,dy)||1;return{x:dx/d,y:dy/d}}
+function drawAim(){let s=shooter(),d=aimDir(),px=s.x,py=s.y,vx=d.x,vy=d.y,left=520;
+  x.fillStyle='#ffffffdd';
+  while(left>0){let step=16;px+=vx*step;py+=vy*step;left-=step;
+    if(px<boardX+r){px=boardX+r;vx*=-1}if(px>boardX+COLS*2*r-r){px=boardX+COLS*2*r-r;vx*=-1}
+    if(py<TOP+r)break;
+    let hit=false;
+    for(let i=0;i<grid.length&&!hit;i++)for(let j=0;j<grid[i].length;j++)
+      if(grid[i][j]>=0){let p=cellXY(i,j);if(Math.hypot(p.x-px,p.y-py)<r*1.8)hit=true}
+    x.beginPath();x.arc(px,py,3.2,0,7);x.fill();
+    if(hit)break}}
 function draw(){x.clearRect(0,0,W,H);
-  // danger line
-  x.strokeStyle='#ef444488';x.setLineDash([8,8]);x.beginPath();x.moveTo(0,H-130);x.lineTo(W,H-130);x.stroke();x.setLineDash([]);
+  x.strokeStyle='#ef444488';x.setLineDash([8,8]);x.beginPath();x.moveTo(0,H-140);x.lineTo(W,H-140);x.stroke();x.setLineDash([]);
   for(let i=0;i<grid.length;i++)for(let j=0;j<grid[i].length;j++){if(grid[i][j]>=0){let p=cellXY(i,j);bubble(p.x,p.y,grid[i][j])}}
   let s=shooter();
-  if(aim&&run&&!shot){x.strokeStyle='#ffffffcc';x.lineWidth=3;x.setLineDash([4,10]);x.beginPath();x.moveTo(s.x,s.y);
-    let dx=aim.x-s.x,dy=aim.y-s.y,d=Math.hypot(dx,dy)||1;x.lineTo(s.x+dx/d*170,s.y+dy/d*170);x.stroke();x.setLineDash([])}
-  // cannon
+  if(aim&&run&&!shot)drawAim();
   x.fillStyle='#111827';x.beginPath();x.arc(s.x,s.y,r+12,Math.PI,0);x.fill();
   bubble(s.x,s.y,cur,r);
-  x.fillStyle='#fff';x.font='700 13px system-ui';x.textAlign='center';x.fillText('NEXT',s.x+64,s.y-16);
-  bubble(s.x+64,s.y+8,next,r*.7);
+  x.fillStyle='#fff';x.font='700 13px system-ui';x.textAlign='center';x.fillText('NEXT',s.x+70,s.y-18);
+  bubble(s.x+70,s.y+6,next,r*.7);
   if(shot)bubble(shot.x,shot.y,shot.c,r);
 }
-function neighbors(row,col){let odd=row%2;return[[row,col-1],[row,col+1],[row-1,col-(odd?0:1)],[row-1,col+(odd?1:0)],[row+1,col-(odd?0:1)],[row+1,col+(odd?1:0)]]}
-function snapShot(){
-  // find nearest free cell
-  let bestCell=null,bd=1e9;
-  for(let i=0;i<grid.length+1;i++){let cols=COLS-(i%2);
-    if(i>=grid.length)grid.push(new Array(cols).fill(-1));
-    for(let j=0;j<cols;j++){if(grid[i][j]<0){let p=cellXY(i,j);let d=Math.hypot(p.x-shot.x,p.y-shot.y);
-      // must touch existing or top row
-      let touch=i===0||neighbors(i,j).some(([a,b])=>grid[a]&&grid[a][b]>=0);
-      if(touch&&d<bd){bd=d;bestCell=[i,j]}}}}
-  if(!bestCell){end(false);return}
+function neighbors(row,col){let odd=eff(row);return[[row,col-1],[row,col+1],[row-1,col-(odd?0:1)],[row-1,col+(odd?1:0)],[row+1,col-(odd?0:1)],[row+1,col+(odd?1:0)]]}
+function ensureRow(i){while(grid.length<=i)grid.push(new Array(rowLen(grid.length)).fill(-1))}
+function snapShot(hitCell){
+  let candidates=[];
+  if(hitCell){candidates=neighbors(hitCell[0],hitCell[1])}
+  else{for(let j=0;j<rowLen(0);j++)candidates.push([0,j])}
+  let bestCell=null,bd=1e18;
+  candidates.forEach(([i,j])=>{if(i<0||j<0||j>=rowLen(i))return;ensureRow(i);
+    if(grid[i][j]>=0)return;let p=cellXY(i,j);let d=Math.hypot(p.x-shot.x,p.y-shot.y);
+    if(d<bd){bd=d;bestCell=[i,j]}});
+  if(!bestCell){ // fallback: nearest free touching cell anywhere
+    for(let i=0;i<grid.length+1;i++){ensureRow(i);
+      for(let j=0;j<rowLen(i);j++){if(grid[i][j]<0&&(i===0||neighbors(i,j).some(([a,b])=>grid[a]&&grid[a][b]>=0))){
+        let p=cellXY(i,j),d=Math.hypot(p.x-shot.x,p.y-shot.y);if(d<bd){bd=d;bestCell=[i,j]}}}}}
+  if(!bestCell){shot=null;end();return}
   let[row,col]=bestCell;grid[row][col]=shot.c;let c=shot.c;shot=null;
-  // match 3+
   let seen=new Set(),stack=[[row,col]],group=[];
   while(stack.length){let[a,b]=stack.pop(),k=a+','+b;if(seen.has(k))continue;seen.add(k);
     if(!grid[a]||grid[a][b]!==c)continue;group.push([a,b]);
     neighbors(a,b).forEach(n=>stack.push(n))}
-  if(group.length>=3){group.forEach(([a,b])=>grid[a][b]=-1);score+=group.length*20+(group.length>3?(group.length-3)*30:0);
-    dropFloating()}
+  if(group.length>=3){group.forEach(([a,b])=>grid[a][b]=-1);
+    score+=group.length*20+(group.length>3?(group.length-3)*30:0);dropFloating()}
   shots++;
-  // every 8 shots, new row pushes down
-  if(shots%8===0){grid.unshift([]);for(let j=0;j<COLS;j++)grid[0].push(randColor());
-    // fix parity lengths
-    for(let i=0;i<grid.length;i++){let want=COLS-(i%2);while(grid[i].length<want)grid[i].push(-1);grid[i].length=want}}
-  // trim empty bottom rows
   while(grid.length&&grid[grid.length-1].every(v=>v<0))grid.pop();
-  if(!grid.length){level++;score+=500;let rows=4+Math.min(3,level);grid=[];
-    for(let i=0;i<rows;i++){grid.push([]);for(let j=0;j<COLS-(i%2);j++)grid[i].push(randColor())}}
-  // lose check
+  if(!grid.length){level++;score+=500;newBoard()}
+  else if(shots%8===0){ // new row on top; flip parity so existing bubbles keep their places
+    parity^=1;let rowArr=[];for(let j=0;j<rowLen(0);j++)rowArr.push(Math.floor(Math.random()*nColors()));
+    grid.unshift(rowArr)}
   for(let i=0;i<grid.length;i++)for(let j=0;j<grid[i].length;j++)
-    if(grid[i][j]>=0&&cellXY(i,j).y>H-150){upd();draw();return end(false)}
+    if(grid[i][j]>=0&&cellXY(i,j).y>H-155){upd();draw();return end()}
   cur=next;next=randColor();upd();draw();
 }
 function dropFloating(){
@@ -81,20 +97,27 @@ function dropFloating(){
     if(grid[i][j]>=0&&!seen.has(i+','+j)){grid[i][j]=-1;dropped++}
   score+=dropped*30;
 }
-function end(){run=false;if(score>best){best=score;localStorage.setItem('bs_best',best)}
-  title.textContent='Game Over';final.textContent='Score '+score+' • Level '+level;over.style.display='grid';upd()}
-function shoot(tx,ty){if(!run||shot)return;let s=shooter();let dx=tx-s.x,dy=ty-s.y;
-  if(dy>-30)dy=-30;let d=Math.hypot(dx,dy);let sp=13;
-  shot={x:s.x,y:s.y,vx:dx/d*sp,vy:dy/d*sp,c:cur};
+function end(){run=false;if(score>best){best=score;try{localStorage.setItem('bs_best',best)}catch(e){}}
+  document.getElementById('title').textContent='Game Over';
+  document.getElementById('final').textContent='Score '+score+' • Level '+level;
+  over.style.display='grid';upd()}
+function shoot(){if(!run||shot)return;let s=shooter(),d=aimDir(),sp=Math.max(620,H*0.95);
+  shot={x:s.x,y:s.y,vx:d.x*sp,vy:d.y*sp,c:cur};lastT=performance.now();
   requestAnimationFrame(step)}
-function step(){if(!shot)return;shot.x+=shot.vx;shot.y+=shot.vy;
-  if(shot.x<r){shot.x=r;shot.vx*=-1}if(shot.x>W-r){shot.x=W-r;shot.vx*=-1}
-  let hit=shot.y<=64+r;
-  if(!hit)for(let i=0;i<grid.length&&!hit;i++)for(let j=0;j<grid[i].length;j++)
-    if(grid[i][j]>=0){let p=cellXY(i,j);if(Math.hypot(p.x-shot.x,p.y-shot.y)<r*1.85){hit=true;break}}
-  draw();
-  if(hit)snapShot();else requestAnimationFrame(step)}
-cv.addEventListener('pointermove',e=>{aim={x:e.clientX,y:e.clientY};if(run&&!shot)draw()});
-cv.addEventListener('pointerdown',e=>{aim={x:e.clientX,y:e.clientY};shoot(e.clientX,e.clientY)});
+function step(t){if(!shot)return;let dt=Math.min(0.033,(t-lastT)/1000||0.016);lastT=t;
+  let dist=Math.hypot(shot.vx,shot.vy)*dt,steps=Math.max(1,Math.ceil(dist/(r*0.45)));
+  for(let k=0;k<steps;k++){shot.x+=shot.vx*dt/steps;shot.y+=shot.vy*dt/steps;
+    if(shot.x<boardX+r){shot.x=boardX+r;shot.vx=Math.abs(shot.vx)}
+    if(shot.x>boardX+COLS*2*r-r){shot.x=boardX+COLS*2*r-r;shot.vx=-Math.abs(shot.vx)}
+    if(shot.y<=TOP+r){draw();snapShot(null);return}
+    for(let i=0;i<grid.length;i++)for(let j=0;j<grid[i].length;j++)
+      if(grid[i][j]>=0){let p=cellXY(i,j);
+        if(Math.hypot(p.x-shot.x,p.y-shot.y)<r*1.82){draw();snapShot([i,j]);return}}}
+  draw();requestAnimationFrame(step)}
+let dragging=false;
+cv.addEventListener('pointerdown',e=>{dragging=true;aim={x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId)}catch(err){}draw()});
+cv.addEventListener('pointermove',e=>{if(dragging||e.pointerType==='mouse'){aim={x:e.clientX,y:e.clientY};if(run&&!shot)draw()}});
+cv.addEventListener('pointerup',e=>{if(!dragging)return;dragging=false;aim={x:e.clientX,y:e.clientY};shoot()});
+cv.addEventListener('pointercancel',()=>{dragging=false});
 start();
 </script></body></html>
