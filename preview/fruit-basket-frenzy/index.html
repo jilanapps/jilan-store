@@ -24,7 +24,14 @@
   #scoreBox{font-size:clamp(20px,5vw,28px)}
   #scoreBox small{display:block;font-size:11px;letter-spacing:2px;opacity:.85}
   #lives{font-size:clamp(19px,4.6vw,25px);letter-spacing:3px}
-  #combo{position:absolute;top:64px;left:0;right:0;text-align:center;color:#ffd93d;font-weight:900;font-size:clamp(17px,4.4vw,23px);text-shadow:0 2px 8px rgba(0,0,0,.6);z-index:4;pointer-events:none;opacity:0;transition:opacity .2s}
+  #levelBox{text-align:center;font-size:clamp(18px,4.6vw,24px);color:#ffd93d;min-width:118px}
+  #levelBox small{display:block;font-size:11px;letter-spacing:2px;color:#fff;opacity:.9}
+  #levelBarWrap{height:8px;background:rgba(0,0,0,.35);border:1.5px solid rgba(255,255,255,.65);border-radius:999px;margin-top:4px;overflow:hidden}
+  #levelBar{height:100%;width:0%;background:linear-gradient(90deg,#ffd93d,#ff9f1c);border-radius:999px;transition:width .25s}
+  #levelBanner{position:absolute;top:30%;left:0;right:0;text-align:center;z-index:7;pointer-events:none;color:#ffd93d;font-weight:900;font-size:clamp(34px,9vw,54px);text-shadow:0 4px 0 #b3541e,0 8px 24px rgba(0,0,0,.6);opacity:0;transform:scale(.7);transition:opacity .25s,transform .25s}
+  #levelBanner small{display:block;color:#fff;font-size:clamp(15px,4vw,20px);text-shadow:0 2px 8px rgba(0,0,0,.7);margin-top:6px}
+  #levelBanner.show{opacity:1;transform:scale(1)}
+  #combo{position:absolute;top:96px;left:0;right:0;text-align:center;color:#ffd93d;font-weight:900;font-size:clamp(17px,4.4vw,23px);text-shadow:0 2px 8px rgba(0,0,0,.6);z-index:4;pointer-events:none;opacity:0;transition:opacity .2s}
   #pauseBtn{position:absolute;bottom:14px;right:14px;z-index:6;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;border:2px solid rgba(255,255,255,.5);font-size:18px;font-weight:900;cursor:pointer;padding:0;margin:0;box-shadow:none}
 </style>
 </head>
@@ -33,18 +40,24 @@
   <canvas id="game"></canvas>
   <div id="hud" class="hidden">
     <div id="scoreBox"><small>SCORE</small><span id="score">0</span></div>
+    <div id="levelBox"><small>LEVEL</small><span id="levelNum">1</span>
+      <div id="levelBarWrap"><div id="levelBar"></div></div>
+    </div>
     <div id="lives">❤️❤️❤️</div>
   </div>
   <div id="combo"></div>
+  <div id="levelBanner"></div>
   <button id="pauseBtn" class="hidden" aria-label="Pause">❚❚</button>
 
   <div id="startScreen" class="overlay">
     <h1>🍎 Fruit Basket<br><span class="y">FRENZY</span> 🧺</h1>
-    <p class="sub">Drag the basket (or use ← → keys) and catch the falling fruit.<br>Chain catches to build your combo multiplier!</p>
+    <p class="sub">Drag the basket (or use ← → keys) and catch the falling fruit.<br>Every 10 catches = next LEVEL — faster fruit, more bombs!</p>
     <div class="legend">
       <span>🍎🍊🍇 Fruit = points</span>
       <span>⭐ Star = +50</span>
       <span>💣 Bomb = lose a life</span>
+      <span>🧺 Level 5 = bigger basket</span>
+      <span>✨🍎 Level 10 = golden fruit +100</span>
     </div>
     <button id="playBtn">▶ PLAY</button>
     <div class="best" id="bestStart"></div>
@@ -116,13 +129,18 @@ let state = 'menu';           // menu | playing | paused | over
 let items = [], particles = [], clouds = [], floaters = [];
 let score = 0, lives = 3, combo = 0, bestCombo = 0, caught = 0;
 let spawnTimer = 0, elapsed = 0, shake = 0, flash = 0;
-let best = 0;
-try{ best = parseInt(localStorage.getItem('fbf_best') || '0', 10) || 0; }catch(e){}
+let level = 1;
+const PER_LEVEL = 10;                       // catches needed per level
+const levelFor = c => 1 + Math.floor(c / PER_LEVEL);
+const basketWidthFor = lv => lv >= 5 ? 136 : 104;   // level 5: bigger basket
+let best = 0, bestLevel = 1;
+try{ best = parseInt(localStorage.getItem('fbf_best') || '0', 10) || 0;
+     bestLevel = parseInt(localStorage.getItem('fbf_best_level') || '1', 10) || 1; }catch(e){}
 
 for(let i=0;i<7;i++) clouds.push({x:Math.random(), y:Math.random()*0.45, s:0.6+Math.random()*0.9, v:0.004+Math.random()*0.008});
 
 function showBest(){
-  const t = best > 0 ? '🏆 Best score: ' + best : '';
+  const t = best > 0 ? '🏆 Best score: ' + best + '   •   🎚️ Best level: ' + bestLevel : '';
   $('bestStart').textContent = t;
 }
 showBest();
@@ -131,11 +149,34 @@ function reset(){
   items = []; particles = []; floaters = [];
   score = 0; lives = 3; combo = 0; bestCombo = 0; caught = 0;
   spawnTimer = 0.4; elapsed = 0; shake = 0; flash = 0;
+  level = 1; basket.w = basketWidthFor(1);
   basket.x = basket.tx = W/2;
+  $('levelBanner').classList.remove('show');
+  updateHud();
+}
+let bannerTimer = null;
+function checkLevelUp(){
+  const nl = levelFor(caught);
+  if(nl <= level) return;
+  level = nl;
+  basket.w = basketWidthFor(level);
+  let note = 'Faster fruit, more bombs!';
+  if(level === 5) note = '🧺 Bigger basket unlocked!';
+  else if(level === 10) note = '✨🍎 Golden fruit unlocked — +100!';
+  const b = $('levelBanner');
+  b.innerHTML = '🎚️ LEVEL ' + level + '<small>' + note + '</small>';
+  b.classList.add('show');
+  clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(() => b.classList.remove('show'), 1600);
+  beep(784,.12,'triangle',.15); setTimeout(()=>beep(988,.12,'triangle',.15),110);
+  setTimeout(()=>beep(1175,.22,'triangle',.15),220);
+  burst(basket.x, basket.y - 30, '#ffd93d', 30);
   updateHud();
 }
 function updateHud(){
   $('score').textContent = score;
+  $('levelNum').textContent = level;
+  $('levelBar').style.width = ((caught % PER_LEVEL) / PER_LEVEL * 100) + '%';
   $('lives').textContent = '❤️'.repeat(Math.max(0,lives)) + '🖤'.repeat(Math.max(0,3-lives));
   const c = $('combo');
   if(combo >= 3){ c.textContent = '🔥 COMBO x' + combo; c.style.opacity = 1; }
@@ -154,8 +195,9 @@ function startGame(){
 function gameOver(){
   state = 'over';
   if(score > best){ best = score; try{ localStorage.setItem('fbf_best', String(best)); }catch(e){} }
+  if(level > bestLevel){ bestLevel = level; try{ localStorage.setItem('fbf_best_level', String(bestLevel)); }catch(e){} }
   $('finalScore').textContent = score;
-  $('bestOver').textContent = '🏆 Best: ' + best + '   •   🍎 Caught: ' + caught + '   •   🔥 Best combo: x' + bestCombo;
+  $('bestOver').textContent = '🎚️ Level ' + level + '   •   🏆 Best: ' + best + '   •   🍎 Caught: ' + caught + '   •   🔥 Best combo: x' + bestCombo;
   $('overScreen').classList.remove('hidden');
   $('hud').classList.add('hidden');
   $('pauseBtn').classList.add('hidden');
@@ -202,11 +244,16 @@ document.addEventListener('visibilitychange', () => { if(document.hidden && stat
 // ---------- spawning ----------
 function spawn(){
   const roll = Math.random();
-  const speedBoost = Math.min(elapsed / 55, 1.6);           // gets faster over time
-  const base = (150 + Math.random()*90) * (1 + speedBoost*0.75);
+  // every level: fruit falls faster and bombs get more common
+  const levelSpeed = 1 + (level - 1) * 0.13;
+  const speedBoost = Math.min(elapsed / 90, 0.8);
+  const base = (150 + Math.random()*90) * levelSpeed * (1 + speedBoost*0.5);
+  const bombChance = Math.min(0.13 + (level - 1) * 0.016, 0.29);
   let item;
-  if(roll < 0.13)      item = {kind:'bomb', e:'💣', pts:0};
-  else if(roll < 0.19) item = {kind:'star', e:'⭐', pts:50};
+  if(roll < bombChance)           item = {kind:'bomb', e:'💣', pts:0};
+  else if(level >= 10 && roll < bombChance + 0.05)
+                                  item = {kind:'golden', e:'🍎', pts:100};  // level 10 golden fruit
+  else if(roll < bombChance + (level >= 10 ? 0.11 : 0.06)) item = {kind:'star', e:'⭐', pts:50};
   else { const f = FRUITS[Math.floor(Math.random()*FRUITS.length)]; item = {kind:'fruit', e:f.e, pts:f.pts}; }
   item.x = 34 + Math.random() * Math.max(10, W - 68);
   item.y = -40;
@@ -245,7 +292,7 @@ function update(dt){
   spawnTimer -= dt;
   if(spawnTimer <= 0){
     spawn();
-    const interval = Math.max(0.42, 0.95 - elapsed*0.008);
+    const interval = Math.max(0.34, 0.95 - (level - 1)*0.055 - elapsed*0.003);
     spawnTimer = interval * (0.75 + Math.random()*0.5);
   }
 
@@ -270,16 +317,18 @@ function update(dt){
         combo++; bestCombo = Math.max(bestCombo, combo); caught++;
         const gained = it.pts + Math.min(combo-1, 10) * 2;
         score += gained;
-        burst(it.x, mouthY, it.kind === 'star' ? '#ffd93d' : '#7ee787', it.kind === 'star' ? 24 : 13);
-        floater(it.x, mouthY - 34, '+' + gained, it.kind === 'star' ? '#ffd93d' : '#ffffff');
-        if(it.kind === 'star') sStar(); else sCatch(combo);
+        const special = it.kind === 'star' || it.kind === 'golden';
+        burst(it.x, mouthY, special ? '#ffd93d' : '#7ee787', it.kind === 'golden' ? 36 : special ? 24 : 13);
+        floater(it.x, mouthY - 34, (it.kind === 'golden' ? '✨ +' : '+') + gained, special ? '#ffd93d' : '#ffffff');
+        if(special) sStar(); else sCatch(combo);
+        checkLevelUp();
         updateHud();
       }
       continue;
     }
     if(it.y - it.size/2 > H){
       items.splice(i,1);
-      if(it.kind === 'fruit'){
+      if(it.kind === 'fruit' || it.kind === 'golden'){
         if(combo >= 3) floater(it.x, H - 130, 'combo lost', '#ffb3a7');
         combo = 0; sMiss(); updateHud();
       }
@@ -360,6 +409,16 @@ function draw(t){
   // falling items
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for(const it of items){
+    if(it.kind === 'golden'){           // golden fruit glow + sparkle ring
+      ctx.save(); ctx.translate(it.x, it.y);
+      const pulse = 30 + Math.sin(t*7 + it.x)*5;
+      const gg = ctx.createRadialGradient(0,0,4,0,0,pulse+14);
+      gg.addColorStop(0,'rgba(255,217,61,.85)'); gg.addColorStop(1,'rgba(255,217,61,0)');
+      ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(0,0,pulse+14,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,180,0,.9)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0,0,pulse,0,Math.PI*2); ctx.stroke();
+      ctx.restore();
+    }
     ctx.save(); ctx.translate(it.x, it.y); ctx.rotate(it.rot);
     ctx.font = it.size + 'px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
     ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 4;
@@ -409,8 +468,12 @@ basket.x = basket.tx = W/2;
 requestAnimationFrame(loop);
 
 // expose for automated testing
-window.__game = { startGame, gameOver, get state(){return state;}, get score(){return score;},
-                  get lives(){return lives;}, get items(){return items.length;}, basket };
+window.__game = { startGame, gameOver, spawn, checkLevelUp,
+                  get state(){return state;}, get score(){return score;},
+                  get lives(){return lives;}, get items(){return items.length;},
+                  get itemKinds(){return items.map(i=>i.kind);},
+                  get level(){return level;}, get caught(){return caught;},
+                  set caught(v){ caught = v; }, basket };
 </script>
 </body>
 </html>
