@@ -27,33 +27,125 @@ function draw(){x.clearRect(0,0,W,H);
   x.fillStyle='#ffffff14';for(let i=0;i<26;i++){x.beginPath();x.arc((i*97)%W,(i*173)%H,26,0,7);x.fill()}
   // bullets
   x.fillStyle='#fde047';bullets.forEach(b=>{x.beginPath();x.arc(b.x,b.y,4.5,0,7);x.fill()});
-  // zombies
-  zombies.forEach(z=>{x.save();x.translate(z.x,z.y);
-    x.fillStyle='#00000055';x.beginPath();x.ellipse(0,z.r*.85,z.r*.8,z.r*.3,0,0,7);x.fill();
-    x.fillStyle=z.big?'#3f6212':'#65a30d';x.beginPath();x.arc(0,0,z.r,0,7);x.fill();
-    x.strokeStyle='#365314';x.lineWidth=3;x.stroke();
-    // arms toward player
-    let a=Math.atan2(player.y-z.y,player.x-z.x);x.rotate(a);
-    x.strokeStyle=z.big?'#3f6212':'#65a30d';x.lineWidth=z.r*.34;x.lineCap='round';
-    x.beginPath();x.moveTo(z.r*.4,-z.r*.55);x.lineTo(z.r*1.25,-z.r*.75);
-    x.moveTo(z.r*.4,z.r*.55);x.lineTo(z.r*1.25,z.r*.75);x.stroke();
-    x.rotate(-a);
-    x.fillStyle='#fef08a';x.beginPath();x.arc(-z.r*.34,-z.r*.18,z.r*.17,0,7);x.arc(z.r*.34,-z.r*.18,z.r*.17,0,7);x.fill();
-    x.fillStyle='#111827';x.beginPath();x.arc(-z.r*.34,-z.r*.18,z.r*.08,0,7);x.arc(z.r*.34,-z.r*.18,z.r*.08,0,7);x.fill();
-    x.strokeStyle='#111827';x.lineWidth=2.5;x.beginPath();x.arc(0,z.r*.34,z.r*.3,.15*Math.PI,.85*Math.PI);x.stroke();
+  // zombies — real humanoid shape: head, torso, arms, legs
+  let now=performance.now();
+  zombies.forEach(z=>{let s=z.r/24, walk=Math.sin(now/140+z.wob*7), flip=(player.x<z.x)?-1:1;
+    x.save();x.translate(z.x,z.y);x.scale(flip*s,s);
+    // shadow
+    x.fillStyle='#00000055';x.beginPath();x.ellipse(0,38,22,7,0,0,7);x.fill();
+    let skin=z.big?'#4d7c0f':'#84cc16', skinD=z.big?'#365314':'#4d7c0f';
+    let shirt=z.big?'#7c2d12':'#57534e', pants=z.big?'#1e3a8a':'#334155';
+    x.lineCap='round';
+    // legs (walking steps) + shoes
+    x.strokeStyle=pants;x.lineWidth=10;
+    x.beginPath();x.moveTo(-6,14);x.lineTo(-7+walk*7,34);x.stroke();
+    x.beginPath();x.moveTo(6,14);x.lineTo(7-walk*7,34);x.stroke();
+    x.fillStyle='#292524';
+    x.beginPath();x.ellipse(-6+walk*7,37,7,4,0,0,7);x.fill();
+    x.beginPath();x.ellipse(8-walk*7,37,7,4,0,0,7);x.fill();
+    // torso: torn shirt
+    x.fillStyle=shirt;x.beginPath();
+    x.moveTo(-14,-16);x.lineTo(14,-16);x.lineTo(12,16);x.lineTo(5,11);x.lineTo(0,17);x.lineTo(-6,11);x.lineTo(-12,16);x.closePath();x.fill();
+    x.strokeStyle='#00000044';x.lineWidth=2;x.stroke();
+    // shirt tear patch showing skin
+    x.fillStyle=skin;x.beginPath();x.moveTo(-9,-2);x.lineTo(-2,-5);x.lineTo(-3,4);x.lineTo(-10,3);x.closePath();x.fill();
+    // arms reaching forward, swaying
+    let sway=Math.sin(now/200+z.wob*5)*4;
+    x.strokeStyle=skin;x.lineWidth=9;
+    x.beginPath();x.moveTo(-13,-12);x.quadraticCurveTo(-26,-6+sway,-30,4+sway);x.stroke();
+    x.beginPath();x.moveTo(13,-12);x.quadraticCurveTo(26,-8-sway,30,2-sway);x.stroke();
+    // hands with fingers
+    x.fillStyle=skin;
+    [[-30,4+sway],[30,2-sway]].forEach(h=>{x.beginPath();x.arc(h[0],h[1],6,0,7);x.fill();
+      x.strokeStyle=skinD;x.lineWidth=2.4;
+      for(let f=-1;f<=1;f++){x.beginPath();x.moveTo(h[0]+f*4,h[1]+4);x.lineTo(h[0]+f*5,h[1]+10);x.stroke()}});
+    // neck + head
+    x.fillStyle=skinD;x.fillRect(-4,-22,8,8);
+    x.fillStyle=skin;x.beginPath();x.ellipse(0,-32,14,16,0,0,7);x.fill();
+    x.strokeStyle=skinD;x.lineWidth=2;x.stroke();
+    // ears
+    x.fillStyle=skin;x.beginPath();x.arc(-14,-31,4,0,7);x.arc(14,-31,4,0,7);x.fill();
+    // messy hair
+    x.fillStyle='#1c1917';x.beginPath();
+    x.moveTo(-14,-36);x.quadraticCurveTo(-13,-50,-4,-47);x.lineTo(-6,-54);x.lineTo(0,-48);
+    x.lineTo(5,-55);x.lineTo(7,-47);x.quadraticCurveTo(14,-48,14,-36);
+    x.lineTo(9,-41);x.lineTo(4,-38);x.lineTo(-2,-42);x.lineTo(-8,-38);x.closePath();x.fill();
+    // eyes: white with red pupils, angry brows
+    x.fillStyle='#fef9c3';x.beginPath();x.arc(-5.5,-33,3.6,0,7);x.arc(5.5,-33,3.6,0,7);x.fill();
+    x.fillStyle='#dc2626';x.beginPath();x.arc(-5.5,-33,1.8,0,7);x.arc(5.5,-33,1.8,0,7);x.fill();
+    x.strokeStyle='#1c1917';x.lineWidth=2.6;
+    x.beginPath();x.moveTo(-10,-39);x.lineTo(-2,-36.5);x.moveTo(10,-39);x.lineTo(2,-36.5);x.stroke();
+    // nose + open mouth with teeth (no blood)
+    x.strokeStyle=skinD;x.lineWidth=2;x.beginPath();x.moveTo(0,-31);x.lineTo(-2,-27);x.lineTo(1,-26.5);x.stroke();
+    x.fillStyle='#450a0a';x.beginPath();x.ellipse(0,-21,6.5,4.6,0,0,7);x.fill();
+    x.fillStyle='#fff';
+    for(let i=0;i<4;i++)x.fillRect(-5+i*2.8,-25.4,2.2,3);
+    for(let i=0;i<3;i++)x.fillRect(-3.6+i*2.8,-19.6,2.2,2.6);
+    // cheek stitches
+    x.strokeStyle='#365314';x.lineWidth=1.6;
+    x.beginPath();x.moveTo(9,-27);x.lineTo(13,-23);x.stroke();
+    x.beginPath();x.moveTo(10.5,-27.5);x.lineTo(10,-23.5);x.moveTo(12.5,-26);x.lineTo(11.5,-22.5);x.stroke();
     x.restore();
-    if(z.hp<z.maxhp){x.fillStyle='#111827aa';x.fillRect(z.x-z.r,z.y-z.r-12,z.r*2,6);
-      x.fillStyle='#ef4444';x.fillRect(z.x-z.r,z.y-z.r-12,z.r*2*z.hp/z.maxhp,6)}});
-  // player
+    if(z.hp<z.maxhp){x.fillStyle='#111827aa';x.fillRect(z.x-z.r,z.y-z.r*2.55,z.r*2,6);
+      x.fillStyle='#ef4444';x.fillRect(z.x-z.r,z.y-z.r*2.55,z.r*2*z.hp/z.maxhp,6)}});
+  // player — real human hero with gun, aims at nearest zombie
   let p=player,a=target?Math.atan2(target.y-p.y,target.x-p.x):-Math.PI/2;
+  let moving=Math.hypot(player.tx-player.x,player.ty-player.y)>6;
+  let step=moving?Math.sin(performance.now()/110)*7:0;
+  let flip=Math.cos(a)<0?-1:1;
   x.save();x.translate(p.x,p.y);
-  x.fillStyle='#00000055';x.beginPath();x.ellipse(0,24,24,9,0,0,7);x.fill();
-  x.rotate(a);x.fillStyle='#111827';x.fillRect(14,-4,30,8);x.fillStyle='#374151';x.fillRect(38,-5,8,10);
-  x.rotate(-a);
-  x.fillStyle='#2563eb';x.beginPath();x.arc(0,0,24,0,7);x.fill();x.strokeStyle='#1e3a8a';x.lineWidth=3;x.stroke();
-  x.fillStyle='#fbbf24';x.beginPath();x.arc(0,-4,14,0,7);x.fill();
-  x.fillStyle='#dc2626';x.beginPath();x.arc(0,-9,14,Math.PI,0);x.fill();x.fillRect(-14,-11,28,5);
-  x.fillStyle='#111827';x.beginPath();x.arc(-5,-3,2.4,0,7);x.arc(5,-3,2.4,0,7);x.fill();
+  x.fillStyle='#00000055';x.beginPath();x.ellipse(0,40,22,7,0,0,7);x.fill();
+  x.scale(flip*1.12,1.12);x.lineCap='round';
+  // legs + shoes (walking)
+  x.strokeStyle='#1d4ed8';x.lineWidth=10;
+  x.beginPath();x.moveTo(-6,14);x.lineTo(-7+step,35);x.stroke();
+  x.beginPath();x.moveTo(6,14);x.lineTo(7-step,35);x.stroke();
+  x.fillStyle='#111827';
+  x.beginPath();x.ellipse(-5+step,38,7.5,4,0,0,7);x.fill();
+  x.beginPath();x.ellipse(9-step,38,7.5,4,0,0,7);x.fill();
+  // torso: blue jacket + belt
+  x.fillStyle='#2563eb';x.beginPath();
+  x.moveTo(-14,-16);x.lineTo(14,-16);x.lineTo(12,16);x.lineTo(-12,16);x.closePath();x.fill();
+  x.strokeStyle='#1e3a8a';x.lineWidth=2;x.stroke();
+  x.fillStyle='#f8fafc';x.beginPath();x.moveTo(-4,-16);x.lineTo(4,-16);x.lineTo(3,10);x.lineTo(-3,10);x.closePath();x.fill();
+  x.fillStyle='#78350f';x.fillRect(-12,10,24,6);
+  x.fillStyle='#fbbf24';x.fillRect(-3,11,6,4);
+  // back arm
+  x.strokeStyle='#f59e0b';x.lineWidth=9;
+  x.beginPath();x.moveTo(-12,-11);x.quadraticCurveTo(-20,-2,-17,9);x.stroke();
+  x.fillStyle='#fbbf24';x.beginPath();x.arc(-17,10,5.5,0,7);x.fill();
+  // neck + head
+  x.fillStyle='#d97706';x.fillRect(-4,-22,8,8);
+  x.fillStyle='#fbbf24';x.beginPath();x.ellipse(0,-32,13.5,15.5,0,0,7);x.fill();
+  x.strokeStyle='#b45309';x.lineWidth=2;x.stroke();
+  x.fillStyle='#fbbf24';x.beginPath();x.arc(-13.5,-31,3.8,0,7);x.arc(13.5,-31,3.8,0,7);x.fill();
+  // red cap
+  x.fillStyle='#dc2626';x.beginPath();x.ellipse(0,-40,14,9,0,Math.PI,0);x.fill();
+  x.fillRect(-14,-42,28,5);
+  x.beginPath();x.ellipse(15,-38,9,3.4,-.12,0,7);x.fill();
+  // face: eyes look toward aim, determined brows, mouth
+  let look=Math.max(-2,Math.min(2,Math.cos(a)*flip*2.4));
+  x.fillStyle='#fff';x.beginPath();x.arc(-5+look,-32,3.4,0,7);x.arc(5+look,-32,3.4,0,7);x.fill();
+  x.fillStyle='#111827';x.beginPath();x.arc(-5+look,-32,1.7,0,7);x.arc(5+look,-32,1.7,0,7);x.fill();
+  x.strokeStyle='#111827';x.lineWidth=2.4;
+  x.beginPath();x.moveTo(-9,-37.5);x.lineTo(-1.5,-35.5);x.moveTo(9,-37.5);x.lineTo(1.5,-35.5);x.stroke();
+  x.strokeStyle='#b45309';x.lineWidth=2;x.beginPath();x.moveTo(0,-30);x.lineTo(-1.6,-26.5);x.lineTo(1,-26);x.stroke();
+  x.strokeStyle='#7c2d12';x.lineWidth=2.4;x.beginPath();x.moveTo(-4,-21.5);x.lineTo(4,-21.5);x.stroke();
+  x.restore();
+  // gun arm + rifle rotated toward target (drawn unflipped)
+  x.save();x.translate(p.x,p.y);x.rotate(a);x.translate(0,11);
+  x.strokeStyle='#2563eb';x.lineWidth=10;x.lineCap='round';
+  x.beginPath();x.moveTo(2,6);x.lineTo(20,4);x.stroke();
+  x.strokeStyle='#f59e0b';x.lineWidth=8;
+  x.beginPath();x.moveTo(18,4);x.lineTo(27,3);x.stroke();
+  // rifle body, barrel, magazine, stock, sight
+  x.fillStyle='#111827';x.fillRect(12,-3,34,7);
+  x.fillStyle='#374151';x.fillRect(42,-2,14,4);
+  x.fillStyle='#1f2937';x.fillRect(54,-3.5,6,7);
+  x.fillStyle='#78350f';x.beginPath();x.moveTo(12,-3);x.lineTo(2,2);x.lineTo(4,8);x.lineTo(13,4);x.closePath();x.fill();
+  x.fillStyle='#111827';x.beginPath();x.moveTo(28,4);x.lineTo(35,4);x.lineTo(33,14);x.lineTo(27,13);x.closePath();x.fill();
+  x.fillRect(24,-8,10,5);x.fillStyle='#60a5fa';x.fillRect(31,-7,3,3);
+  x.fillStyle='#fbbf24';x.beginPath();x.arc(29,3,5.5,0,7);x.fill();
   x.restore();
 }
 function end(){run=false;if(score>best){best=score;try{localStorage.setItem('zs_best',best)}catch(e){}}
