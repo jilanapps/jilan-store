@@ -1,0 +1,71 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Block Puzzle Frenzy</title><style>*{margin:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{font-family:system-ui,Arial;background:linear-gradient(#0f172a,#312e81 60%,#7c2d12);overflow:hidden;touch-action:none;color:#fff}#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:12px 16px;font-weight:900;font-size:17px;z-index:3;text-shadow:0 2px 6px #0008;pointer-events:none}canvas{display:block}.over{position:fixed;inset:0;background:#11182799;display:none;place-items:center;z-index:5}.box{text-align:center;background:#1e293bee;padding:28px;border-radius:24px;max-width:88vw}button{background:#f59e0b;border:0;color:#fff;font-weight:900;font-size:20px;padding:14px 34px;border-radius:999px;margin-top:16px}a{position:fixed;left:10px;bottom:10px;z-index:9;background:#111827;color:#fff;text-decoration:none;font:700 14px system-ui;padding:9px 14px;border-radius:999px}#hint{position:fixed;bottom:14px;right:12px;font-size:13px;font-weight:700;text-shadow:0 2px 6px #0008;z-index:3;pointer-events:none}</style></head><body>
+<div id="hud"><span>🧩 <span id="score">0</span></span><span>Lines <span id="lines">0</span></span><span>Best <span id="best">0</span></span></div>
+<canvas id="c"></canvas>
+<div class="over" id="over"><div class="box"><h1>Game Over</h1><h2 id="final"></h2><button onclick="start()">Play Again</button></div></div>
+<a href="index.html">⌂ Games</a><div id="hint">Drag blocks onto the board!</div>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d');
+const N=8,COLORS=['#ef4444','#f59e0b','#22c55e','#3b82f6','#a855f7','#ec4899','#06b6d4'];
+const SHAPES=[[[0,0]],[[0,0],[1,0]],[[0,0],[0,1]],[[0,0],[1,0],[2,0]],[[0,0],[0,1],[0,2]],
+ [[0,0],[1,0],[2,0],[3,0]],[[0,0],[0,1],[0,2],[0,3]],[[0,0],[1,0],[0,1],[1,1]],
+ [[0,0],[1,0],[2,0],[0,1],[1,1],[2,1]],[[0,0],[1,0],[0,1]],[[0,0],[1,0],[1,1]],
+ [[0,0],[0,1],[1,1]],[[1,0],[0,1],[1,1]],[[0,0],[1,0],[2,0],[1,1]],
+ [[1,0],[0,1],[1,1],[2,1]],[[0,0],[1,0],[2,0],[0,1],[1,1],[2,1],[0,2],[1,2],[2,2]],
+ [[0,0],[1,0],[0,1],[0,2]],[[0,0],[1,0],[2,0],[2,1]],[[0,0],[0,1],[0,2],[1,2]]];
+let W,H,cell,ox,oy,trayY,board=[],tray=[],score=0,lines=0,run=true,drag=null;
+let best=0;try{best=+localStorage.getItem('bp_best')||0}catch(e){}
+function rs(){W=cv.width=innerWidth;H=cv.height=innerHeight;
+  cell=Math.min((W-24)/N,(H-300)/N);ox=(W-cell*N)/2;oy=62;trayY=oy+cell*N+34}
+addEventListener('resize',()=>{rs();draw()});rs();
+function upd(){document.getElementById('score').textContent=score;document.getElementById('lines').textContent=lines;document.getElementById('best').textContent=best}
+function newPiece(){return{cells:SHAPES[Math.floor(Math.random()*SHAPES.length)],c:Math.floor(Math.random()*COLORS.length)}}
+function start(){board=Array.from({length:N},()=>new Array(N).fill(-1));
+  tray=[newPiece(),newPiece(),newPiece()];score=0;lines=0;run=true;drag=null;
+  document.getElementById('over').style.display='none';upd();draw()}
+function canPlace(piece,gx,gy){return piece.cells.every(([dx,dy])=>{
+  let X=gx+dx,Y=gy+dy;return X>=0&&Y>=0&&X<N&&Y<N&&board[Y][X]<0})}
+function anyMove(){return tray.some(p=>{if(!p)return false;
+  for(let gy=0;gy<N;gy++)for(let gx=0;gx<N;gx++)if(canPlace(p,gx,gy))return true;return false})}
+function place(idx,gx,gy){let p=tray[idx];if(!p||!canPlace(p,gx,gy))return false;
+  p.cells.forEach(([dx,dy])=>board[gy+dy][gx+dx]=p.c);score+=p.cells.length*10;tray[idx]=null;
+  let fullRows=[],fullCols=[];
+  for(let i=0;i<N;i++){if(board[i].every(v=>v>=0))fullRows.push(i);
+    if(board.every(r=>r[i]>=0))fullCols.push(i)}
+  fullRows.forEach(i=>board[i].fill(-1));
+  fullCols.forEach(j=>board.forEach(r=>r[j]=-1));
+  let cleared=fullRows.length+fullCols.length;
+  if(cleared){lines+=cleared;score+=cleared*100+(cleared>1?(cleared-1)*150:0)}
+  if(tray.every(t=>!t))tray=[newPiece(),newPiece(),newPiece()];
+  upd();draw();
+  if(!anyMove())end();
+  return true}
+function block(px,py,s,c,alpha){x.globalAlpha=alpha===undefined?1:alpha;x.fillStyle=COLORS[c];
+  x.beginPath();x.roundRect(px+2,py+2,s-4,s-4,7);x.fill();
+  x.fillStyle='#ffffff55';x.beginPath();x.roundRect(px+5,py+5,s-10,s*.28,5);x.fill();x.globalAlpha=1}
+function pieceSize(p){return{w:Math.max(...p.cells.map(c=>c[0]))+1,h:Math.max(...p.cells.map(c=>c[1]))+1}}
+function trayPos(i){return{x:W*(i+.5)/3,y:trayY+58}}
+function draw(){x.clearRect(0,0,W,H);
+  x.fillStyle='#111827cc';x.beginPath();x.roundRect(ox-8,oy-8,cell*N+16,cell*N+16,18);x.fill();
+  for(let i=0;i<N;i++)for(let j=0;j<N;j++){
+    if(board[i][j]>=0)block(ox+j*cell,oy+i*cell,cell,board[i][j]);
+    else{x.fillStyle='#ffffff14';x.beginPath();x.roundRect(ox+j*cell+2,oy+i*cell+2,cell-4,cell-4,7);x.fill()}}
+  if(drag){let p=tray[drag.idx];
+    if(p){let gx=Math.round((drag.x-ox)/cell-.5),gy=Math.round((drag.y-oy)/cell-.5);
+      if(canPlace(p,gx,gy))p.cells.forEach(([dx,dy])=>block(ox+(gx+dx)*cell,oy+(gy+dy)*cell,cell,p.c,.45))}}
+  tray.forEach((p,i)=>{if(!p||(drag&&drag.idx===i))return;let pos=trayPos(i),sz=pieceSize(p),s=cell*.62;
+    p.cells.forEach(([dx,dy])=>block(pos.x+(dx-sz.w/2)*s,pos.y+(dy-sz.h/2)*s,s,p.c))});
+  if(drag&&tray[drag.idx]){let p=tray[drag.idx];
+    p.cells.forEach(([dx,dy])=>block(drag.x+(dx-.5)*cell,drag.y+(dy-.5)*cell-40,cell,p.c,.95))}
+}
+function end(){run=false;if(score>best){best=score;try{localStorage.setItem('bp_best',best)}catch(e){}}
+  document.getElementById('final').textContent='Score '+score+' • Lines '+lines+' • Best '+best;
+  document.getElementById('over').style.display='grid';upd()}
+cv.addEventListener('pointerdown',e=>{if(!run)return;
+  for(let i=0;i<3;i++){if(!tray[i])continue;let pos=trayPos(i);
+    if(Math.hypot(e.clientX-pos.x,e.clientY-pos.y)<86){drag={idx:i,x:e.clientX,y:e.clientY};draw();return}}});
+cv.addEventListener('pointermove',e=>{if(drag){drag.x=e.clientX;drag.y=e.clientY;draw()}});
+cv.addEventListener('pointerup',e=>{if(!drag)return;
+  let gx=Math.round((e.clientX-ox)/cell-.5),gy=Math.round((e.clientY-40-oy)/cell-.5);
+  place(drag.idx,gx,gy);drag=null;draw()});
+start();
+</script></body></html>
