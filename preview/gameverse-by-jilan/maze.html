@@ -1,0 +1,73 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Maze Arrow Frenzy</title><style>*{margin:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{font-family:system-ui,Arial;background:linear-gradient(#111827,#1e3a8a 60%,#065f46);overflow:hidden;touch-action:none;color:#fff}#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:12px 16px;font-weight:900;font-size:17px;z-index:3;text-shadow:0 2px 6px #0008;pointer-events:none}canvas{display:block}.over{position:fixed;inset:0;background:#11182799;display:none;place-items:center;z-index:5}.box{text-align:center;background:#1e293bee;padding:28px;border-radius:24px;max-width:88vw}button{background:#f59e0b;border:0;color:#fff;font-weight:900;font-size:20px;padding:14px 34px;border-radius:999px;margin-top:16px}a{position:fixed;left:10px;bottom:10px;z-index:9;background:#111827;color:#fff;text-decoration:none;font:700 14px system-ui;padding:9px 14px;border-radius:999px}#hint{position:fixed;bottom:14px;right:12px;font-size:13px;font-weight:700;text-shadow:0 2px 6px #0008;z-index:3;pointer-events:none}</style></head><body>
+<div id="hud"><span>⭐ <span id="stars">0</span></span><span>Level <span id="level">1</span></span><span>Moves <span id="moves">0</span></span></div>
+<canvas id="c"></canvas>
+<div class="over" id="over"><div class="box"><h1 id="title">Level Complete!</h1><h2 id="final"></h2><button id="nextBtn" onclick="nextLevel()">Next Level</button></div></div>
+<a href="index.html">⌂ Games</a><div id="hint">Swipe or use arrow keys!</div>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d');
+let W,H,cols,rows,cell,ox,oy,walls=[],px=0,py=0,dx=0,dy=0,tx=0,ty=0,moving=false,level=1,moves=0,starsGot=0,starSet=new Set(),run=true,dirAngle=0;
+function rs(){W=cv.width=innerWidth;H=cv.height=innerHeight;layout()}
+function layout(){if(!cols)return;cell=Math.min((W-24)/cols,(H-150)/rows);ox=(W-cell*cols)/2;oy=64+(H-150-cell*rows)/2}
+addEventListener('resize',()=>{rs();draw()});
+function gen(){cols=Math.min(19,9+level*2);rows=Math.min(25,13+level*2);
+  walls=[];for(let i=0;i<rows;i++){walls.push([]);for(let j=0;j<cols;j++)walls[i].push({n:1,s:1,e:1,w:1,v:0})}
+  let stack=[[0,0]];walls[0][0].v=1;
+  const D=[[0,-1,'n','s'],[0,1,'s','n'],[1,0,'e','w'],[-1,0,'w','e']];
+  while(stack.length){let[cx,cy]=stack[stack.length-1];
+    let opts=D.filter(([ddx,ddy])=>{let nx=cx+ddx,ny=cy+ddy;return nx>=0&&ny>=0&&nx<cols&&ny<rows&&!walls[ny][nx].v});
+    if(!opts.length){stack.pop();continue}
+    let[ddx,ddy,a,b]=opts[Math.floor(Math.random()*opts.length)];
+    walls[cy][cx][a]=0;walls[cy+ddy][cx+ddx][b]=0;walls[cy+ddy][cx+ddx].v=1;stack.push([cx+ddx,cy+ddy])}
+  px=tx=0;py=ty=0;dx=dy=0;moves=0;starSet=new Set();
+  let nStars=2+level;
+  while(starSet.size<nStars){let sx=Math.floor(Math.random()*cols),sy=Math.floor(Math.random()*rows);
+    if(!(sx===0&&sy===0)&&!(sx===cols-1&&sy===rows-1))starSet.add(sx+','+sy)}
+  layout();upd();draw()}
+function upd(){document.getElementById('stars').textContent=starsGot;document.getElementById('level').textContent=level;document.getElementById('moves').textContent=moves}
+function start(){level=1;starsGot=0;run=true;document.getElementById('over').style.display='none';gen()}
+function nextLevel(){level++;run=true;document.getElementById('over').style.display='none';gen()}
+function draw(){x.clearRect(0,0,W,H);if(!cols)return;
+  x.fillStyle='#f8fafc';x.beginPath();x.roundRect(ox-8,oy-8,cell*cols+16,cell*rows+16,18);x.fill();
+  // exit
+  x.fillStyle='#22c55e';x.beginPath();x.roundRect(ox+(cols-1)*cell+3,oy+(rows-1)*cell+3,cell-6,cell-6,8);x.fill();
+  x.fillStyle='#fff';x.font='900 '+Math.max(11,cell*.42)+'px system-ui';x.textAlign='center';x.textBaseline='middle';
+  x.fillText('EXIT',ox+(cols-.5)*cell,oy+(rows-.5)*cell);
+  starSet.forEach(k=>{let[sx,sy]=k.split(',').map(Number);
+    x.font=(cell*.72)+'px system-ui';x.fillText('⭐',ox+(sx+.5)*cell,oy+(sy+.55)*cell)});
+  x.strokeStyle='#111827';x.lineWidth=Math.max(3,cell*.14);x.lineCap='round';
+  for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){let w=walls[i][j],X=ox+j*cell,Y=oy+i*cell;
+    x.beginPath();
+    if(w.n){x.moveTo(X,Y);x.lineTo(X+cell,Y)}if(w.s){x.moveTo(X,Y+cell);x.lineTo(X+cell,Y+cell)}
+    if(w.w){x.moveTo(X,Y);x.lineTo(X,Y+cell)}if(w.e){x.moveTo(X+cell,Y);x.lineTo(X+cell,Y+cell)}
+    x.stroke()}
+  // arrow player
+  let cxp=ox+(px+.5)*cell,cyp=oy+(py+.5)*cell;
+  x.save();x.translate(cxp,cyp);x.rotate(dirAngle);
+  x.fillStyle='#ef4444';x.beginPath();
+  x.moveTo(cell*.36,0);x.lineTo(-cell*.24,-cell*.26);x.lineTo(-cell*.1,0);x.lineTo(-cell*.24,cell*.26);x.closePath();x.fill();
+  x.strokeStyle='#fff';x.lineWidth=2;x.stroke();x.restore();
+  x.fillStyle='#111827';x.beginPath();x.arc(cxp,cyp,cell*.09,0,7);x.fill();
+}
+function tryMove(ddx,ddy){if(!run)return;
+  let w=walls[ty][tx];
+  if(ddx===1&&w.e||ddx===-1&&w.w||ddy===1&&w.s||ddy===-1&&w.n)return;
+  tx+=ddx;ty+=ddy;moves++;dirAngle=Math.atan2(ddy,ddx);upd();arrive()}
+function loop(){px+=(tx-px)*.35;py+=(ty-py)*.35;if(Math.abs(tx-px)<.01)px=tx;if(Math.abs(ty-py)<.01)py=ty;draw();requestAnimationFrame(loop)}
+function arrive(){let k=tx+','+ty;
+  if(starSet.has(k)){starSet.delete(k);starsGot++;upd()}
+  if(tx===cols-1&&ty===rows-1){run=false;
+    document.getElementById('title').textContent='Level '+level+' Complete! 🎉';
+    document.getElementById('final').textContent='Moves '+moves+' • Stars '+starsGot;
+    document.getElementById('over').style.display='grid'}
+  draw()}
+let touchStart=null;
+cv.addEventListener('pointerdown',e=>{touchStart={x:e.clientX,y:e.clientY}});
+cv.addEventListener('pointermove',e=>{if(!touchStart)return;
+  let ddx=e.clientX-touchStart.x,ddy=e.clientY-touchStart.y;
+  if(Math.hypot(ddx,ddy)>26){if(Math.abs(ddx)>Math.abs(ddy))tryMove(Math.sign(ddx),0);else tryMove(0,Math.sign(ddy));
+    touchStart={x:e.clientX,y:e.clientY}}});
+cv.addEventListener('pointerup',()=>touchStart=null);
+addEventListener('keydown',e=>{let m={ArrowRight:[1,0],ArrowLeft:[-1,0],ArrowDown:[0,1],ArrowUp:[0,-1]}[e.key];
+  if(m){e.preventDefault();tryMove(m[0],m[1])}});
+rs();start();requestAnimationFrame(loop);
+</script></body></html>

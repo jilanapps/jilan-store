@@ -1,0 +1,18 @@
+<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Bubble Pop Frenzy</title><style>*{margin:0;box-sizing:border-box}body{font-family:system-ui;background:linear-gradient(#0369a1,#7dd3fc);overflow:hidden;touch-action:none;color:#fff}#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:14px 16px;font-weight:900;font-size:18px;z-index:3;text-shadow:0 2px 6px #0008}canvas{display:block}.over{position:fixed;inset:0;background:#082f4966;display:none;place-items:center;z-index:5}.box{text-align:center;background:#0c4a6eee;padding:28px;border-radius:24px}button{background:#f59e0b;border:0;color:#fff;font-weight:900;font-size:20px;padding:14px 34px;border-radius:999px;margin-top:16px}a{position:fixed;left:10px;bottom:10px;z-index:9;background:#111827;color:#fff;text-decoration:none;font:700 14px system-ui;padding:9px 14px;border-radius:999px}</style></head><body><div id="hud"><span>🫧 <span id="score">0</span></span><span>Level <span id="level">1</span></span><span>❤️ <span id="lives">3</span></span></div><canvas id="c"></canvas><div class="over" id="over"><div class="box"><h1>Game Over</h1><h2 id="final"></h2><button onclick="start()">Play Again</button></div></div><a href="index.html">⌂ Games</a><script>
+const cv=document.getElementById('c'),x=cv.getContext('2d');let W,H,bubbles=[],score,lives,level,popped,spawn,last,run;
+function rs(){W=cv.width=innerWidth;H=cv.height=innerHeight}addEventListener('resize',rs);rs();
+function start(){bubbles=[];score=0;lives=3;level=1;popped=0;spawn=0;last=performance.now();run=true;document.getElementById('over').style.display='none';upd();requestAnimationFrame(loop)}
+function upd(){scoreEl.textContent=score;levelEl.textContent=level;livesEl.textContent=lives}
+const scoreEl=document.getElementById('score'),levelEl=document.getElementById('level'),livesEl=document.getElementById('lives');
+function make(){let gold=Math.random()<.08,bomb=!gold&&Math.random()<Math.min(.22,.06+level*.015);bubbles.push({x:40+Math.random()*(W-80),y:H+50,r:26+Math.random()*24,s:1.2+Math.random()*1.4+level*.18,gold,bomb,hue:Math.random()*360,w:Math.random()*6})}
+function loop(t){if(!run)return;let dt=Math.min(32,t-last);last=t;spawn-=dt;if(spawn<0){make();spawn=Math.max(280,750-level*45)}
+x.clearRect(0,0,W,H);for(let i=bubbles.length-1;i>=0;i--){let b=bubbles[i];b.y-=b.s*dt/16;b.x+=Math.sin(t/500+b.w)*.7;
+if(b.y<-60){bubbles.splice(i,1);if(!b.bomb){lives--;upd();if(lives<=0)return end()}continue}
+let g=x.createRadialGradient(b.x-b.r/3,b.y-b.r/3,4,b.x,b.y,b.r);g.addColorStop(0,'#ffffffdd');g.addColorStop(.35,b.bomb?'#111827':b.gold?'#fde68a':`hsl(${b.hue} 90% 65%)`);g.addColorStop(1,b.bomb?'#000':b.gold?'#f59e0b':`hsl(${b.hue} 90% 45% / .75)`);
+x.beginPath();x.arc(b.x,b.y,b.r,0,7);x.fillStyle=g;x.fill();x.strokeStyle='#ffffffaa';x.lineWidth=2;x.stroke();
+x.font=b.r+'px serif';x.textAlign='center';x.textBaseline='middle';if(b.bomb)x.fillText('💣',b.x,b.y);else if(b.gold)x.fillText('⭐',b.x,b.y)}
+requestAnimationFrame(loop)}
+function end(){run=false;final.textContent='Score '+score;over.style.display='grid'}
+cv.addEventListener('pointerdown',e=>{for(let i=bubbles.length-1;i>=0;i--){let b=bubbles[i];if(Math.hypot(e.clientX-b.x,e.clientY-b.y)<b.r+8){bubbles.splice(i,1);if(b.bomb){lives--;if(lives<=0){upd();return end()}}else{popped++;score+=b.gold?100:10+level*2;level=1+Math.floor(popped/12)}upd();break}}});
+start();
+</script></body></html>
