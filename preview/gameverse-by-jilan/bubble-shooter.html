@@ -30,10 +30,13 @@ function bubble(px,py,c,rad){rad=rad||r;let g=x.createRadialGradient(px-rad/3,py
 function shooter(){return{x:W/2,y:H-70}}
 function aimDir(){let s=shooter();if(!aim)return{x:0,y:-1};
   let dx=aim.x-s.x,dy=aim.y-s.y;
-  // keep at least ~15 degrees above horizontal so shots never loop sideways
-  let maxDx=Math.abs(dy)*3.7;if(dy>-40)dy=-40;
-  dx=Math.max(-Math.abs(dy)*3.7,Math.min(Math.abs(dy)*3.7,dx));
-  let d=Math.hypot(dx,dy)||1;return{x:dx/d,y:dy/d}}
+  if(Math.hypot(dx,dy)<8)return{x:0,y:-1};
+  // clamp angle to 15..165 degrees above horizontal: shot always goes UP,
+  // even if the finger is released below the cannon (old bug: shot looped sideways forever)
+  let ang=Math.atan2(dy,dx),min=-Math.PI+0.44,max=-0.44;
+  if(ang>0)ang=(dx>=0)?max:min;           // aiming down -> nearest upward edge
+  ang=Math.max(min,Math.min(max,ang));
+  return{x:Math.cos(ang),y:Math.sin(ang)}}
 function drawAim(){let s=shooter(),d=aimDir(),px=s.x,py=s.y,vx=d.x,vy=d.y,left=520;
   x.fillStyle='#ffffffdd';
   while(left>0){let step=16;px+=vx*step;py+=vy*step;left-=step;
@@ -53,7 +56,7 @@ function draw(){x.clearRect(0,0,W,H);
   bubble(s.x,s.y,cur,r);
   x.fillStyle='#fff';x.font='700 13px system-ui';x.textAlign='center';x.fillText('NEXT',s.x+70,s.y-18);
   bubble(s.x+70,s.y+6,next,r*.7);
-  if(shot)bubble(shot.x,shot.y,shot.c,r);
+  if(shot){x.fillStyle='#ffffff55';for(let i=1;i<5;i++){x.beginPath();x.arc(shot.x-shot.vx*0.012*i,shot.y-shot.vy*0.012*i,r*(0.55-i*0.09),0,7);x.fill()}bubble(shot.x,shot.y,shot.c,r)}
 }
 function neighbors(row,col){let odd=eff(row);return[[row,col-1],[row,col+1],[row-1,col-(odd?0:1)],[row-1,col+(odd?1:0)],[row+1,col-(odd?0:1)],[row+1,col+(odd?1:0)]]}
 function ensureRow(i){while(grid.length<=i)grid.push(new Array(rowLen(grid.length)).fill(-1))}
@@ -65,8 +68,9 @@ function snapShot(hitCell){
   candidates.forEach(([i,j])=>{if(i<0||j<0||j>=rowLen(i))return;ensureRow(i);
     if(grid[i][j]>=0)return;let p=cellXY(i,j);let d=Math.hypot(p.x-shot.x,p.y-shot.y);
     if(d<bd){bd=d;bestCell=[i,j]}});
-  if(!bestCell){ // fallback: nearest free touching cell anywhere
-    for(let i=0;i<grid.length+1;i++){ensureRow(i);
+  if(!bestCell){ // fallback: nearest free touching cell anywhere (bounded: ensureRow grows grid)
+    let maxI=grid.length;
+    for(let i=0;i<=maxI;i++){ensureRow(i);
       for(let j=0;j<rowLen(i);j++){if(grid[i][j]<0&&(i===0||neighbors(i,j).some(([a,b])=>grid[a]&&grid[a][b]>=0))){
         let p=cellXY(i,j),d=Math.hypot(p.x-shot.x,p.y-shot.y);if(d<bd){bd=d;bestCell=[i,j]}}}}}
   if(!bestCell){shot=null;end();return}
@@ -91,7 +95,7 @@ function dropFloating(){
   let seen=new Set(),stack=[];
   if(grid[0])grid[0].forEach((v,j)=>{if(v>=0)stack.push([0,j])});
   while(stack.length){let[a,b]=stack.pop(),k=a+','+b;if(seen.has(k))continue;seen.add(k);
-    if(!grid[a]||grid[a][b]<0)continue;neighbors(a,b).forEach(n=>stack.push(n))}
+    if(!grid[a]||b<0||b>=grid[a].length||grid[a][b]<0)continue;neighbors(a,b).forEach(n=>stack.push(n))}
   let dropped=0;
   for(let i=0;i<grid.length;i++)for(let j=0;j<grid[i].length;j++)
     if(grid[i][j]>=0&&!seen.has(i+','+j)){grid[i][j]=-1;dropped++}
@@ -102,9 +106,16 @@ function end(){run=false;if(score>best){best=score;try{localStorage.setItem('bs_
   document.getElementById('final').textContent='Score '+score+' • Level '+level;
   over.style.display='grid';upd()}
 function shoot(){if(!run||shot)return;let s=shooter(),d=aimDir(),sp=Math.max(620,H*0.95);
-  shot={x:s.x,y:s.y,vx:d.x*sp,vy:d.y*sp,c:cur};lastT=performance.now();
+  shot={x:s.x,y:s.y,vx:d.x*sp,vy:d.y*sp,c:cur,age:0};lastT=performance.now();
   requestAnimationFrame(step)}
 function step(t){if(!shot)return;let dt=Math.min(0.033,(t-lastT)/1000||0.016);lastT=t;
+  shot.age=(shot.age||0)+dt;
+  if(shot.vy>=-40)shot.vy=-Math.abs(shot.vy)-120; // always upward
+  if(shot.age>3.5||shot.y>H+40){ // failsafe: snap to nearest bubble / top
+    let near=null,bd=1e18;
+    for(let i=0;i<grid.length;i++)for(let j=0;j<grid[i].length;j++)
+      if(grid[i][j]>=0){let q=cellXY(i,j),d=Math.hypot(q.x-shot.x,q.y-shot.y);if(d<bd){bd=d;near=[i,j]}}
+    shot.y=Math.min(shot.y,H-160);draw();snapShot(near);return}
   let dist=Math.hypot(shot.vx,shot.vy)*dt,steps=Math.max(1,Math.ceil(dist/(r*0.45)));
   for(let k=0;k<steps;k++){shot.x+=shot.vx*dt/steps;shot.y+=shot.vy*dt/steps;
     if(shot.x<boardX+r){shot.x=boardX+r;shot.vx=Math.abs(shot.vx)}
