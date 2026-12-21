@@ -1,0 +1,71 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Ball Blast Frenzy</title><style>*{margin:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{font-family:system-ui,Arial;background:linear-gradient(#7dd3fc,#e0f2fe 55%,#fef3c7);overflow:hidden;touch-action:none;color:#111827}#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:12px 16px;font-weight:900;font-size:18px;z-index:3;color:#0c4a6e}canvas{display:block}.over{position:fixed;inset:0;background:#11182788;display:none;place-items:center;z-index:5}.box{text-align:center;background:#fff;padding:28px;border-radius:24px;max-width:88vw}button{background:#f59e0b;border:0;color:#fff;font-weight:900;font-size:20px;padding:14px 34px;border-radius:999px;margin-top:16px}a{position:fixed;left:10px;bottom:10px;z-index:9;background:#111827;color:#fff;text-decoration:none;font:700 14px system-ui;padding:9px 14px;border-radius:999px}#hint{position:fixed;bottom:46px;right:12px;font-size:13px;font-weight:800;color:#0c4a6e;z-index:3}</style></head><body>
+<div id="hud"><span>💥 <span id="score">0</span></span><span>Level <span id="level">1</span></span><span>🪙 <span id="coins">0</span></span></div>
+<canvas id="c"></canvas>
+<div class="over" id="over"><div class="box"><h1>Game Over</h1><h2 id="final"></h2><button onclick="start()">Play Again</button></div></div>
+<a href="index.html">⌂ Games</a><div id="hint">Drag to move the cannon!</div>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d');
+let W,H,balls=[],bullets=[],parts=[],score,coins,level,kills,cannon,last,spawnT,fireT,run,power;
+const COL=['#ef4444','#f97316','#eab308','#22c55e','#06b6d4','#3b82f6','#a855f7','#ec4899'];
+function rs(){W=cv.width=innerWidth;H=cv.height=innerHeight}addEventListener('resize',rs);rs();
+function start(){balls=[];bullets=[];parts=[];score=0;coins=0;level=1;kills=0;power=1;
+ cannon={x:W/2,y:H-54};last=performance.now();spawnT=0;fireT=0;run=true;
+ over.style.display='none';spawnBall();upd();requestAnimationFrame(loop)}
+const over=document.getElementById('over');
+function upd(){scoreEl.textContent=score;levelEl.textContent=level;coinsEl.textContent=coins}
+const scoreEl=document.getElementById('score'),levelEl=document.getElementById('level'),coinsEl=document.getElementById('coins');
+function spawnBall(bx,by,r,hp,vx){let big=!bx;
+ balls.push({x:bx||60+Math.random()*(W-120),y:by||90,r:r||44+Math.random()*22,
+  hp:hp||Math.round((8+level*6)*(0.8+Math.random()*.6)),max:hp||0,
+  vx:vx||(Math.random()<.5?-1:1)*(1+Math.random()*.8+level*.06),vy:1.5,
+  c:COL[Math.floor(Math.random()*COL.length)]});
+ let b=balls[balls.length-1];if(!b.max)b.max=b.hp}
+function boom(b){for(let i=0;i<22;i++)parts.push({x:b.x,y:b.y,vx:(Math.random()-.5)*9,vy:(Math.random()-.5)*9,l:1,c:b.c,r:3+Math.random()*5})}
+function loop(t){if(!run)return;let dt=Math.min(32,t-last)/16.7;last=t;
+ x.clearRect(0,0,W,H);
+ // ground
+ x.fillStyle='#92400e';x.fillRect(0,H-26,W,26);x.fillStyle='#65a30d';x.fillRect(0,H-32,W,8);
+ // clouds
+ x.fillStyle='#ffffffcc';[[70,80],[W-90,120],[W/2,60]].forEach(([cx,cy])=>{x.beginPath();x.arc(cx,cy,26,0,7);x.arc(cx+28,cy+4,20,0,7);x.arc(cx-28,cy+5,18,0,7);x.fill()});
+ spawnT-=dt;if(spawnT<=0&&balls.length<3+Math.min(3,level)){spawnBall();spawnT=Math.max(140,320-level*22)}
+ fireT-=dt;if(fireT<=0){bullets.push({x:cannon.x,y:cannon.y-34});if(power>=2){bullets.push({x:cannon.x-14,y:cannon.y-26});bullets.push({x:cannon.x+14,y:cannon.y-26})}fireT=Math.max(6,11-level*.4)}
+ // bullets
+ for(let i=bullets.length-1;i>=0;i--){let b=bullets[i];b.y-=13*dt;
+  x.fillStyle='#111827';x.beginPath();x.arc(b.x,b.y,5,0,7);x.fill();
+  x.fillStyle='#fbbf24';x.beginPath();x.arc(b.x,b.y,3,0,7);x.fill();
+  if(b.y<-10){bullets.splice(i,1);continue}
+  for(let j=balls.length-1;j>=0;j--){let o=balls[j];
+   if(Math.hypot(b.x-o.x,b.y-o.y)<o.r+4){bullets.splice(i,1);o.hp-=power;score+=5;
+    if(o.hp<=0){boom(o);balls.splice(j,1);kills++;coins+=Math.round(o.r/4);score+=50;
+     if(o.r>30){spawnBall(o.x-o.r/2,o.y,o.r*.62,Math.max(3,Math.round(o.max*.45)),-Math.abs(o.vx)-.4);
+                spawnBall(o.x+o.r/2,o.y,o.r*.62,Math.max(3,Math.round(o.max*.45)),Math.abs(o.vx)+.4)}
+     level=1+Math.floor(kills/8);if(kills%12===0&&power<3)power++;
+     if(!balls.length)spawnBall();
+    }upd();break}}}
+ // balls
+ for(let o of balls){o.vy+=.16*dt;o.x+=o.vx*dt;o.y+=o.vy*dt;
+  if(o.x<o.r){o.x=o.r;o.vx=Math.abs(o.vx)}if(o.x>W-o.r){o.x=W-o.r;o.vx=-Math.abs(o.vx)}
+  if(o.y>H-32-o.r){o.y=H-32-o.r;o.vy=-(7.5+o.r/9)}
+  let g=x.createRadialGradient(o.x-o.r/3,o.y-o.r/3,4,o.x,o.y,o.r);
+  g.addColorStop(0,'#ffffff');g.addColorStop(.3,o.c);g.addColorStop(1,o.c);
+  x.beginPath();x.arc(o.x,o.y,o.r,0,7);x.fillStyle=g;x.fill();x.strokeStyle='#00000033';x.lineWidth=2;x.stroke();
+  x.fillStyle='#fff';x.font='900 '+Math.max(15,o.r*.55)+'px system-ui';x.textAlign='center';x.textBaseline='middle';
+  x.shadowColor='#000a';x.shadowBlur=4;x.fillText(o.hp,o.x,o.y);x.shadowBlur=0;
+  if(Math.hypot(o.x-cannon.x,o.y-cannon.y)<o.r+24)return end()}
+ // particles
+ for(let i=parts.length-1;i>=0;i--){let p=parts[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=.3*dt;p.l-=.03*dt;
+  if(p.l<=0){parts.splice(i,1);continue}x.globalAlpha=p.l;x.fillStyle=p.c;
+  x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill();x.globalAlpha=1}
+ // cannon
+ x.fillStyle='#1f2937';x.fillRect(cannon.x-7,cannon.y-38,14,30);
+ x.fillStyle='#dc2626';x.beginPath();x.arc(cannon.x,cannon.y,26,Math.PI,0);x.fill();
+ x.fillStyle='#f59e0b';x.beginPath();x.arc(cannon.x,cannon.y-4,13,0,7);x.fill();
+ x.fillStyle='#111827';x.beginPath();x.arc(cannon.x-18,cannon.y+4,10,0,7);x.arc(cannon.x+18,cannon.y+4,10,0,7);x.fill();
+ requestAnimationFrame(loop)}
+function end(){run=false;final.textContent='Score '+score+' • Level '+level+' • Coins '+coins;over.style.display='grid'}
+function move(e){cannon.x=Math.max(30,Math.min(W-30,e.clientX))}
+cv.addEventListener('pointermove',move);cv.addEventListener('pointerdown',move);
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft')cannon.x=Math.max(30,cannon.x-28);
+ if(e.key==='ArrowRight')cannon.x=Math.min(W-30,cannon.x+28)});
+start();
+</script></body></html>
