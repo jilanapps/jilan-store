@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Fruit Basket Frenzy</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{width:100%;height:100%;overflow:hidden;background:#8fd3f4;font-family:'Segoe UI',system-ui,Arial,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+  #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#3fa7e0,#8fd3f4 55%,#dff6e3)}
+  canvas{display:block;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.55)}
+  .overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;padding:20px;background:rgba(6,30,55,.55);backdrop-filter:blur(2px);z-index:5}
+  .hidden{display:none!important}
+  h1{font-size:clamp(34px,8vw,58px);letter-spacing:1px;text-shadow:0 4px 0 #b3541e,0 8px 24px rgba(0,0,0,.5);line-height:1.05}
+  h1 .y{color:#ffd93d}
+  .sub{margin:14px 0 6px;font-size:clamp(15px,3.6vw,19px);opacity:.95;max-width:520px;line-height:1.5}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;margin:14px 0 4px;font-size:15px}
+  .legend span{background:rgba(255,255,255,.14);padding:7px 13px;border-radius:999px}
+  button{margin-top:22px;background:linear-gradient(180deg,#ffb340,#f07f13);color:#fff;border:none;font-size:clamp(19px,4.5vw,24px);font-weight:800;letter-spacing:.5px;padding:15px 46px;border-radius:999px;cursor:pointer;box-shadow:0 6px 0 #b3541e,0 14px 28px rgba(0,0,0,.4);transition:transform .08s}
+  button:active{transform:translateY(4px);box-shadow:0 2px 0 #b3541e}
+  .best{margin-top:16px;font-size:16px;color:#ffd93d;font-weight:700}
+  .bigscore{font-size:clamp(44px,11vw,72px);font-weight:900;color:#ffd93d;text-shadow:0 4px 0 #b3541e;line-height:1.1}
+  #hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:12px 16px;color:#fff;z-index:4;pointer-events:none;font-weight:800;text-shadow:0 2px 6px rgba(0,0,0,.55)}
+  #scoreBox{font-size:clamp(20px,5vw,28px)}
+  #scoreBox small{display:block;font-size:11px;letter-spacing:2px;opacity:.85}
+  #lives{font-size:clamp(19px,4.6vw,25px);letter-spacing:3px}
+  #levelBox{text-align:center;font-size:clamp(18px,4.6vw,24px);color:#ffd93d;min-width:118px}
+  #levelBox small{display:block;font-size:11px;letter-spacing:2px;color:#fff;opacity:.9}
+  #levelBarWrap{height:8px;background:rgba(0,0,0,.35);border:1.5px solid rgba(255,255,255,.65);border-radius:999px;margin-top:4px;overflow:hidden}
+  #levelBar{height:100%;width:0%;background:linear-gradient(90deg,#ffd93d,#ff9f1c);border-radius:999px;transition:width .25s}
+  #levelBanner{position:absolute;top:30%;left:0;right:0;text-align:center;z-index:7;pointer-events:none;color:#ffd93d;font-weight:900;font-size:clamp(34px,9vw,54px);text-shadow:0 4px 0 #b3541e,0 8px 24px rgba(0,0,0,.6);opacity:0;transform:scale(.7);transition:opacity .25s,transform .25s}
+  #levelBanner small{display:block;color:#fff;font-size:clamp(15px,4vw,20px);text-shadow:0 2px 8px rgba(0,0,0,.7);margin-top:6px}
+  #levelBanner.show{opacity:1;transform:scale(1)}
+  #combo{position:absolute;top:96px;left:0;right:0;text-align:center;color:#ffd93d;font-weight:900;font-size:clamp(17px,4.4vw,23px);text-shadow:0 2px 8px rgba(0,0,0,.6);z-index:4;pointer-events:none;opacity:0;transition:opacity .2s}
+  #pauseBtn{position:absolute;bottom:14px;right:14px;z-index:6;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;border:2px solid rgba(255,255,255,.5);font-size:18px;font-weight:900;cursor:pointer;padding:0;margin:0;box-shadow:none}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game"></canvas>
+  <div id="hud" class="hidden">
+    <div id="scoreBox"><small>SCORE</small><span id="score">0</span></div>
+    <div id="levelBox"><small>LEVEL</small><span id="levelNum">1</span>
+      <div id="levelBarWrap"><div id="levelBar"></div></div>
+    </div>
+    <div id="lives">❤️❤️❤️</div>
+  </div>
+  <div id="combo"></div>
+  <div id="levelBanner"></div>
+  <button id="pauseBtn" class="hidden" aria-label="Pause">❚❚</button>
+
+  <div id="startScreen" class="overlay">
+    <h1>🍎 Fruit Basket<br><span class="y">FRENZY</span> 🧺</h1>
+    <p class="sub">Drag the basket (or use ← → keys) and catch the falling fruit.<br>Every 10 catches = next LEVEL — faster fruit, more bombs!</p>
+    <div class="legend">
+      <span>🍎🍊🍇 Fruit = points</span>
+      <span>⭐ Star = +50</span>
+      <span>💣 Bomb = lose a life</span>
+      <span>🧺 Level 5 = bigger basket</span>
+      <span>✨🍎 Level 10 = golden fruit +100</span>
+    </div>
+    <button id="playBtn">▶ PLAY</button>
+    <div class="best" id="bestStart"></div>
+  </div>
+
+  <div id="overScreen" class="overlay hidden">
+    <h1>GAME <span class="y">OVER</span></h1>
+    <p class="sub">Your score</p>
+    <div class="bigscore" id="finalScore">0</div>
+    <div class="best" id="bestOver"></div>
+    <button id="againBtn">↻ PLAY AGAIN</button>
+  </div>
+
+  <div id="pauseScreen" class="overlay hidden">
+    <h1>⏸ PAUSED</h1>
+    <button id="resumeBtn">▶ RESUME</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const $ = id => document.getElementById(id);
+
+// ---------- sizing ----------
+let W = 0, H = 0, DPR = 1;
+function resize(){
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  const aw = window.innerWidth, ah = window.innerHeight;
+  // keep a pleasant playfield: max width 560, full height on phones
+  W = Math.min(aw, 560); H = ah;
+  canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+  canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  basket.y = H - 92;
+  basket.x = Math.max(basket.w/2, Math.min(W - basket.w/2, basket.x || W/2));
+}
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', () => setTimeout(resize, 60));
+if(window.visualViewport) window.visualViewport.addEventListener('resize', resize);
+
+// ---------- audio (generated, no files) ----------
+let audioCtx = null;
+function beep(freq, dur, type, vol){
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol || 0.12, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.connect(g).connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + dur);
+  }catch(e){}
+}
+const sCatch = c => beep(520 + Math.min(c,10)*45, 0.12, 'triangle', 0.14);
+const sStar  = () => { beep(880,.12,'sine',.15); setTimeout(()=>beep(1320,.18,'sine',.15),90); };
+const sBomb  = () => beep(110, 0.4, 'sawtooth', 0.2);
+const sMiss  = () => beep(220, 0.15, 'sine', 0.07);
+
+// ---------- game state ----------
+const FRUITS = [
+  {e:'🍎', pts:10}, {e:'🍊', pts:10}, {e:'🍇', pts:15},
+  {e:'🍓', pts:15}, {e:'🍍', pts:20}, {e:'🍉', pts:20}
+];
+const basket = {x:0, y:0, w:104, h:56, tx:0};
+let state = 'menu';           // menu | playing | paused | over
+let items = [], particles = [], clouds = [], floaters = [];
+let score = 0, lives = 3, combo = 0, bestCombo = 0, caught = 0;
+let spawnTimer = 0, elapsed = 0, shake = 0, flash = 0;
+let level = 1;
+const PER_LEVEL = 10;                       // catches needed per level
+const levelFor = c => 1 + Math.floor(c / PER_LEVEL);
+const basketWidthFor = lv => lv >= 5 ? 136 : 104;   // level 5: bigger basket
+let best = 0, bestLevel = 1;
+try{ best = parseInt(localStorage.getItem('fbf_best') || '0', 10) || 0;
+     bestLevel = parseInt(localStorage.getItem('fbf_best_level') || '1', 10) || 1; }catch(e){}
+
+for(let i=0;i<7;i++) clouds.push({x:Math.random(), y:Math.random()*0.45, s:0.6+Math.random()*0.9, v:0.004+Math.random()*0.008});
+
+function showBest(){
+  const t = best > 0 ? '🏆 Best score: ' + best + '   •   🎚️ Best level: ' + bestLevel : '';
+  $('bestStart').textContent = t;
+}
+showBest();
+
+function reset(){
+  items = []; particles = []; floaters = [];
+  score = 0; lives = 3; combo = 0; bestCombo = 0; caught = 0;
+  spawnTimer = 0.4; elapsed = 0; shake = 0; flash = 0;
+  level = 1; basket.w = basketWidthFor(1);
+  basket.x = basket.tx = W/2;
+  $('levelBanner').classList.remove('show');
+  updateHud();
+}
+let bannerTimer = null;
+function checkLevelUp(){
+  const nl = levelFor(caught);
+  if(nl <= level) return;
+  level = nl;
+  basket.w = basketWidthFor(level);
+  let note = 'Faster fruit, more bombs!';
+  if(level === 5) note = '🧺 Bigger basket unlocked!';
+  else if(level === 10) note = '✨🍎 Golden fruit unlocked — +100!';
+  const b = $('levelBanner');
+  b.innerHTML = '🎚️ LEVEL ' + level + '<small>' + note + '</small>';
+  b.classList.add('show');
+  clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(() => b.classList.remove('show'), 1600);
+  beep(784,.12,'triangle',.15); setTimeout(()=>beep(988,.12,'triangle',.15),110);
+  setTimeout(()=>beep(1175,.22,'triangle',.15),220);
+  burst(basket.x, basket.y - 30, '#ffd93d', 30);
+  updateHud();
+}
+function updateHud(){
+  $('score').textContent = score;
+  $('levelNum').textContent = level;
+  $('levelBar').style.width = ((caught % PER_LEVEL) / PER_LEVEL * 100) + '%';
+  $('lives').textContent = '❤️'.repeat(Math.max(0,lives)) + '🖤'.repeat(Math.max(0,3-lives));
+  const c = $('combo');
+  if(combo >= 3){ c.textContent = '🔥 COMBO x' + combo; c.style.opacity = 1; }
+  else c.style.opacity = 0;
+}
+function startGame(){
+  reset();
+  state = 'playing';
+  $('startScreen').classList.add('hidden');
+  $('overScreen').classList.add('hidden');
+  $('pauseScreen').classList.add('hidden');
+  $('hud').classList.remove('hidden');
+  $('pauseBtn').classList.remove('hidden');
+  beep(660,.1,'triangle',.12);
+}
+function gameOver(){
+  state = 'over';
+  if(score > best){ best = score; try{ localStorage.setItem('fbf_best', String(best)); }catch(e){} }
+  if(level > bestLevel){ bestLevel = level; try{ localStorage.setItem('fbf_best_level', String(bestLevel)); }catch(e){} }
+  $('finalScore').textContent = score;
+  $('bestOver').textContent = '🎚️ Level ' + level + '   •   🏆 Best: ' + best + '   •   🍎 Caught: ' + caught + '   •   🔥 Best combo: x' + bestCombo;
+  $('overScreen').classList.remove('hidden');
+  $('hud').classList.add('hidden');
+  $('pauseBtn').classList.add('hidden');
+  $('combo').style.opacity = 0;
+  showBest();
+  beep(392,.2,'triangle',.14); setTimeout(()=>beep(311,.2,'triangle',.14),180); setTimeout(()=>beep(262,.35,'triangle',.14),360);
+}
+function togglePause(force){
+  if(state === 'playing' || force === true && state !== 'paused'){
+    if(state !== 'playing') return;
+    state = 'paused'; $('pauseScreen').classList.remove('hidden');
+  } else if(state === 'paused'){
+    state = 'playing'; $('pauseScreen').classList.add('hidden');
+  }
+}
+
+$('playBtn').addEventListener('click', startGame);
+$('againBtn').addEventListener('click', startGame);
+$('resumeBtn').addEventListener('click', () => togglePause());
+$('pauseBtn').addEventListener('click', e => { e.stopPropagation(); togglePause(); });
+
+// ---------- input ----------
+function pointerX(clientX){
+  const r = canvas.getBoundingClientRect();
+  return clientX - r.left;
+}
+let dragging = false;
+canvas.addEventListener('pointerdown', e => { dragging = true; basket.tx = pointerX(e.clientX); });
+window.addEventListener('pointermove', e => { if(dragging || e.pointerType === 'mouse') basket.tx = pointerX(e.clientX); });
+window.addEventListener('pointerup', () => dragging = false);
+window.addEventListener('pointercancel', () => dragging = false);
+const keys = {};
+window.addEventListener('keydown', e => {
+  keys[e.key] = true;
+  if(e.key === ' ' || e.key === 'Enter'){
+    if(state === 'menu' || state === 'over') startGame();
+    else if(state === 'paused') togglePause();
+  }
+  if(e.key === 'p' || e.key === 'P' || e.key === 'Escape') togglePause();
+});
+window.addEventListener('keyup', e => keys[e.key] = false);
+document.addEventListener('visibilitychange', () => { if(document.hidden && state === 'playing') togglePause(true); });
+
+// ---------- spawning ----------
+function spawn(){
+  const roll = Math.random();
+  // every level: fruit falls faster and bombs get more common
+  const levelSpeed = 1 + (level - 1) * 0.13;
+  const speedBoost = Math.min(elapsed / 90, 0.8);
+  const base = (150 + Math.random()*90) * levelSpeed * (1 + speedBoost*0.5);
+  const bombChance = Math.min(0.13 + (level - 1) * 0.016, 0.29);
+  let item;
+  if(roll < bombChance)           item = {kind:'bomb', e:'💣', pts:0};
+  else if(level >= 10 && roll < bombChance + 0.05)
+                                  item = {kind:'golden', e:'🍎', pts:100};  // level 10 golden fruit
+  else if(roll < bombChance + (level >= 10 ? 0.11 : 0.06)) item = {kind:'star', e:'⭐', pts:50};
+  else { const f = FRUITS[Math.floor(Math.random()*FRUITS.length)]; item = {kind:'fruit', e:f.e, pts:f.pts}; }
+  item.x = 34 + Math.random() * Math.max(10, W - 68);
+  item.y = -40;
+  item.vy = base * (item.kind === 'bomb' ? 0.92 : 1);
+  item.vx = (Math.random() - 0.5) * 36;
+  item.rot = (Math.random() - 0.5) * 0.6;
+  item.vr = (Math.random() - 0.5) * 1.6;
+  item.size = 40 + Math.random()*10;
+  items.push(item);
+}
+function burst(x, y, color, n){
+  for(let i=0;i<(n||14);i++){
+    const a = Math.random()*Math.PI*2, sp = 60 + Math.random()*190;
+    particles.push({x, y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp - 70, life:0.55+Math.random()*0.4, t:0, color, r:2.5+Math.random()*3.5});
+  }
+}
+function floater(x, y, text, color){
+  floaters.push({x, y, text, color, t:0});
+}
+
+// ---------- update ----------
+function update(dt){
+  // clouds always drift (menu background too)
+  for(const c of clouds){ c.x += c.v*dt; if(c.x > 1.25) c.x = -0.25; }
+  if(state !== 'playing') return;
+  elapsed += dt;
+
+  // basket movement: keyboard overrides, else follow pointer smoothly
+  const kSpeed = 560;
+  if(keys['ArrowLeft'] || keys['a'] || keys['A']) basket.tx -= kSpeed*dt;
+  if(keys['ArrowRight'] || keys['d'] || keys['D']) basket.tx += kSpeed*dt;
+  basket.tx = Math.max(basket.w/2, Math.min(W - basket.w/2, basket.tx));
+  basket.x += (basket.tx - basket.x) * Math.min(1, dt*16);
+
+  // spawn rate ramps up
+  spawnTimer -= dt;
+  if(spawnTimer <= 0){
+    spawn();
+    const interval = Math.max(0.34, 0.95 - (level - 1)*0.055 - elapsed*0.003);
+    spawnTimer = interval * (0.75 + Math.random()*0.5);
+  }
+
+  const mouthY = basket.y + 6;
+  for(let i = items.length-1; i >= 0; i--){
+    const it = items[i];
+    it.y += it.vy*dt; it.x += it.vx*dt; it.rot += it.vr*dt;
+    if(it.x < 26){ it.x = 26; it.vx = Math.abs(it.vx); }
+    if(it.x > W-26){ it.x = W-26; it.vx = -Math.abs(it.vx); }
+
+    const caughtIt = it.y + it.size*0.32 >= mouthY && it.y - it.size*0.2 <= mouthY + 26 &&
+                     Math.abs(it.x - basket.x) <= basket.w/2 + 6;
+    if(caughtIt){
+      items.splice(i,1);
+      if(it.kind === 'bomb'){
+        lives--; combo = 0; shake = 14; flash = 0.35;
+        burst(it.x, mouthY, '#ff5544', 26);
+        floater(it.x, mouthY - 34, '💥 OUCH!', '#ff7766');
+        sBomb(); updateHud();
+        if(lives <= 0){ gameOver(); return; }
+      } else {
+        combo++; bestCombo = Math.max(bestCombo, combo); caught++;
+        const gained = it.pts + Math.min(combo-1, 10) * 2;
+        score += gained;
+        const special = it.kind === 'star' || it.kind === 'golden';
+        burst(it.x, mouthY, special ? '#ffd93d' : '#7ee787', it.kind === 'golden' ? 36 : special ? 24 : 13);
+        floater(it.x, mouthY - 34, (it.kind === 'golden' ? '✨ +' : '+') + gained, special ? '#ffd93d' : '#ffffff');
+        if(special) sStar(); else sCatch(combo);
+        checkLevelUp();
+        updateHud();
+      }
+      continue;
+    }
+    if(it.y - it.size/2 > H){
+      items.splice(i,1);
+      if(it.kind === 'fruit' || it.kind === 'golden'){
+        if(combo >= 3) floater(it.x, H - 130, 'combo lost', '#ffb3a7');
+        combo = 0; sMiss(); updateHud();
+      }
+    }
+  }
+
+  for(let i = particles.length-1; i >= 0; i--){
+    const p = particles[i]; p.t += dt;
+    p.x += p.vx*dt; p.y += p.vy*dt; p.vy += 520*dt;
+    if(p.t >= p.life) particles.splice(i,1);
+  }
+  for(let i = floaters.length-1; i >= 0; i--){
+    const f = floaters[i]; f.t += dt; f.y -= 55*dt;
+    if(f.t > 0.9) floaters.splice(i,1);
+  }
+  if(shake > 0) shake = Math.max(0, shake - dt*46);
+  if(flash > 0) flash = Math.max(0, flash - dt*1.4);
+}
+
+// ---------- draw ----------
+function drawBackground(t){
+  const sky = ctx.createLinearGradient(0,0,0,H);
+  sky.addColorStop(0,'#3fa7e0'); sky.addColorStop(0.55,'#8fd3f4'); sky.addColorStop(1,'#dff6e3');
+  ctx.fillStyle = sky; ctx.fillRect(0,0,W,H);
+  // sun
+  ctx.fillStyle = '#fff3b0';
+  ctx.beginPath(); ctx.arc(W-72, 84, 34, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = 'rgba(255,243,176,.4)';
+  ctx.beginPath(); ctx.arc(W-72, 84, 48 + Math.sin(t*2)*3, 0, Math.PI*2); ctx.fill();
+  // clouds
+  ctx.fillStyle = 'rgba(255,255,255,.92)';
+  for(const c of clouds){
+    const cx = c.x*W, cy = 40 + c.y*H, s = c.s;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 42*s, 17*s, 0, 0, Math.PI*2);
+    ctx.ellipse(cx-28*s, cy+5*s, 28*s, 13*s, 0, 0, Math.PI*2);
+    ctx.ellipse(cx+30*s, cy+5*s, 30*s, 14*s, 0, 0, Math.PI*2);
+    ctx.fill();
+  }
+  // hills + ground
+  ctx.fillStyle = '#5dbb63';
+  ctx.beginPath(); ctx.ellipse(W*0.18, H+30, W*0.62, 120, 0, Math.PI, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#43a047';
+  ctx.beginPath(); ctx.ellipse(W*0.85, H+36, W*0.58, 110, 0, Math.PI, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#2e7d32'; ctx.fillRect(0, H-26, W, 26);
+  ctx.fillStyle = '#388e3c';
+  for(let x=6; x<W; x+=26){ ctx.beginPath(); ctx.moveTo(x,H-26); ctx.lineTo(x+5,H-40); ctx.lineTo(x+10,H-26); ctx.fill(); }
+}
+function drawBasket(){
+  const {x, y, w, h} = basket;
+  ctx.save(); ctx.translate(x, y);
+  // shadow
+  ctx.fillStyle = 'rgba(0,0,0,.18)';
+  ctx.beginPath(); ctx.ellipse(0, h+16, w*0.46, 9, 0, 0, Math.PI*2); ctx.fill();
+  // body (trapezoid)
+  const g = ctx.createLinearGradient(0,0,0,h);
+  g.addColorStop(0,'#c98a4b'); g.addColorStop(1,'#8d5a2b');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(-w/2, 8); ctx.lineTo(w/2, 8); ctx.lineTo(w/2-14, h); ctx.lineTo(-w/2+14, h); ctx.closePath(); ctx.fill();
+  // weave lines
+  ctx.strokeStyle = 'rgba(90,55,20,.55)'; ctx.lineWidth = 3;
+  for(let i=1;i<=2;i++){ const yy = 8 + (h-8)*i/3; const inset = 14*i/3;
+    ctx.beginPath(); ctx.moveTo(-w/2+inset, yy); ctx.lineTo(w/2-inset, yy); ctx.stroke(); }
+  for(let i=-2;i<=2;i++){ ctx.beginPath(); ctx.moveTo(i*w/5, 9); ctx.lineTo(i*w/6.2, h-2); ctx.stroke(); }
+  // rim + opening
+  ctx.fillStyle = '#6d4420';
+  ctx.beginPath(); ctx.ellipse(0, 8, w/2, 13, 0, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#3e2712';
+  ctx.beginPath(); ctx.ellipse(0, 8, w/2-9, 9, 0, 0, Math.PI*2); ctx.fill();
+  ctx.restore();
+}
+function draw(t){
+  ctx.save();
+  if(shake > 0) ctx.translate((Math.random()-0.5)*shake, (Math.random()-0.5)*shake);
+  drawBackground(t);
+
+  // falling items
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for(const it of items){
+    if(it.kind === 'golden'){           // golden fruit glow + sparkle ring
+      ctx.save(); ctx.translate(it.x, it.y);
+      const pulse = 30 + Math.sin(t*7 + it.x)*5;
+      const gg = ctx.createRadialGradient(0,0,4,0,0,pulse+14);
+      gg.addColorStop(0,'rgba(255,217,61,.85)'); gg.addColorStop(1,'rgba(255,217,61,0)');
+      ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(0,0,pulse+14,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,180,0,.9)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0,0,pulse,0,Math.PI*2); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.save(); ctx.translate(it.x, it.y); ctx.rotate(it.rot);
+    ctx.font = it.size + 'px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+    ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 4;
+    ctx.fillText(it.e, 0, 0);
+    ctx.restore();
+  }
+  // menu decoration: a few fruit bobbing above the basket
+  if(state === 'menu'){
+    const demo = ['🍎','🍊','🍇','⭐','🍓'];
+    ctx.font = '44px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+    demo.forEach((e,i)=>{
+      const x = W/2 + (i-2)*64, y = H*0.72 + Math.sin(t*2.4 + i*1.1)*12;
+      ctx.fillText(e, x, y);
+    });
+  }
+  drawBasket();
+
+  for(const p of particles){
+    ctx.globalAlpha = Math.max(0, 1 - p.t/p.life);
+    ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  ctx.font = '900 22px "Segoe UI",system-ui,Arial,sans-serif';
+  for(const f of floaters){
+    ctx.globalAlpha = Math.max(0, 1 - f.t/0.9);
+    ctx.fillStyle = f.color;
+    ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 4;
+    ctx.strokeText(f.text, f.x, f.y); ctx.fillText(f.text, f.x, f.y);
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+
+  if(flash > 0){ ctx.fillStyle = 'rgba(255,60,40,' + (flash*0.55) + ')'; ctx.fillRect(0,0,W,H); }
+}
+
+// ---------- main loop ----------
+let last = performance.now();
+function loop(now){
+  const dt = Math.min(0.05, (now - last)/1000); last = now;
+  update(dt);
+  draw(now/1000);
+  requestAnimationFrame(loop);
+}
+resize();
+basket.x = basket.tx = W/2;
+requestAnimationFrame(loop);
+
+// expose for automated testing
+window.__game = { startGame, gameOver, spawn, checkLevelUp,
+                  get state(){return state;}, get score(){return score;},
+                  get lives(){return lives;}, get items(){return items.length;},
+                  get itemKinds(){return items.map(i=>i.kind);},
+                  get level(){return level;}, get caught(){return caught;},
+                  set caught(v){ caught = v; }, basket };
+</script>
+<a href="index.html" style="position:fixed;left:10px;bottom:10px;z-index:9999;background:#111827;color:#fff;text-decoration:none;font:700 14px system-ui;padding:9px 14px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.4)">⌂ Games</a></body>
+</html>
