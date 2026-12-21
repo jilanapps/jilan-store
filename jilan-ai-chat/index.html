@@ -250,12 +250,12 @@ video{width:100%;max-width:320px;border-radius:12px;background:#000;display:bloc
 <script>
 "use strict";
 /* ================= config ================= */
-const APP_VERSION="2.0", APP_CODE=5;
+const APP_VERSION="2.1", APP_CODE=6;
 // Gemini models, tried in order. If Google retires one, a 404 moves to the next automatically.
-const MODELS=["gemini-3.8-flash","gemini-3.5-flash-lite"];
+const MODELS=["gemini-3.5-flash-lite","gemini-3.6-flash","gemini-3.8-flash"];
 const API="https://generativelanguage.googleapis.com/v1beta/models/";
 const LS={key:"jac_key",chats:"jac_chats",lang:"jac_lang",isl:"jac_islami",updHide:"jac_upd_hide"};
-const MAX_CHATS=50, CTX_MSGS=20, TIMEOUT_MS=90000;
+const MAX_CHATS=50, CTX_MSGS=20, TIMEOUT_MS=35000;
 const SYS="You are Jilan AI Chat, a friendly, helpful assistant for Pakistani users, made by Jilan Apps Official. "+
  "Reply in the same language and script the user writes in: Roman Urdu for Roman Urdu, English for English, Urdu script for Urdu script. Default to Roman Urdu. "+
  "Keep answers clear and well organised: short paragraphs, bullet points for lists, **bold** for key words, and code blocks for code. Avoid long walls of text.";
@@ -628,30 +628,29 @@ async function ask(c){
   const contents=c.msgs.filter(m=>!m.err).slice(-CTX_MSGS).map(m=>({role:m.r==="u"?"user":"model",parts:[{text:m.t}]}));
   while(contents.length&&contents[0].role!=="user")contents.shift();
   const body=JSON.stringify({system_instruction:{parts:[{text:SYS+(ISLAMI?ISLAMI_ADD:"")}]},contents});
-  let text="",result=null,timedOut=false;
-  ctrl=new AbortController();const timer=setTimeout(()=>{timedOut=true;ctrl.abort("timeout");},TIMEOUT_MS);
-  try{
-    for(let attempt=modelIx;attempt<MODELS.length;attempt++){
+  let text="",result=null;
+  for(let attempt=0;attempt<MODELS.length&&!text.trim();attempt++){
+    let timedOut=false;ctrl=new AbortController();
+    const timer=setTimeout(()=>{timedOut=true;ctrl.abort("timeout");},TIMEOUT_MS);
+    try{
       const res=await fetch(API+MODELS[attempt]+":streamGenerateContent?alt=sse&key="+encodeURIComponent(key),
         {method:"POST",headers:{"Content-Type":"application/json"},body,signal:ctrl.signal});
       if(res.ok){modelIx=attempt;text=await readStream(res,s=>{text=s;paint(bub,s);});
-        if(!text.trim())result=errMsg(lastBlock?"eblock":"eempty");break;}
+        if(text.trim()){result=null;break;}
+        result=errMsg(lastBlock?"eblock":"eempty");continue;}
       let detail="";try{const ej=await res.json();detail=(ej&&ej.error&&ej.error.message)||"";}catch(_){}
-      // model retired / not found / free quota on this model -> try the next model
-      if((res.status===404||res.status===429||(res.status===400&&/model/i.test(detail)&&!/api key/i.test(detail)))&&attempt<MODELS.length-1)continue;
       if(res.status===400&&/api key|API_KEY/i.test(detail)){result=errMsg("e400",true);break;}
       if(res.status===401||res.status===403){result=errMsg("e403",true);break;}
-      if(res.status===429){result=errMsg("e429");break;}
-      if(res.status>=500){result=errMsg("e5xx");break;}
-      result={r:"a",t:t("eunk")+(detail?" ("+res.status+": "+detail.slice(0,140)+")":" ("+res.status+")"),err:true};break;
-    }
-  }catch(e){
-    if(ctrl.signal.aborted&&!timedOut){ // user pressed stop: keep what arrived
-      result=text.trim()?null:{r:"a",t:t("stopped"),err:true};
-    }else if(text.trim()){result=null;}
-    else result=errMsg(timedOut?"etime":"enet");
+      if(res.status===429){result=errMsg("e429");continue;}
+      if(res.status>=500){result=errMsg("e5xx");continue;}
+      result={r:"a",t:t("eunk")+(detail?" ("+res.status+": "+detail.slice(0,140)+")":" ("+res.status+")"),err:true};
+      if(res.status!==404)break;
+    }catch(e){
+      if(ctrl.signal.aborted&&!timedOut){result=text.trim()?null:{r:"a",t:t("stopped"),err:true};break;}
+      if(text.trim()){result=null;break;}
+      result=errMsg(timedOut?"etime":"enet");
+    }finally{clearTimeout(timer);}
   }
-  clearTimeout(timer);
   finish(c,row,result||{r:"a",t:text.trim()});
 }
 let lastBlock=false;
