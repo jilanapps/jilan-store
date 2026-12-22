@@ -1,0 +1,116 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Block Blast Frenzy 3D — Gameverse by Jilan</title>
+<style>*{margin:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{font-family:system-ui,Arial,sans-serif;background:radial-gradient(900px 600px at 50% -10%,#7c3aed66,transparent),linear-gradient(165deg,#070b1f,#1e1b4b 55%,#831843);overflow:hidden;touch-action:none;color:#fff;height:100dvh}
+#top{position:fixed;top:0;left:0;right:0;padding:10px 14px 0;z-index:4;pointer-events:none}
+h1{text-align:center;font-size:clamp(18px,5vw,30px);white-space:nowrap;font-weight:1000;letter-spacing:.3px;text-shadow:0 3px 0 #0006,0 8px 24px #0009}h1 span{color:#fbbf24}
+#hud{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}
+.pill{background:#ffffff1c;border:1px solid #ffffff35;backdrop-filter:blur(8px);border-radius:999px;padding:6px 10px;font-weight:900;font-size:13px;white-space:nowrap;box-shadow:0 6px 18px #0006}
+.pill b{color:#fde68a}
+#bar{height:9px;background:#ffffff22;border-radius:99px;margin:9px auto 0;max-width:520px;overflow:hidden}#fill{height:100%;width:0;background:linear-gradient(90deg,#22c55e,#facc15,#f97316);border-radius:99px;transition:width .35s}
+canvas{display:block;position:fixed;inset:0}
+.btn{position:fixed;z-index:6;border:1px solid #ffffff40;background:#111827cc;color:#fff;font-weight:900;border-radius:999px;padding:10px 15px;box-shadow:0 8px 20px #0008;cursor:pointer}
+.btn:active{transform:scale(.95)}#sound{right:12px;bottom:12px}#restart{left:12px;bottom:12px}
+#hint{position:fixed;bottom:56px;padding:0 8px;left:0;right:0;text-align:center;font-size:13px;font-weight:800;text-shadow:0 2px 8px #000;z-index:3;pointer-events:none;opacity:.95}
+.over{position:fixed;inset:0;background:#020617b8;display:none;place-items:center;z-index:9;padding:18px}
+.box{text-align:center;background:linear-gradient(160deg,#312e81,#831843);padding:30px 26px;border-radius:28px;max-width:92vw;border:1px solid #ffffff40;box-shadow:0 24px 60px #000c}
+.box h2{font-size:38px}.box p{margin:10px 0 4px;font-size:18px;font-weight:800}
+.play{background:linear-gradient(#fbbf24,#f97316);border:0;color:#fff;font-weight:1000;font-size:21px;padding:15px 38px;border-radius:999px;margin-top:18px;box-shadow:0 10px 0 #9a3412,0 18px 30px #0008;cursor:pointer}.play:active{transform:translateY(6px);box-shadow:0 4px 0 #9a3412}
+#toast{position:fixed;top:118px;left:0;right:0;text-align:center;font-size:clamp(24px,7vw,42px);font-weight:1000;color:#fde68a;text-shadow:0 3px 0 #92400e,0 10px 28px #000;z-index:7;pointer-events:none;opacity:0;transform:scale(.7);transition:.18s}
+</style></head><body>
+<div id="top"><h1>🧩 Block Blast <span>Frenzy 3D</span></h1>
+<div id="hud"><div class="pill">⭐ Score <b id="score">0</b></div><div class="pill">🏆 Best <b id="best">0</b></div><div class="pill">🔥 Combo <b id="combo">x1</b></div><div class="pill">🎯 Level <b id="level">1</b></div></div>
+<div id="bar"><div id="fill"></div></div></div>
+<div id="toast"></div><canvas id="c"></canvas>
+<div id="hint">Drag a block • Fill a row or column to BLAST!</div>
+<button class="btn" id="restart">↻ Restart</button><button class="btn" id="sound">🔊 Sound</button>
+<div class="over" id="over"><div class="box"><h2>💥 Game Over</h2><p id="final"></p><p id="rank"></p><button class="play" onclick="start()">▶ Play Again</button></div></div>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d');
+const N=8,COLORS=[['#f87171','#dc2626','#7f1d1d'],['#fbbf24','#f59e0b','#92400e'],['#4ade80','#16a34a','#14532d'],['#60a5fa','#2563eb','#1e3a8a'],['#c084fc','#9333ea','#581c87'],['#f472b6','#db2777','#831843'],['#22d3ee','#0891b2','#164e63']];
+const SHAPES=[[[0,0]],[[0,0],[1,0]],[[0,0],[0,1]],[[0,0],[1,0],[2,0]],[[0,0],[0,1],[0,2]],[[0,0],[1,0],[2,0],[3,0]],[[0,0],[0,1],[0,2],[0,3]],[[0,0],[1,0],[0,1],[1,1]],[[0,0],[1,0],[2,0],[0,1],[1,1],[2,1]],[[0,0],[1,0],[2,0],[0,1],[1,1],[2,1],[0,2],[1,2],[2,2]],[[0,0],[1,0],[0,1]],[[0,0],[1,0],[1,1]],[[0,0],[0,1],[1,1]],[[1,0],[0,1],[1,1]],[[0,0],[1,0],[2,0],[1,1]],[[1,0],[0,1],[1,1],[2,1]],[[0,0],[1,0],[0,1],[0,2]],[[0,0],[1,0],[2,0],[2,1]],[[0,0],[0,1],[0,2],[1,2]],[[0,0],[1,0],[2,0],[3,0],[4,0]],[[0,0],[0,1],[0,2],[0,3],[0,4]],[[0,0],[1,0],[2,0],[0,1],[0,2]],[[0,0],[1,0],[2,0],[2,1],[2,2]]];
+let W,H,cell,ox,oy,trayY,board=[],tray=[],score=0,lines=0,combo=0,run=true,drag=null,particles=[],popups=[],shake=0,soundOn=true,AC=null;
+let best=0;try{best=+localStorage.getItem('bbf_best')||0}catch(e){}
+const $=id=>document.getElementById(id);
+function rs(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';cv.style.height=H+'px';x.setTransform(d,0,0,d,0,0);
+ cell=Math.min((W-28)/N,(H-330)/N,64);ox=(W-cell*N)/2;oy=Math.max(132,(H-cell*N-190)/2+58);trayY=oy+cell*N+26}
+addEventListener('resize',rs);rs();
+function level(){return 1+Math.floor(score/1500)}
+function upd(){$('score').textContent=score;$('best').textContent=Math.max(best,score);$('combo').textContent='x'+Math.max(1,combo);$('level').textContent=level();$('fill').style.width=((score%1500)/1500*100)+'%'}
+function beep(f,d=.09,type='sine',g=.12){if(!soundOn)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),v=AC.createGain();o.type=type;o.frequency.value=f;v.gain.setValueAtTime(g,AC.currentTime);v.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(v).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;e.style.transform='scale(1)';clearTimeout(e._t);e._t=setTimeout(()=>{e.style.opacity=0;e.style.transform='scale(.7)'},950)}
+function newPiece(){ // slight help: sometimes give a small piece when board is crowded
+ const filled=board.flat().filter(v=>v>=0).length;
+ const pool=filled>42?SHAPES.slice(0,14):SHAPES;
+ return{cells:pool[Math.floor(Math.random()*pool.length)],c:Math.floor(Math.random()*COLORS.length),born:performance.now()}}
+function start(){board=Array.from({length:N},()=>new Array(N).fill(-1));tray=[newPiece(),newPiece(),newPiece()];score=0;lines=0;combo=0;run=true;drag=null;particles=[];popups=[];$('over').style.display='none';upd()}
+function canPlace(p,gx,gy){return p.cells.every(([dx,dy])=>{const X=gx+dx,Y=gy+dy;return X>=0&&Y>=0&&X<N&&Y<N&&board[Y][X]<0})}
+function anyMove(){return tray.some(p=>{if(!p)return false;for(let gy=0;gy<N;gy++)for(let gx=0;gx<N;gx++)if(canPlace(p,gx,gy))return true;return false})}
+function burst(cx,cy,c,n=16){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=1+Math.random()*4.5;particles.push({x:cx,y:cy,vx:Math.cos(a)*s,vy:Math.sin(a)*s-1.5,r:2+Math.random()*4,c,life:1})}}
+function place(idx,gx,gy){const p=tray[idx];if(!p||!canPlace(p,gx,gy)){beep(140,.12,'square',.06);return false}
+ p.cells.forEach(([dx,dy])=>board[gy+dy][gx+dx]=p.c);score+=p.cells.length*10;tray[idx]=null;beep(520,.07,'triangle',.1);
+ const rows=[],cols=[];for(let i=0;i<N;i++){if(board[i].every(v=>v>=0))rows.push(i);if(board.every(r=>r[i]>=0))cols.push(i)}
+ const cleared=rows.length+cols.length;
+ if(cleared){combo++;const gain=(cleared*120+(cleared>1?(cleared-1)*180:0))*Math.max(1,combo);score+=gain;lines+=cleared;shake=Math.min(10,4+cleared*2);
+  rows.forEach(i=>{for(let j=0;j<N;j++){burst(ox+j*cell+cell/2,oy+i*cell+cell/2,board[i][j],10);board[i][j]=-1}});
+  cols.forEach(j=>{for(let i=0;i<N;i++){if(board[i][j]>=0)burst(ox+j*cell+cell/2,oy+i*cell+cell/2,board[i][j],10);board[i][j]=-1}});
+  popups.push({x:W/2,y:oy+cell*N/2,t:'+'+gain,life:1});
+  toast(cleared>=3?'💥 MEGA BLAST!':cleared===2?'🔥 DOUBLE BLAST!':combo>1?'🔥 COMBO x'+combo+'!':'💥 BLAST!');
+  [660,880,1180].forEach((f,i)=>setTimeout(()=>beep(f,.13,'triangle',.13),i*70));
+ }else combo=0;
+ if(board.flat().every(v=>v<0)){score+=500;toast('🏆 PERFECT CLEAR +500');}
+ if(tray.every(t=>!t))tray=[newPiece(),newPiece(),newPiece()];
+ upd();if(!anyMove())setTimeout(end,650);return true}
+function rr(px,py,w,h,r){x.beginPath();x.roundRect(px,py,w,h,r)}
+function block(px,py,s,c,alpha=1){const[lt,md,dk]=COLORS[c];x.save();x.globalAlpha=alpha;
+ x.fillStyle='#00000055';rr(px+3,py+6,s-4,s-4,Math.max(6,s*.18));x.fill(); // 3D drop shadow
+ const g=x.createLinearGradient(px,py,px,py+s);g.addColorStop(0,lt);g.addColorStop(.45,md);g.addColorStop(1,dk);
+ x.fillStyle=g;rr(px+2,py+2,s-4,s-4,Math.max(6,s*.18));x.fill();
+ x.strokeStyle='#ffffff66';x.lineWidth=1.4;x.stroke();
+ const g2=x.createLinearGradient(px,py,px,py+s*.55);g2.addColorStop(0,'#ffffffcc');g2.addColorStop(1,'#ffffff00');
+ x.fillStyle=g2;rr(px+6,py+5,s-12,s*.42,Math.max(4,s*.13));x.fill();
+ x.fillStyle='#ffffff2e';rr(px+s*.18,py+s*.2,s*.64,s*.6,Math.max(4,s*.14));x.fill();
+ x.restore()}
+function size(p){return{w:Math.max(...p.cells.map(c=>c[0]))+1,h:Math.max(...p.cells.map(c=>c[1]))+1}}
+function trayPos(i){return{x:W*(i+.5)/3,y:trayY+62}}
+function dragGrid(){if(!drag||!tray[drag.idx])return null;const p=tray[drag.idx],sz=size(p);
+ return{gx:Math.round((drag.x-ox)/cell-sz.w/2),gy:Math.round((drag.y-74-oy)/cell-sz.h/2)}}
+function draw(now){x.clearRect(0,0,W,H);x.save();
+ if(shake>0){x.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=.86;if(shake<.3)shake=0}
+ // board frame
+ const fg=x.createLinearGradient(ox,oy,ox,oy+cell*N);fg.addColorStop(0,'#312e81');fg.addColorStop(1,'#111827');
+ x.fillStyle='#00000088';rr(ox-7,oy-2,cell*N+14,cell*N+16,20);x.fill();
+ x.fillStyle=fg;rr(ox-8,oy-8,cell*N+16,cell*N+16,20);x.fill();x.strokeStyle='#ffffff38';x.lineWidth=1.5;x.stroke();
+ for(let i=0;i<N;i++)for(let j=0;j<N;j++){
+  if(board[i][j]>=0)block(ox+j*cell,oy+i*cell,cell,board[i][j]);
+  else{x.fillStyle=(i+j)%2?'#ffffff10':'#ffffff17';rr(ox+j*cell+2,oy+i*cell+2,cell-4,cell-4,7);x.fill()}}
+ // ghost preview: green if it fits, red if not
+ if(drag&&tray[drag.idx]){const p=tray[drag.idx],g=dragGrid(),ok=canPlace(p,g.gx,g.gy);
+  p.cells.forEach(([dx,dy])=>{const X=g.gx+dx,Y=g.gy+dy;if(X<0||Y<0||X>=N||Y>=N)return;
+   if(ok)block(ox+X*cell,oy+Y*cell,cell,p.c,.5);
+   else{x.fillStyle='#ef444488';rr(ox+X*cell+2,oy+Y*cell+2,cell-4,cell-4,7);x.fill()}})}
+ // tray
+ tray.forEach((p,i)=>{if(!p||(drag&&drag.idx===i))return;const pos=trayPos(i),sz=size(p);
+  const s=Math.min(cell*.58,(W/3-18)/sz.w,118/sz.h),pop=Math.min(1,(now-p.born)/220),sc=.6+.4*pop;
+  const fits=(()=>{for(let gy=0;gy<N;gy++)for(let gx=0;gx<N;gx++)if(canPlace(p,gx,gy))return true;return false})();
+  p.cells.forEach(([dx,dy])=>block(pos.x+(dx-sz.w/2)*s*sc,pos.y+(dy-sz.h/2)*s*sc,s*sc,p.c,fits?1:.28))});
+ if(drag&&tray[drag.idx]){const p=tray[drag.idx],sz=size(p);
+  p.cells.forEach(([dx,dy])=>block(drag.x+(dx-sz.w/2)*cell,drag.y-74+(dy-sz.h/2)*cell,cell,p.c,.97))}
+ // particles
+ particles=particles.filter(pt=>pt.life>0);particles.forEach(pt=>{pt.x+=pt.vx;pt.y+=pt.vy;pt.vy+=.16;pt.life-=.022;
+  x.globalAlpha=Math.max(0,pt.life);x.fillStyle=COLORS[pt.c][0];x.beginPath();x.arc(pt.x,pt.y,pt.r,0,7);x.fill()});x.globalAlpha=1;
+ popups=popups.filter(p=>p.life>0);popups.forEach(p=>{p.y-=1.1;p.life-=.016;x.globalAlpha=Math.max(0,p.life);
+  x.font='1000 34px system-ui';x.textAlign='center';x.fillStyle='#fde68a';x.strokeStyle='#92400e';x.lineWidth=5;x.strokeText(p.t,p.x,p.y);x.fillText(p.t,p.x,p.y)});x.globalAlpha=1;
+ x.restore();requestAnimationFrame(draw)}
+function end(){if(!run)return;run=false;const isBest=score>best;if(isBest){best=score;try{localStorage.setItem('bbf_best',best)}catch(e){}}
+ $('final').textContent='⭐ Score '+score+' • 💥 Lines '+lines+' • 🏆 Best '+best;
+ $('rank').textContent=isBest?'🎉 New Best Score!':score>=3000?'🔥 Amazing!':score>=1500?'👏 Great job!':'💪 Try again, you can blast more!';
+ $('over').style.display='grid';upd();beep(220,.35,'sawtooth',.08)}
+cv.addEventListener('pointerdown',e=>{if(!run)return;for(let i=0;i<3;i++){if(!tray[i])continue;const pos=trayPos(i);
+ if(Math.hypot(e.clientX-pos.x,e.clientY-pos.y)<92){drag={idx:i,x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId);beep(440,.05,'triangle',.06);return}}});
+cv.addEventListener('pointermove',e=>{if(drag){drag.x=e.clientX;drag.y=e.clientY}});
+function drop(){if(!drag)return;const g=dragGrid();place(drag.idx,g.gx,g.gy);drag=null}
+cv.addEventListener('pointerup',drop);cv.addEventListener('pointercancel',()=>drag=null);
+$('restart').onclick=()=>{beep(600,.08);start()};
+$('sound').onclick=e=>{soundOn=!soundOn;e.target.textContent=soundOn?'🔊 Sound':'🔇 Muted';if(soundOn)beep(700,.08)};
+start();requestAnimationFrame(draw);
+</script></body></html>
