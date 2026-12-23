@@ -118,13 +118,81 @@ nav a.on{background:linear-gradient(135deg,#1d7a4a,#0b4a2c);color:#fff;box-shado
 footer{padding-bottom:8px}
 @media(max-width:520px){h1{font-size:29px}.hero h2{font-size:25px}.stats{gap:8px}.stat b{font-size:16px}nav a{font-size:10px}nav a b{font-size:18px}}
 </style>
+<style>
+/* ===== v1.1 Dark hardware-lab UI ===== */
+:root{--bg:#0b1120;--panel:#111827;--panel2:#1e293b;--line:#334155;--txt:#f1f5f9;--mut:#cbd5e1;--acc:#34d399;--acc2:#fbbf24;--danger:#f87171;--blue:#38bdf8;--gold:#fbbf24;--gold2:#f59e0b;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+body{background:radial-gradient(1000px 520px at 85% -10%,#134e4a66,transparent 60%),radial-gradient(800px 460px at -10% 22%,#fbbf2412,transparent 55%),linear-gradient(180deg,#0f172a,#0b1120 55%,#020617)}
+body:before{background-image:linear-gradient(#38bdf81a 1px,transparent 1px),linear-gradient(90deg,#38bdf81a 1px,transparent 1px)}
+.logo{background:linear-gradient(150deg,#1e293b,#020617 70%);border-color:var(--acc);box-shadow:0 0 0 4px #34d39922,0 14px 34px #000a}
+.hero{background:linear-gradient(155deg,#1e293b,#0f172a 62%);border-color:#475569}
+.hero:before{background:radial-gradient(520px 240px at 92% 0%,#fbbf2422,transparent 60%)}
+.card{background:linear-gradient(165deg,#1e293b,#0f172a 68%);border-color:#334155}
+.card:before{background:linear-gradient(90deg,transparent,var(--acc),var(--gold),transparent)}
+.chip{border-color:#475569}
+.stat{background:#020617cc;border-color:#334155}
+.scanbox{border-color:#475569;background:radial-gradient(420px 220px at 50% 0%,#1e3a5f66,transparent),#020617}
+select,input[type=text],input[type=number],input[type=password],textarea{background:#020617d9;border-color:#334155;color:var(--txt)}
+.gitem{background:linear-gradient(160deg,#ffffff10,#ffffff05);border-color:#334155}
+.detail{background:#020617;border-color:#334155}
+nav{background:#020617e6;border-color:#334155}
+nav a.on{background:linear-gradient(135deg,#065f46,#022c22)}
+.primary{background:linear-gradient(135deg,#6ee7b7,#10b981 58%,#059669);color:#022c22}
+.mono,.bigout,.subout,#bpText,#smdCode,#capCode,#fuReading,.mm-reading{font-family:var(--mono);letter-spacing:.02em}
+.bigout,.subout{font-weight:800}
+/* guidance frame */
+.guideframe{position:absolute;inset:14px;border:2px dashed #34d39988;border-radius:14px;pointer-events:none;z-index:2}
+.guideframe .gf{position:absolute;width:26px;height:26px;border:4px solid var(--acc)}
+.gf.c1{top:-4px;left:-4px;border-right:0;border-bottom:0;border-radius:12px 0 0 0}
+.gf.c2{top:-4px;right:-4px;border-left:0;border-bottom:0;border-radius:0 12px 0 0}
+.gf.c3{bottom:-4px;left:-4px;border-right:0;border-top:0;border-radius:0 0 0 12px}
+.gf.c4{bottom:-4px;right:-4px;border-left:0;border-top:0;border-radius:0 0 12px 0}
+.gf-label{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:#020617cc;color:#a7f3d0;font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.shotrow{display:flex;gap:8px;margin-top:12px}
+.shotbtn{flex:1;background:#ffffff0d;color:var(--mut);border:1px solid var(--line);padding:11px 4px;font-size:13px}
+.shotbtn.on{background:linear-gradient(135deg,#065f46,#022c22);color:#ecfdf5;border-color:var(--acc)}
+.qualitywarn{margin-top:12px;background:#451a03;border:1px solid #b45309;color:#fde68a;border-radius:14px;padding:12px;font-size:13px;line-height:1.55}
+.qualitywarn .btns{margin-top:10px}
+/* confidence pills */
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:11px;font-weight:900;font-family:var(--mono);vertical-align:middle}
+.pill-high{background:#064e3b;color:#6ee7b7;border:1px solid #34d399}
+.pill-med{background:#451a03;color:#fcd34d;border:1px solid #f59e0b}
+.pill-low{background:#450a0a;color:#fca5a5;border:1px solid #ef4444}
+/* report */
+.safetybanner{border-radius:16px;padding:14px;font-size:14px;line-height:1.6;margin-top:4px}
+.safetybanner.hv{background:linear-gradient(150deg,#7f1d1d,#450a0a);border:2px solid #ef4444;color:#fee2e2}
+.safetybanner.lv{background:#451a03;border:1px solid #b45309;color:#fde68a}
+.anomaly{background:#ffffff08;border:1px solid var(--line);border-left:5px solid var(--danger);border-radius:14px;padding:12px;margin-top:10px}
+.anomaly .region{font-family:var(--mono);font-size:12px;color:#93c5fd}
+.faultcard{background:#ffffff08;border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px}
+.faultcard details{margin-top:8px}
+.faultcard summary{cursor:pointer;color:var(--acc);font-weight:800;font-size:13px}
+.uncertainty{background:#1e1b4b;border:2px dashed #818cf8;border-radius:16px;padding:14px;margin-top:14px;color:#e0e7ff}
+.uncertainty b{color:#c7d2fe}
+.mmrow{background:#020617;border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px}
+.mmrow .target{font-weight:800;color:var(--txt)}
+.mmrow .expected{font-family:var(--mono);font-size:12.5px;color:#93c5fd;margin-top:4px}
+.mmrow select,.mmrow input{margin-top:8px}
+.loggedbox{background:#022c22;border:1px solid #065f46;border-radius:14px;padding:12px;margin-top:12px;font-family:var(--mono);font-size:13px;line-height:1.7;color:#a7f3d0}
+/* timeline + feedback sheet */
+.timeline{margin-top:12px;border-left:3px solid #334155;padding-left:16px}
+.tl-item{position:relative;padding:8px 0 14px}
+.tl-item:before{content:"";position:absolute;left:-23px;top:12px;width:11px;height:11px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px #34d39933}
+.tl-rev{font-family:var(--mono);font-weight:900;color:var(--gold)}
+.tl-ruled{color:#fca5a5;font-size:13px;line-height:1.55}
+.sheet{background:linear-gradient(165deg,#1e293b,#0f172a);border:1px solid #475569;border-radius:18px;padding:16px;margin-top:16px}
+.spinner{display:inline-block;width:18px;height:18px;border:3px solid #334155;border-top-color:var(--acc);border-radius:50%;animation:spin .8s linear infinite;vertical-align:-4px;margin-right:8px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.draftitem{background:#1c1917;border:1px solid #b45309;border-radius:14px;padding:12px;margin-top:10px;font-size:13px;line-height:1.55;color:#fde68a}
+.retrybtn{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#451a03;flex:1}
+
+</style>
 </head>
 <body>
 <div class="wrap">
 <header>
   <div class="logo">🔌</div>
   <div><h1>PCB <span>Expert</span></h1><div class="sub">Board Fault Scanner &amp; Repair Guide</div></div>
-  <div class="badge">LIVE v1.0</div>
+  <div class="badge">LIVE v1.1</div>
 </header>
 
 <section class="hero">
@@ -147,7 +215,16 @@ footer{padding-bottom:8px}
     <div id="placeholder"><div style="font-size:54px">🟩</div><b>Board ki photo yahan ayegi</b><p class="hint">Upar se seedhi, roshni me photo lo<br>taake part saaf dikhen</p></div>
     <img id="boardImg" alt="Circuit board photo">
     <div class="scanline"></div>
+    <div class="guideframe" id="guideFrame"><span class="gf-label">Board ko is frame ke andar rakho</span><i class="gf c1"></i><i class="gf c2"></i><i class="gf c3"></i><i class="gf c4"></i></div>
   </div>
+  <div class="shotrow" role="group" aria-label="Shot type">
+    <button type="button" class="shotbtn on" data-shot="full" onclick="setShotType('full',this)">🟩 Full Board</button>
+    <button type="button" class="shotbtn" data-shot="closeup" onclick="setShotType('closeup',this)">🔎 Close-Up</button>
+    <button type="button" class="shotbtn" data-shot="schematic" onclick="setShotType('schematic',this)">📐 Schematic</button>
+  </div>
+  <p class="hint" id="shotHint">Full Board: poora board frame me, upar se seedhi photo — part number parhne ke liye phir Close-Up bhi lo.</p>
+  <div class="qualitywarn" id="qualityWarn" style="display:none"></div>
+  <div id="draftBox"></div>
   <input type="file" id="fileCamera" accept="image/*" capture="environment" hidden>
   <input type="file" id="fileGallery" accept="image/*" hidden>
   <div class="btns">
@@ -161,7 +238,7 @@ footer{padding-bottom:8px}
   <p class="hint" id="tierNote" style="margin-top:8px">Battery wala board hai, phir bhi short se part jal sakta hai. Kaam se pehle battery alag karo.</p>
   <label style="display:flex;gap:10px;align-items:flex-start;margin-top:12px;cursor:pointer">
     <input type="checkbox" id="safetyAck" style="width:22px;height:22px;flex:none;margin-top:2px">
-    <span class="hint" style="margin:0">Main ne bijli/battery band kar di hai aur safety warning parh li hai. (AI Scan se pehle tick lazmi hai)</span>
+    <span class="hint" style="margin:0"><b style="color:#fca5a5">⚡ High-Voltage Safety Gate — lazmi:</b> Main ne plug/battery <b>band kar di hai</b>, bare capacitor discharge ke liye <b>5–10 minute intezar</b> kiya hai, aur safety warning parh li hai. Tick kiye bager AI Scan nahi chalega.</span>
   </label>
   <button class="ghost" style="flex:1 1 100%" onclick="aiScan()">🤖 AI Scan Karo (Photo AI Ko Jayegi)</button>
   </div>
@@ -506,7 +583,7 @@ footer{padding-bottom:8px}
 </section>
 </div>
 
-<footer>PCB Expert v1.0<br>Design &amp; Developed by <b>Dr Asif</b> · Jilan Apps Official<br>Scan aur hal andaza hai — pakka fault multimeter test se confirm hota hai.<br>Android app me scan, guide, masla-hal aur calculator bager internet ke chalte hain. Bol kar wala option internet mang sakta hai.</footer>
+<footer>PCB Expert v1.1<br>Design &amp; Developed by <b>Dr Asif</b> · Jilan Apps Official<br>Scan aur hal andaza hai — pakka fault multimeter test se confirm hota hai.<br>Android app me scan, guide, masla-hal aur calculator bager internet ke chalte hain. Bol kar wala option internet mang sakta hai.</footer>
 </div>
 
 <nav>
@@ -993,7 +1070,7 @@ function aiScan(){
     r.innerHTML='<div class="finding"><b>📴 Internet nahi hai</b><p>AI scan net mangta hai. Upar wala offline Scan bager net ke chalega.</p></div>';
     r.style.display='block';return;
   }
-  if(!document.getElementById('safetyAck').checked){toast('⚠️ Pehle bijli band kar ke safety box par tick karo');return;}
+  if(!document.getElementById('safetyAck').checked){toast('⚠️ Safety Gate: pehle bijli band karo, capacitor discharge ka intezar karo, phir tick karo');return;}
   if(!confirm('AI scan me ye photo Google Gemini AI ko bheji jayegi taake wo board ko parh sake. Photo bhejun?')){
     toast('Photo nahi bheji gayi. Offline scan use karein.');
     return;
@@ -1980,6 +2057,406 @@ document.querySelectorAll('nav a').forEach(function(a){
     a.classList.add('on');
   });
 });
+</script>
+<script>
+/* ===== v1.1 UX upgrade: lab UI, capture guidance, report, checklist, timeline, drafts ===== */
+var shotType='full', qualityAck=false, lastTier='low', lastGroup=null, lastRev=0;
+var loggedReadings=[], lastAiRetry=null;
+var SHOT_HINT={full:'Full Board: poora board frame me, upar se seedhi photo — part number parhne ke liye phir Close-Up bhi lo.',
+ closeup:'Close-Up: shak wale part ke qareeb se photo lo, part number / silkscreen saaf parhna chahiye. Flash ki chamak (glare) se bacho.',
+ schematic:'Schematic: diagram seedha aur poora frame me rakho, kinare na katin, roshni barabar ho.'};
+function setShotType(t,btn){shotType=t;qualityAck=false;
+ document.querySelectorAll('.shotbtn').forEach(function(b){b.classList.toggle('on',b.dataset.shot===t);});
+ document.getElementById('shotHint').textContent=SHOT_HINT[t];
+ var l=document.querySelector('.gf-label');if(l)l.textContent=t==='schematic'?'Schematic ko frame ke andar rakho':(t==='closeup'?'Part ko frame ke beech me rakho':'Board ko is frame ke andar rakho');
+}
+/* --- photo quality check (blur / glare / dark) --- */
+function checkPhotoQuality(){
+ var w=document.getElementById('qualityWarn');if(!w||!img.naturalWidth)return;
+ qualityAck=false;
+ try{
+  var W=160,H=Math.max(40,Math.round(160*img.naturalHeight/img.naturalWidth));
+  var c=document.createElement('canvas');c.width=W;c.height=H;
+  var x=c.getContext('2d');x.drawImage(img,0,0,W,H);
+  var d=x.getImageData(0,0,W,H).data,n=W*H,sum=0,over=0,edge=0,gray=new Float32Array(n);
+  for(var i=0;i<n;i++){var g=(d[i*4]+d[i*4+1]+d[i*4+2])/3;gray[i]=g;sum+=g;if(g>245)over++;}
+  for(var yy=1;yy<H;yy++)for(var xx=1;xx<W;xx++)edge+=Math.abs(gray[yy*W+xx]-gray[yy*W+xx-1]);
+  var mean=sum/n,overFrac=over/n,edgeAvg=edge/n,msgs=[];
+  if(edgeAvg<2.2)msgs.push('📷 Photo <b>dhundli (blur)</b> lag rahi hai — part number parhna mushkil hoga.');
+  if(overFrac>0.32&&shotType!=='schematic')msgs.push('💡 Photo me <b>chamak / overexposure (glare)</b> zyada hai — flash band kar ke, roshni side se lo.');
+  if(mean<45)msgs.push('🌑 Photo <b>boht andheri</b> hai — zyada roshni me dobara lo.');
+  if(!msgs.length){w.style.display='none';w.innerHTML='';return;}
+  w.innerHTML=msgs.join('<br>')+'<div class="btns"><button class="ghost" onclick="ackQuality()">Phir Bhi Aage Barho</button>'
+   +'<button class="primary" onclick="document.getElementById(\'fileCamera\').click()">📸 Dobara Photo Lo</button></div>';
+  w.style.display='block';
+ }catch(e){w.style.display='none';}
+}
+function ackQuality(){qualityAck=true;var w=document.getElementById('qualityWarn');w.style.display='none';toast('Theek hai, isi photo se aage barhte hain');}
+img.addEventListener('load',function(){if(hasPhoto)checkPhotoQuality();});
+/* --- confidence pills: emerald / amber / red --- */
+confBadge=function(c){var k=/high/i.test(c||'')?'high':/medium/i.test(c||'')?'med':'low';
+ return '<span class="pill pill-'+k+'">'+escHtml(c||'Low')+' confidence</span>';};
+function confRank(c){return /high/i.test(c||'')?0:/medium/i.test(c||'')?1:2;}
+function guessMode(t){t=(t||'').toLowerCase();
+ if(/continuity|beep|short/.test(t))return 'Continuity';
+ if(/diode/.test(t))return 'Diode Drop';
+ if(/ac|220|mains/.test(t))return 'AC Voltage';
+ if(/ohm|resistance|resistor/.test(t))return 'Resistance (Ω)';
+ return 'DC Voltage';}
+var MM_MODES=['Continuity','DC Voltage','AC Voltage','Resistance (Ω)','Diode Drop'];
+function mmRow(i,target,expected,step){
+ var mode=guessMode(step+' '+target);
+ var opts=MM_MODES.map(function(m){return '<option'+(m===mode?' selected':'')+'>'+m+'</option>';}).join('');
+ return '<div class="mmrow"><div class="target">'+(i+1)+'. '+escHtml(step||target)+'</div>'
+  +(target?'<div class="expected">📍 '+escHtml(target)+'</div>':'')
+  +(expected?'<div class="expected">Expected: '+escHtml(expected)+'</div>':'')
+  +'<select id="mm_m_'+i+'">'+opts+'</select>'
+  +'<input type="text" class="mm-reading" id="mm_r_'+i+'" placeholder="Reading likho — maslan 5.02V, OL, beep, 0.45V">'
+  +'<div class="btns"><button class="ghost" onclick="logReading('+i+',\''+encodeURIComponent(target||step||'')+'\')">✔ Reading Log Karo</button></div></div>';
+}
+function logReading(i,encTarget){
+ var r=document.getElementById('mm_r_'+i),m=document.getElementById('mm_m_'+i);
+ if(!r||!r.value.trim()){toast('Pehle reading likho');if(r)r.focus();return;}
+ loggedReadings.push({target:decodeURIComponent(encTarget),mode:m?m.value:'',reading:r.value.trim()});
+ renderLogged();toast('✔ Reading log ho gayi — follow-up me jayegi');
+ var fu=document.getElementById('fuReading');if(fu&&!fu.value)fu.value=r.value.trim();
+}
+function renderLogged(){
+ var b=document.getElementById('loggedBox');if(!b)return;
+ if(!loggedReadings.length){b.style.display='none';b.innerHTML='';return;}
+ b.style.display='block';
+ b.innerHTML='<b>📋 Logged readings ('+loggedReadings.length+')</b><br>'+loggedReadings.map(function(x){
+  return '• '+escHtml(x.target)+' — '+escHtml(x.mode)+': <b>'+escHtml(x.reading)+'</b>';}).join('<br>');
+}
+/* --- diagnosis report v1.1 --- */
+renderReportCards=function(j){
+ var s='';
+ if(lastTier==='mains'){
+  s+='<div class="safetybanner hv">⚡ <b>MAINS / HIGH VOLTAGE — CAPACITOR DISCHARGE ALERT</b><br>Plug nikaal do. Bara capacitor band karne ke baad bhi charge rakhta hai — <b>5–10 minute intezar</b> karo, phir discharge confirm kar ke hi haath lagao. Geelay haath, metal ghari/angoothi bilkul nahi.'
+   +(j.safety_warning?'<br>'+escHtml(j.safety_warning):'')+'</div>';
+ }else if(j.safety_warning){
+  s+='<div class="safetybanner lv">⚠️ <b>Safety:</b> '+escHtml(j.safety_warning)+'</div>';
+ }
+ if(j.board_name)s+='<div class="finding"><b>🟩 Board:</b><p class="mono">'+escHtml(j.board_name)+'</p></div>';
+ if(j.visible_anomalies&&j.visible_anomalies.length){
+  s+='<div class="finding"><b>👀 Visual Anomalies — Jo Photo Me Nazar Aya</b>';
+  j.visible_anomalies.forEach(function(a){
+   s+='<div class="anomaly"><div class="region">📍 '+escHtml(a.location||'jagah saaf nahi')+'</div>'
+    +'<p style="margin-top:6px"><b style="color:var(--txt)">'+escHtml(a.defect||'')+'</b> '+confBadge(a.confidence)+'</p></div>';
+  });
+  s+='</div>';
+ }
+ if(j.likely_faults&&j.likely_faults.length){
+  var faults=j.likely_faults.slice().sort(function(a,b){return confRank(a.confidence)-confRank(b.confidence);});
+  s+='<div class="finding"><b>🎯 Likely Faults — confidence ki tartib me</b>';
+  faults.forEach(function(f,i){
+   s+='<div class="faultcard"><b style="color:var(--txt)">'+(i+1)+'. '+escHtml(f.cause||'')+'</b> '+confBadge(f.confidence)
+    +(f.rationale?'<details><summary>▸ Kyun ye sabab lagta hai? (rationale)</summary><p class="hint">'+escHtml(f.rationale)+'</p></details>':'')
+    +'</div>';
+  });
+  s+='</div>';
+ }
+ if(j.ruled_out&&j.ruled_out.length){
+  s+='<div class="finding"><b>🚫 Ruled Out — Ye Sabab Ghalat Sabit Hue</b>'
+   +j.ruled_out.map(function(u){return '<p style="margin-top:6px">✖ '+escHtml(u)+'</p>';}).join('')+'</div>';
+ }
+ s+='<div class="finding"><b>🔬 Interactive Multimeter Checklist</b><p class="hint">Har test par mode chuno, reading wahi likh kar <b>Log</b> karo — saari readings follow-up report me khud jayengi.</p>';
+ if(j.test_steps&&j.test_steps.length){
+  j.test_steps.forEach(function(t,i){s+=mmRow(i,t.target||'',t.expected||'',t.step||'');});
+ }else{
+  MM_MODES.forEach(function(m,i){s+=mmRow(i,m+' check','','Multimeter '+m+' mode par check karo');});
+ }
+ s+='<div class="loggedbox" id="loggedBox" style="display:none"></div></div>';
+ var unc=(j.uncertainties&&j.uncertainties.length)?j.uncertainties:['IC/chip andar se kharab, chhupa short ya kamzor capacitor photo se confirm nahi hota — multimeter test lazmi hai.'];
+ s+='<div class="uncertainty"><b>❓ Cannot confirm from photo alone — Photo se confirm NAHI ho sakta</b>'
+  +unc.map(function(u){return '<p style="margin-top:6px">• '+escHtml(u)+'</p>';}).join('')
+  +'<p style="margin-top:8px;font-size:13px">Ye andaza hai, pakka fault upar wale test se confirm hota hai.</p></div>';
+ if(j.needs_closer_shot)s+='<div class="warn">📷 <b>Close-Up photo bhejein</b> — part number ya shak wali jagah saaf nazar nahi aa rahi. Shot type <b>Close-Up</b> chun kar qareeb se, roshni me photo lo aur dobara AI Scan karo.</div>';
+ return s;
+};
+/* --- history: revision timeline + confirm actual fault --- */
+var _origSaveHistory=saveHistoryEntry;
+saveHistoryEntry=function(entry){
+ entry.group=entry.group||entry.id||Date.now();
+ entry.rev=entry.rev||1;entry.ruledOut=entry.ruledOut||[];entry.readings=entry.readings||[];
+ entry.verdict=entry.verdict||'';
+ return _origSaveHistory(entry);
+};
+function groupEntries(en){var g=en.group||en.id;
+ return loadHistory().filter(function(x){return (x.group||x.id)===g;})
+  .sort(function(a,b){return (a.rev||1)-(b.rev||1);});}
+renderHistory=function(){
+ var box=document.getElementById('historyList');if(!box)return;
+ var list=loadHistory();
+ if(!list.length){box.innerHTML='<p class="hint">Abhi koi scan save nahi hai. Pehla scan karo, report yahan save ho jayegi.</p>';return;}
+ box.innerHTML='';
+ list.forEach(function(en){
+  var b=document.createElement('button');b.className='gitem';
+  b.innerHTML='<b>'+escHtml(en.board||'Board Scan')+' <span class="mono" style="color:var(--gold)">Rev '+(en.rev||1)+'</span></b><span>'+escHtml(en.date)
+   +(en.symptom?' · '+escHtml(en.symptom):'')+(en.feedback?' · ✅ Asal fault confirm hai':'')+'</span>';
+  b.onclick=function(){openHistory(en.id);};
+  box.appendChild(b);
+ });
+};
+feedbackBox=function(id){
+ return '<div class="sheet"><h4>✅ Confirm Actual Fault — Asal Fault Ye Nikla</h4>'
+  +'<p class="hint">Test/repair ke baad asal fault likho aur batao diagnosis sahi tha ya nahi. Ye sirf isi phone par save hota hai.</p>'
+  +'<input type="text" id="fb_'+id+'" placeholder="Asal fault kya nikla — maslan 7805 regulator kharab tha">'
+  +'<select id="fbv_'+id+'"><option value="">Diagnosis sahi tha?</option><option>Sahi tha ✔</option><option>Kuch sahi tha</option><option>Ghalat tha ✖</option></select>'
+  +'<div class="btns"><button class="primary" onclick="saveFeedback('+id+')">💾 Confirm Kar Ke Save Karo</button></div>'
+  +'<p class="hint" style="margin-top:8px">Report phone par save hai — neeche History me Rev timeline ke sath milegi.</p></div>';
+};
+saveFeedback=function(id){
+ var inp=document.getElementById('fb_'+id);if(!inp)return;
+ var v=document.getElementById('fbv_'+id);
+ var list=loadHistory();
+ list.forEach(function(en){if(en.id===id){en.feedback=inp.value.trim();if(v)en.verdict=v.value;}});
+ try{localStorage.setItem('pcb_history',JSON.stringify(list));}catch(e){}
+ renderHistory();toast('✅ Asal fault confirm ho gaya');
+};
+openHistory=function(id){
+ var en=loadHistory().filter(function(x){return x.id===id;})[0];if(!en)return;
+ var d=document.getElementById('historyDetail');
+ var tl=groupEntries(en).map(function(x){
+  return '<div class="tl-item"><span class="tl-rev">Rev '+(x.rev||1)+'</span> <span class="hint">'+escHtml(x.date)+'</span>'
+   +(x.symptom?'<div class="hint">Masla: '+escHtml(x.symptom)+'</div>':'')
+   +((x.ruledOut&&x.ruledOut.length)?'<div class="tl-ruled">🚫 Ruled out: '+x.ruledOut.map(escHtml).join(' · ')+'</div>':'')
+   +((x.readings&&x.readings.length)?'<div class="hint mono">📋 '+x.readings.map(function(r){return escHtml(r.target)+' '+escHtml(r.mode)+': '+escHtml(r.reading);}).join(' | ')+'</div>':'')
+   +(x.id!==en.id?'<div class="btns"><button class="ghost" onclick="openHistory('+x.id+')">Rev '+(x.rev||1)+' report kholo</button></div>':'')
+   +'</div>';
+ }).join('');
+ d.innerHTML='<h4>'+escHtml(en.board||'Board Scan')+' — Rev '+(en.rev||1)+'</h4>'
+  +'<p class="hint">'+escHtml(en.date)+(en.symptom?' · Masla: '+escHtml(en.symptom):'')+'</p>'
+  +'<div class="timeline">'+tl+'</div>'
+  +'<div style="margin-top:10px">'+en.report+'</div>'
+  +feedbackBox(en.id)
+  +'<div class="btns"><button class="ghost" onclick="deleteHistory('+en.id+')">🗑️ Ye Report Delete</button></div>';
+ d.style.display='block';
+ var fb=document.getElementById('fb_'+en.id);if(fb)fb.value=en.feedback||'';
+ var fv=document.getElementById('fbv_'+en.id);if(fv&&en.verdict)fv.value=en.verdict;
+ d.scrollIntoView({behavior:'smooth',block:'nearest'});
+};
+/* --- follow-up box: logged readings auto-jayengi --- */
+followUpBox=function(){
+ return '<div class="subcalc"><h4>🔬 Follow-up — Reading Bhejo, Report Rev '+(lastRev+1)+' Banao</h4>'
+  +'<p class="hint">Upar checklist me log ki gayi readings khud follow-up me jayengi. Chaho to aik aur reading yahan bhi likh do, ya qareeb ki photo lagao.</p>'
+  +'<input type="text" id="fuTarget" placeholder="Kahan check kiya — maslan 7805 output pin">'
+  +'<select id="fuMode"><option>Continuity</option><option>DC Voltage</option><option>AC Voltage</option><option>Resistance (Ω)</option><option>Diode Drop</option></select>'
+  +'<input type="text" class="mono" id="fuReading" placeholder="Reading kya ayi — maslan 0.3V, beep aya, OL">'
+  +'<input type="file" id="fuFile" accept="image/*" hidden onchange="onFollowPhoto(event)">'
+  +'<div class="btns"><button class="ghost" onclick="document.getElementById(\'fuFile\').click()">📷 Qareeb Ki Photo (Marzi)</button></div>'
+  +'<p class="hint" id="fuStatus" style="margin-top:8px"></p>'
+  +'<div class="btns"><button class="primary" style="background:linear-gradient(135deg,#38bdf8,#2563eb);color:#fff" onclick="aiFollowUp()">🤖 Nayi Report Banao (Rev '+(lastRev+1)+')</button></div></div>';
+};
+/* --- AI call: 60s timeout --- */
+geminiCall=function(parts){
+ var key=geminiKey();
+ var models=['gemini-2.5-flash','gemini-2.5-flash-lite'];
+ function attempt(i){
+  var ctrl=(typeof AbortController!=='undefined')?new AbortController():null;
+  var timer=ctrl?setTimeout(function(){ctrl.abort();},60000):null;
+  return fetch('https://generativelanguage.googleapis.com/v1beta/models/'+models[i]+':generateContent?key='+encodeURIComponent(key),{
+   method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({contents:[{parts:parts}],generationConfig:{temperature:0.4,maxOutputTokens:1200}}),
+   signal:ctrl?ctrl.signal:undefined
+  }).then(function(res){
+   if(timer)clearTimeout(timer);
+   if(!res.ok){
+    if(i+1<models.length&&(res.status===404||res.status===429))return attempt(i+1);
+    throw new Error('HTTP '+res.status);
+   }
+   return res.json();
+  }).then(function(data){
+   var t='';
+   try{t=data.candidates[0].content.parts.map(function(p){return p.text||'';}).join('');}catch(e){}
+   if(!t)throw new Error('empty jawab');
+   return t;
+  }).catch(function(e){
+   if(timer)clearTimeout(timer);
+   if(e&&e.name==='AbortError')throw new Error('timeout — 60 second me jawab nahi aya');
+   throw e;
+  });
+ }
+ return attempt(0);
+};
+function aiErrorBox(title,msg,retryFn){
+ lastAiRetry=retryFn||null;
+ return '<div class="finding" style="border-left-color:var(--danger)"><b>'+title+'</b><p>'+escHtml(msg)+'</p>'
+  +'<div class="btns">'+(retryFn?'<button class="retrybtn" onclick="retryLastAi()">🔁 Dobara Koshish Karo (Retry)</button>':'')
+  +'<button class="ghost" onclick="saveDraftFromCurrent()">📴 Draft Save Karo (Baad Me Bhejo)</button></div>'
+  +'<p class="hint" style="margin-top:8px">Key aur internet check karein. Offline Scan bager key/net ke bhi chalega.</p></div>';
+}
+function retryLastAi(){if(lastAiRetry)lastAiRetry();}
+/* --- offline draft queue --- */
+function loadDrafts(){try{return JSON.parse(localStorage.getItem('pcb_drafts')||'[]');}catch(e){return[];}}
+function storeDrafts(l){try{localStorage.setItem('pcb_drafts',JSON.stringify(l));}catch(e){toast('Draft save nahi hua — phone storage bhari lagti hai');}}
+function draftImageData(){
+ var max=1024,sc=Math.min(1,max/Math.max(img.naturalWidth||1,img.naturalHeight||1));
+ var c=document.createElement('canvas');
+ c.width=Math.round(img.naturalWidth*sc);c.height=Math.round(img.naturalHeight*sc);
+ c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+ return c.toDataURL('image/jpeg',0.8);
+}
+function saveDraftFromCurrent(){
+ if(!hasPhoto){toast('Pehle board ki photo lagao');return;}
+ var list=loadDrafts();
+ list.unshift({id:Date.now(),date:new Date().toLocaleString('en-GB'),
+  symptom:((document.getElementById('scanSymptom')||{}).value||'').trim(),
+  tier:(document.getElementById('voltageTier')||{}).value||'low',
+  shot:shotType,img:draftImageData()});
+ if(list.length>5)list=list.slice(0,5);
+ storeDrafts(list);renderDrafts();
+ toast('📴 Draft save ho gaya — net aane par yahin se bhej sakte ho');
+}
+function renderDrafts(){
+ var box=document.getElementById('draftBox');if(!box)return;
+ var list=loadDrafts();
+ if(!list.length){box.innerHTML='';return;}
+ box.innerHTML='<p class="hint" style="margin-top:12px"><b>📴 Offline Draft Queue ('+list.length+')</b> — net aa jaye to draft bhej do:</p>'
+  +list.map(function(dr){
+   return '<div class="draftitem">🗂️ '+escHtml(dr.date)+' · '+escHtml(dr.shot||'full')+(dr.symptom?' · '+escHtml(dr.symptom):'')
+    +'<div class="btns"><button class="primary" onclick="sendDraft('+dr.id+')">📤 Ab Bhejo (AI Scan)</button>'
+    +'<button class="ghost" onclick="deleteDraft('+dr.id+')">🗑️ Delete</button></div></div>';
+  }).join('');
+}
+function deleteDraft(id){storeDrafts(loadDrafts().filter(function(x){return x.id!==id;}));renderDrafts();}
+function sendDraft(id){
+ var dr=loadDrafts().filter(function(x){return x.id===id;})[0];if(!dr)return;
+ if(!navigator.onLine){toast('Abhi bhi internet nahi hai — draft yahi rahega');return;}
+ img.src=dr.img;img.style.display='block';
+ document.getElementById('placeholder').style.display='none';hasPhoto=true;qualityAck=true;
+ document.getElementById('scanSymptom').value=dr.symptom||'';
+ document.getElementById('voltageTier').value=dr.tier||'low';voltageTierNote();
+ setShotType(dr.shot||'full');qualityAck=true;
+ deleteDraft(id);
+ toast('Draft lag gaya — Safety Gate tick kar ke AI Scan dabao, ya tick hai to scan shuru ho raha hai');
+ if(document.getElementById('safetyAck').checked)setTimeout(aiScan,400);
+ else document.getElementById('safetyAck').scrollIntoView({behavior:'smooth',block:'center'});
+}
+window.addEventListener('online',function(){renderDrafts();if(loadDrafts().length)toast('🌐 Net aa gaya — draft bhej sakte ho');});
+renderDrafts();renderHistory();
+/* --- AI scan v1.1: shot type, quality gate, draft, retry, rev --- */
+aiScan=function(){
+ var r=document.getElementById('scanResult');
+ if(!hasPhoto){toast('Pehle camera ya gallery se board ki photo lagao');return;}
+ var qw=document.getElementById('qualityWarn');
+ if(qw&&qw.style.display!=='none'&&!qualityAck){
+  qw.scrollIntoView({behavior:'smooth',block:'center'});
+  toast('⚠️ Photo quality warning parho — dobara photo lo ya "Phir Bhi Aage Barho" dabao');return;
+ }
+ if(!geminiKey()){
+  r.innerHTML='<div class="finding"><b>🤖 AI scan ke liye key chahiye</b><p>Neeche "Masla Likho, Hal Batao" wale hisse me free Gemini key lagane ki guide hai. Key ke bager upar wala <b>offline Scan</b> chalega — wo photo phone se bahar nahi bhejta.</p></div>';
+  r.style.display='block';return;
+ }
+ if(!navigator.onLine){
+  saveDraftFromCurrent();
+  r.innerHTML='<div class="finding"><b>📴 Internet nahi hai — draft save kar diya</b><p>AI scan net mangta hai. Ye scan <b>draft queue</b> me save ho gaya hai, net aane par upar wale draft se bhej sakte ho. Offline Scan bager net ke abhi chalega.</p></div>';
+  r.style.display='block';return;
+ }
+ if(!document.getElementById('safetyAck').checked){
+  toast('⚠️ Safety Gate: pehle bijli band karo, capacitor discharge ka intezar karo, phir tick karo');
+  document.getElementById('safetyAck').scrollIntoView({behavior:'smooth',block:'center'});return;
+ }
+ if(!confirm('AI scan me ye photo Google Gemini AI ko bheji jayegi taake wo board ko parh sake. Photo bhejun?')){
+  toast('Photo nahi bheji gayi. Offline scan use karein.');return;
+ }
+ r.innerHTML='<div class="finding"><b><span class="spinner"></span>AI photo parh raha hai…</b><p>Thora intzar karein (zyada se zyada 60 second).</p></div>';
+ r.style.display='block';
+ var max=2048,sc=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
+ var c=document.createElement('canvas');
+ c.width=Math.round(img.naturalWidth*sc);c.height=Math.round(img.naturalHeight*sc);
+ c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+ var b64=c.toDataURL('image/jpeg',0.85).split(',')[1];
+ var symptom=(document.getElementById('scanSymptom')||{}).value||'';
+ var tier=(document.getElementById('voltageTier')||{}).value||'low';
+ lastTier=tier;loggedReadings=[];
+ var shotTxt=shotType==='closeup'?'CLOSE-UP shot hai — part number/silkscreen parhne par zor dein, na parha jaye to needs_closer_shot true karein.'
+  :shotType==='schematic'?'SCHEMATIC/diagram ki photo hai — circuit samjha kar fault wale hisse batayein.'
+  :'FULL BOARD shot hai — poora board dekh kar anomalies batayein.';
+ var prompt='You are an experienced electronics repair technician and PCB failure analyst. '
+  +'Analyze the provided circuit board or schematic image along with the user reported symptom. '
+  +(symptom.trim()?('User symptom: "'+symptom.trim()+'". '):'User ne symptom nahi bataya. ')
+  +shotTxt+' '
+  +'Voltage tier: '+(tier==='mains'?'mains_hv MAINS HIGH VOLTAGE (220V) — safety warning sakht rakhein, capacitor discharge ka intezar lazmi likhein.':'low voltage (battery/5-24V).')+' '
+  +'Jawab SIRF ek JSON object me dein, koi extra text nahi, saari values Roman Urdu (asaan alfaaz) me. Structure exactly ye ho: '
+  +'{"board_name":"board kis cheez ka hai",'
+  +'"safety_warning":"safety warning Roman Urdu me",'
+  +'"visible_anomalies":[{"location":"approximate jagah upar/neeche bayein/dayein","defect":"jala nishan/phoola capacitor/mitti/corrosion/gayab fan-heatsink/toota connector jo dikhe","confidence":"High|Medium|Low"}],'
+  +'"likely_faults":[{"cause":"mumkin sabab","confidence":"High|Medium|Low","rationale":"kyun ye sabab lagta hai"}],'
+  +'"ruled_out":["sabab jo ghalat sabit ho chuke hon, warna khaali list"],'
+  +'"test_steps":[{"step":"safe step-by-step multimeter/visual check","tool":"multimeter waghera","target":"kahan check karna hai","expected":"expected reading ya result ka matlab"}],'
+  +'"uncertainties":["fault jo photo se confirm NAHI ho sakte, maslan IC andar se kharab, chhupa short"],'
+  +'"needs_closer_shot":false} '
+  +'likely_faults me top 3 dein. Never guess a single part number if it is illegible; needs_closer_shot true kar dein aur qareeb se photo mang lein. Pakka dawa na karein.';
+ geminiCall([{text:prompt},{inline_data:{mime_type:'image/jpeg',data:b64}}]).then(function(t){
+  var j=parseAiReport(t);
+  lastAiReport=j?JSON.stringify(j):t;
+  lastGroup=Date.now();lastRev=1;
+  var reportHtml=j?renderReportCards(j):aiRender(t);
+  var hid=saveHistoryEntry({board:(j&&j.board_name)?j.board_name:'AI Board Scan',symptom:symptom.trim(),report:reportHtml,
+   group:lastGroup,rev:1,ruledOut:(j&&j.ruled_out)||[]});
+  r.innerHTML=reportHtml+followUpBox()+feedbackBox(hid);
+  r.style.display='block';r.scrollIntoView({behavior:'smooth',block:'nearest'});
+ }).catch(function(e){
+  r.innerHTML=aiErrorBox('🤖 AI scan nahi hua','Wajah: '+e.message,aiScan);
+  r.style.display='block';
+ });
+};
+/* --- follow-up v1.1: logged readings + Rev timeline --- */
+aiFollowUp=function(){
+ var target=document.getElementById('fuTarget').value.trim();
+ var mode=document.getElementById('fuMode').value;
+ var reading=document.getElementById('fuReading').value.trim();
+ var st=document.getElementById('fuStatus');
+ var allReadings=loggedReadings.slice();
+ if(reading)allReadings.push({target:target||'follow-up check',mode:mode,reading:reading});
+ if(!allReadings.length&&!followImgData){st.textContent='Pehle checklist me reading log karo, ya yahan reading likho, ya qareeb ki photo lagao.';return;}
+ if(!geminiKey()){st.textContent='AI key nahi lagi.';return;}
+ if(!navigator.onLine){st.textContent='Internet nahi hai — readings yahi hain, net aane par dobara dabao.';return;}
+ st.innerHTML='<span class="spinner"></span>AI purani report (Rev '+lastRev+') aur readings mila kar Rev '+(lastRev+1)+' bana raha hai…';
+ var readingsTxt=allReadings.map(function(x){return x.target+' | '+x.mode+' | '+x.reading;}).join(' ; ');
+ var prompt='You are an experienced electronics repair technician and PCB failure analyst. '
+  +'Purani report (Rev '+lastRev+') ye thi: '+lastAiReport+' '
+  +'Technician ki multimeter readings: '+readingsTxt+'. '
+  +(followImgData?'Sath qareeb ki photo bhi hai, usay bhi dekhein. ':'')
+  +'Voltage tier: '+(lastTier==='mains'?'mains_hv (220V) — capacitor discharge warning lazmi.':'low voltage.')+' '
+  +'Purani report aur in readings ko mila kar NAYI report dein. Jo sabab in readings se ghalat sabit hon wo ruled_out me alag likhein, '
+  +'likely_faults update karein (confidence High/Medium/Low), agle test steps dein. '
+  +'Jawab SIRF ek JSON object me dein, koi extra text nahi, saari values Roman Urdu me, structure exactly purani report wala: '
+  +'{"board_name":"","safety_warning":"","visible_anomalies":[{"location":"","defect":"","confidence":""}],'
+  +'"likely_faults":[{"cause":"","confidence":"","rationale":""}],"ruled_out":[""],'
+  +'"test_steps":[{"step":"","tool":"","target":"","expected":""}],"uncertainties":[""],"needs_closer_shot":false}';
+ function send(parts){
+  geminiCall(parts).then(function(t){
+   var j=parseAiReport(t);
+   lastAiReport=j?JSON.stringify(j):t;
+   if(!lastGroup){lastGroup=Date.now();lastRev=1;}
+   lastRev=lastRev+1;loggedReadings=[];
+   var reportHtml=j?renderReportCards(j):aiRender(t);
+   var symptom=(document.getElementById('scanSymptom')||{}).value||'';
+   var hid=saveHistoryEntry({board:((j&&j.board_name)?j.board_name:'AI Board Scan'),symptom:symptom.trim(),report:reportHtml,
+    group:lastGroup,rev:lastRev,ruledOut:(j&&j.ruled_out)||[],readings:allReadings});
+   var r=document.getElementById('scanResult');
+   r.innerHTML='<div class="finding"><b>🔁 Report Rev '+lastRev+' tayyar hai</b><p>Rev 1 se Rev '+lastRev+' tak ki timeline History me hai.</p></div>'
+    +reportHtml+followUpBox()+feedbackBox(hid);
+   r.style.display='block';r.scrollIntoView({behavior:'smooth',block:'nearest'});
+  }).catch(function(e){
+   st.innerHTML='AI jawab nahi aya ('+escHtml(e.message)+'). <button class="retrybtn" style="padding:8px 14px" onclick="aiFollowUp()">🔁 Retry</button>';
+  });
+ }
+ if(followImgData){
+  var im=new Image();
+  im.onload=function(){
+   var max=2048,sc=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight));
+   var c=document.createElement('canvas');
+   c.width=Math.round(im.naturalWidth*sc);c.height=Math.round(im.naturalHeight*sc);
+   c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+   send([{text:prompt},{inline_data:{mime_type:'image/jpeg',data:c.toDataURL('image/jpeg',0.85).split(',')[1]}}]);
+  };
+  im.src=followImgData;
+ }else send([{text:prompt}]);
+};
+
 </script>
 </body>
 </html>
