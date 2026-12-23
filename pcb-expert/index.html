@@ -130,7 +130,7 @@ footer{padding-bottom:8px}
 <section class="hero">
   <h2>Board scan karo, <b>fault ka andaza</b> pao, phir test kar ke confirm karo.</h2>
   <p>Inverter, UPS, mobile, TV aur SMPS — har qisam ke circuit board ke liye. Photo se jala hua, phula hua ya toota part nishan lagta hai. Chip andar se kharab ho to app jhoot nahi bolegi — multimeter test step by step karwayegi. Masla <b>likh kar ya bol kar</b> batao, hal step by step milega.</p>
-  <div class="chips"><span class="chip">⚡ Inverter / UPS</span><span class="chip">📱 Mobile</span><span class="chip">🖥️ Computer</span><span class="chip">💻 Laptop</span><span class="chip">📺 TV</span><span class="chip">🔋 SMPS</span><span class="chip">💬 Masla Likho, Hal Pao</span><span class="chip">🎙️ Bol Kar Batao</span><span class="chip">📴 App Offline Bhi Chalti Hai</span></div>
+  <div class="chips"><span class="chip">⚡ Inverter / UPS</span><span class="chip">📱 Mobile</span><span class="chip">🖥️ Computer</span><span class="chip">💻 Laptop</span><span class="chip">📺 TV</span><span class="chip">🔋 SMPS</span><span class="chip">💬 Masla Likho, Hal Pao</span><span class="chip">🎙️ Bol Kar Batao</span><span class="chip">🧵 Loom Fault Finder</span><span class="chip">📴 App Offline Bhi Chalti Hai</span></div>
   <div class="btns" id="dlWrap"><a href="pcb-expert.apk" download style="flex:1;text-decoration:none"><button class="primary" style="width:100%">📱 Android App Download Karo — Offline Bhi Chalegi</button></a></div>
   <div class="stats">
     <div class="stat"><b>6+</b><span>Board Qisam</span></div>
@@ -154,7 +154,16 @@ footer{padding-bottom:8px}
     <button class="primary" onclick="document.getElementById('fileCamera').click()">📸 Camera se Photo</button>
     <button class="ghost" onclick="document.getElementById('fileGallery').click()">🖼️ Gallery se Chuno</button>
     <button class="ghost" id="scanBtn" style="flex:1 1 100%" onclick="runScan()">🔍 Scan Karo (Offline — Photo Phone Par Rehti Hai)</button>
-    <button class="ghost" style="flex:1 1 100%" onclick="aiScan()">🤖 AI Scan Karo (Photo AI Ko Jayegi)</button>
+    <select id="voltageTier" onchange="voltageTierNote()">
+    <option value="low">🔋 Low Voltage Board (battery / 5V-24V)</option>
+    <option value="mains">⚡ Mains / High Voltage Board (220V wala)</option>
+  </select>
+  <p class="hint" id="tierNote" style="margin-top:8px">Battery wala board hai, phir bhi short se part jal sakta hai. Kaam se pehle battery alag karo.</p>
+  <label style="display:flex;gap:10px;align-items:flex-start;margin-top:12px;cursor:pointer">
+    <input type="checkbox" id="safetyAck" style="width:22px;height:22px;flex:none;margin-top:2px">
+    <span class="hint" style="margin:0">Main ne bijli/battery band kar di hai aur safety warning parh li hai. (AI Scan se pehle tick lazmi hai)</span>
+  </label>
+  <button class="ghost" style="flex:1 1 100%" onclick="aiScan()">🤖 AI Scan Karo (Photo AI Ko Jayegi)</button>
   </div>
   <input type="text" id="scanSymptom" placeholder="Masla kya hai? (AI scan ke liye) — maslan: dead hai, fuse urta hai, garam hota hai">
   <select id="boardKind">
@@ -469,6 +478,32 @@ footer{padding-bottom:8px}
     </select></div>
     <div class="subout" id="ucOut">—</div></div>
 </section>
+
+<section class="card wide" id="loom">
+  <h3>🧵 Loom / Textile Machine Fault Finder</h3>
+  <p class="hint">Kapra factory ki loom machine ke aam maslay — mumkin sabab aur check list Roman Urdu me, sab offline. Masla upar <b>Masla Likho</b> me likh/bol kar bhi pooch sakte ho.</p>
+  <div class="guide" id="loomGrid"></div>
+  <div class="detail" id="loomDetail"></div>
+  <div class="subcalc">
+    <h4>⚡ VFD / Inverter Error Codes</h4>
+    <p class="hint">Loom ke inverter par jo error aye, yahan us ka matlab, sabab aur check list hai.</p>
+    <div class="guide" id="vfdGrid"></div>
+    <div class="detail" id="vfdDetail"></div>
+  </div>
+  <div class="subcalc">
+    <h4>🤖 Brand / Error Likho, AI Se Poochho</h4>
+    <input type="text" id="loomText" placeholder="Maslan: Delta VFD OC error, ya loom dhaga bar bar toot-ta hai">
+    <div class="btns"><button class="primary" style="background:linear-gradient(135deg,#38bdf8,#2563eb);color:#fff" onclick="aiLoom()">🤖 AI Se Poochho</button></div>
+    <div class="result" id="loomAiResult"></div>
+  </div>
+</section>
+
+<section class="card wide" id="history">
+  <h3>🗂️ Scan History</h3>
+  <p class="hint">Har scan ki report sirf isi phone par save hoti hai (koi server nahi). Purani report par tap karo, asal fault bhi likh sakte ho.</p>
+  <div class="guide" id="historyList"></div>
+  <div class="detail" id="historyDetail"></div>
+</section>
 </div>
 
 <footer>PCB Expert v1.0<br>Design &amp; Developed by <b>Dr Asif</b> · Jilan Apps Official<br>Scan aur hal andaza hai — pakka fault multimeter test se confirm hota hai.<br>Android app me scan, guide, masla-hal aur calculator bager internet ke chalte hain. Bol kar wala option internet mang sakta hai.</footer>
@@ -479,7 +514,7 @@ footer{padding-bottom:8px}
   <a href="#hal"><b>💬</b>Hal</a>
   <a href="#search"><b>🔎</b>Search</a>
   <a href="#diagrams"><b>📐</b>Diagram</a>
-  <a href="#guide"><b>📚</b>Guide</a>
+  <a href="#loom"><b>🧵</b>Loom</a>
   <a href="#calc"><b>🧮</b>Calc</a>
 </nav>
 <div class="toast" id="toast"></div>
@@ -931,7 +966,7 @@ function aiHal(){
     runHal();return;
   }
   aiStatus('🤖 AI soch raha hai…');
-  var prompt='Aap ek tajurba-kaar Pakistani electronics technician hain. User ka masla Roman Urdu/Urdu me hai: "'+raw+'"\n'
+  var prompt='Aap ek tajurba-kaar Pakistani electronics aur textile loom machine technician hain. Masla loom/textile machine ya VFD inverter ka ho to usi hisab se jawab dein, safety me machine band karna aur DC bus discharge lazmi likhein. User ka masla Roman Urdu/Urdu me hai: "'+raw+'"\n'
     +'Jawab SIRF Roman Urdu me dein, asaan alfaaz me, is tartib se:\n'
     +'**Mumkin Sabab:** 2-4 sab se aam wajahen, har ek ke sath ek line me kyun ye ho sakta hai\n'
     +'**Check List — Is Tartib Se Check Karo:** number laga kar, har step me likhein kya check karna hai aur result ka matlab kya hoga (maslan: ye theek nikla to agli cheez, ye kharab nikla to yehi mujrim hai)\n'
@@ -958,31 +993,40 @@ function aiScan(){
     r.innerHTML='<div class="finding"><b>📴 Internet nahi hai</b><p>AI scan net mangta hai. Upar wala offline Scan bager net ke chalega.</p></div>';
     r.style.display='block';return;
   }
+  if(!document.getElementById('safetyAck').checked){toast('⚠️ Pehle bijli band kar ke safety box par tick karo');return;}
   if(!confirm('AI scan me ye photo Google Gemini AI ko bheji jayegi taake wo board ko parh sake. Photo bhejun?')){
     toast('Photo nahi bheji gayi. Offline scan use karein.');
     return;
   }
   r.innerHTML='<div class="finding"><b>🤖 AI photo parh raha hai…</b><p>Thora intzar karein.</p></div>';
   r.style.display='block';
-  var max=1024,sc=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
+  var max=2048,sc=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
   var c=document.createElement('canvas');
   c.width=Math.round(img.naturalWidth*sc);c.height=Math.round(img.naturalHeight*sc);
   c.getContext('2d').drawImage(img,0,0,c.width,c.height);
   var b64=c.toDataURL('image/jpeg',0.85).split(',')[1];
   var symptom=(document.getElementById('scanSymptom')||{}).value||'';
+  var tier=(document.getElementById('voltageTier')||{}).value||'low';
   var prompt='You are an experienced electronics repair technician and PCB failure analyst. '
     +'Analyze the provided circuit board or schematic image along with the user reported symptom. '
     +(symptom.trim()?('User symptom: "'+symptom.trim()+'". '):'User ne symptom nahi bataya. ')
-    +'Return in Roman Urdu (asaan alfaaz), exactly this structure:\n'
-    +'**1. Jo Photo Me Nazar Aya (Visible Anomalies):** jala nishan, phoola capacitor, mitti, corrosion, gayab fan/heatsink/part, toota connector — har ek ki approximate jagah (upar/neeche, bayein/dayein). Kuch na dikhe to saaf likhein.\n'
-    +'**2. Mumkin Sabab — Top 3 (Most Likely Root Causes):** har sabab ke sath confidence likhein: High / Medium / Low, aur ek line me kyun.\n'
-    +'**3. Check List — Safe Step-by-Step Verification:** multimeter/visual check tartib se, har step me expected reading ya check ka result matlab bhi likhein.\n'
-    +'**4. Uncertainty Note:** saaf likhein kaun se fault photo se confirm NAHI ho sakte (maslan IC andar se kharab, chhupa short, dry solder neeche wala).\n'
-    +'**Safety:** lazmi warning.\n'
-    +'Never guess a single part number if it is illegible; ask for a closer crop. '
-    +'Part number saaf na parha jaye to andaza mat lagayein, qareeb se saaf photo mang lein. Pakka dawa na karein.';
+    +'Voltage tier: '+(tier==='mains'?'MAINS HIGH VOLTAGE (220V) — safety warning sakht rakhein, capacitor discharge ka intezar lazmi likhein.':'LOW VOLTAGE (battery/5-24V).')+' '
+    +'Jawab SIRF ek JSON object me dein, koi extra text nahi, saari values Roman Urdu (asaan alfaaz) me. Structure exactly ye ho: '
+    +'{"board_name":"board kis cheez ka hai",'
+    +'"safety_warning":"safety warning Roman Urdu me",'
+    +'"visible_anomalies":[{"location":"approximate jagah upar/neeche bayein/dayein","defect":"jala nishan/phoola capacitor/mitti/corrosion/gayab fan-heatsink/toota connector jo dikhe","confidence":"High|Medium|Low"}],'
+    +'"likely_faults":[{"cause":"mumkin sabab","confidence":"High|Medium|Low","rationale":"kyun ye sabab lagta hai"}],'
+    +'"ruled_out":["sabab jo ghalat sabit ho chuke hon, warna khaali list"],'
+    +'"test_steps":[{"step":"safe step-by-step multimeter/visual check","tool":"multimeter waghera","target":"kahan check karna hai","expected":"expected reading ya result ka matlab"}],'
+    +'"uncertainties":["fault jo photo se confirm NAHI ho sakte, maslan IC andar se kharab, chhupa short"],'
+    +'"needs_closer_shot":false} '
+    +'likely_faults me top 3 dein. Never guess a single part number if it is illegible; needs_closer_shot true kar dein aur qareeb se photo mang lein. Pakka dawa na karein.';
   geminiCall([{text:prompt},{inline_data:{mime_type:'image/jpeg',data:b64}}]).then(function(t){
-    r.innerHTML=aiRender(t);
+    var j=parseAiReport(t);
+    lastAiReport=j?JSON.stringify(j):t;
+    var reportHtml=j?renderReportCards(j):aiRender(t);
+    var hid=saveHistoryEntry({board:(j&&j.board_name)?j.board_name:'AI Board Scan',symptom:symptom.trim(),report:reportHtml});
+    r.innerHTML=reportHtml+followUpBox()+feedbackBox(hid);
     r.style.display='block';r.scrollIntoView({behavior:'smooth',block:'nearest'});
   }).catch(function(e){
     r.innerHTML='<div class="finding"><b>🤖 AI scan nahi hua ('+escHtml(e.message)+')</b><p>Key aur internet check karein. Upar wala offline Scan bager key ke chalega.</p></div>';
@@ -1226,7 +1270,7 @@ function aiDiagram(){
   st.textContent='🤖 AI diagram parh raha hai…';
   var im=new Image();
   im.onload=function(){
-    var max=1024,sc=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight));
+    var max=2048,sc=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight));
     var c=document.createElement('canvas');
     c.width=Math.round(im.naturalWidth*sc);c.height=Math.round(im.naturalHeight*sc);
     c.getContext('2d').drawImage(im,0,0,c.width,c.height);
@@ -1437,7 +1481,7 @@ function aiPartPhoto(){
   st.textContent='🤖 AI photo parh raha hai…';
   var im=new Image();
   im.onload=function(){
-    var max=1024,sc=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight));
+    var max=2048,sc=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight));
     var c=document.createElement('canvas');
     c.width=Math.round(im.naturalWidth*sc);c.height=Math.round(im.naturalHeight*sc);
     c.getContext('2d').drawImage(im,0,0,c.width,c.height);
@@ -1635,6 +1679,298 @@ function convertUnit(){
   else if(kind==='power')out=v+' W = '+(v/1000)+' kW = '+(v/746).toFixed(3)+' HP';
   else if(kind==='freq')out=v+' Hz = '+(v/1000)+' kHz = '+(v/1e6)+' MHz';
   setOut('ucOut',out);
+}
+
+/* ===== Loom / Textile Machine Fault Finder ===== */
+var LOOM=[
+{k:['loom ruk','loom band ho jati','machine ruk jati loom'],t:'🧵 Loom ruk jati hai',c:'Dhaga toota, sensor signal, ya motor/VFD trip — loom khud bhi rukti hai hifazat ke liye.',s:['Machine <b>band kar ke</b> dekho dhaga toota hai ya phansa hai','<b>Sensor</b> par mitti/rooi saaf karo, signal light check karo','VFD par <b>error code</b> note karo, neeche error wale hisse me dekho','Motor <b>garam</b> hai to load aur belt check karo']},
+{k:['dhaga toot','dhaga bar bar','warp toot','thread break'],t:'🧵 Dhaga bar bar toot-ta hai',c:'Tension zyada, raasta khurdura, ya dhaga kamzor.',s:['<b>Tension</b> kam kar ke dekho','Dhage ke raaste me <b>khurdura/kaata</b> wala hissa dhoondo, ungli se mehsoos karo (machine band)','<b>Guide/reed</b> saaf karo, mitti jami hoti hai','Dhaga <b>purana/nami wala</b> ho to badal kar test karo']},
+{k:['pick miss','pick nahi','weft miss','bana miss'],t:'🧵 Pick miss hota hai',c:'Weft sahi waqt par nahi pohanch raha — rapier/shuttle timing ya sensor.',s:['<b>Weft sensor</b> saaf karo aur signal check karo','Rapier/shuttle ki <b>timing</b> mechanic se check karwao','Dhage ka <b>tension</b> zyada ho to pick rukta hai','Hawa (air jet ho to) ka <b>pressure</b> check karo']},
+{k:['kapray me line','kapre me line','cloth line','kapra kharab line'],t:'🧵 Kapray me line aati hai',c:'Reed, heald, ya tension ka farq line banata hai.',s:['<b>Reed</b> saaf karo, toota/khula daant dekho','<b>Heald</b> terha ya toota ho to badlo','Warp ka <b>tension</b> sab jagah barabar karo','Line hamesha <b>ek hi jagah</b> hai to wahi hissa mujrim hai']},
+{k:['kapray me daagh','kapre par daagh','oil daagh kapra'],t:'🧵 Kapray par daagh',c:'Tel/grease zyada, ya ganda roller.',s:['<b>Tel zyada</b> dala hai to kam karo, sirf zaroori jagah','Roller aur guide <b>saaf</b> karo','Leak wala <b>seal</b> dekho, tel wahi se aata hai','Daagh ki jagah se pata chalta hai tel kahan se gir raha hai']},
+{k:['loom motor garam','machine motor garam loom'],t:'🧵 Loom motor garam hota hai',c:'Load zyada, belt sakht, voltage kam, ya bearing jam.',s:['<b>Voltage</b> napo, kam voltage motor garam karta hai','<b>Belt tension</b> zyada sakht to nahi','Motor ka <b>fan/cover</b> mitti se band to nahi saaf karo','Bearing ki <b>awaz</b> suno, jam ho to badlo']},
+{k:['vfd error loom','inverter error loom','loom inverter trip'],t:'🧵 VFD/Inverter error aata hai',c:'Error code hi asal khabar hai — pehle code note karo.',s:['Display par <b>error code</b> likh lo (OC, OV, UV, OH waghera)','Neeche <b>VFD Error Codes</b> wale hisse me us code ka matlab dekho','Bar bar <b>reset mat</b> karo, wajah theek kiye bager nuqsan hoga','DC bus capacitor ki wajah se band karne ke baad bhi <b>5-10 minute</b> haath mat lagao']},
+{k:['sensor kaam nahi loom','loom sensor','sensor signal nahi'],t:'🧵 Sensor kaam nahi karta',c:'Mitti/rooi, taar tooti, ya sensor kharab.',s:['Sensor ka munh <b>saaf</b> karo, rooi jam jati hai','Sensor ki <b>light</b> jalti hai ya nahi, haath samne kar ke dekho','<b>Taar/connector</b> dheela ya kata dekho','Doosre sensor se <b>badal kar</b> test karo']},
+{k:['belt slip','belt phisal','loom belt'],t:'🧵 Belt slip karti hai',c:'Belt dheeli, ghis gayi, ya tel laga hai.',s:['<b>Tension</b> theek karo, zyada sakht bhi nuqsan hai','Belt par <b>tel</b> laga ho to saaf karo aur leak theek karo','Belt <b>ghis/crack</b> ho to badal do','Pulley ki <b>seedh (alignment)</b> check karo']},
+{k:['loom awaz','machine awaz zyada loom','loom shor'],t:'🧵 Loom me awaz zyada hai',c:'Bearing, dheela hissa, ya tel kam.',s:['Awaz <b>kahan se</b> aa rahi hai, kaan se jagah pakro (haath door rakho)','<b>Tel/grease</b> waqt par dala hai ya nahi','Dheele <b>nut bolt</b> kaso (machine band kar ke)','Bearing ki bhari awaz ho to <b>badalna</b> parega']},
+{k:['loom speed kam','machine slow loom','speed nahi pakarti'],t:'🧵 Loom speed kam hai',c:'VFD setting, belt slip, ya load zyada.',s:['VFD par <b>set speed</b> aur asal speed milao','<b>Belt slip</b> check karo','Voltage <b>kam</b> ho to speed girti hai','Motor <b>garam</b> bhi hai to load/bearing dekho']},
+{k:['shuttle masla','shuttle phans','shuttle nahi jata'],t:'🧵 Shuttle ka masla',c:'Shuttle ghis gaya, raasta ganda, ya timing.',s:['Shuttle aur us ka <b>raasta saaf</b> karo','Shuttle <b>ghisa/toota</b> ho to badlo','<b>Timing</b> mechanic se set karwao','Dhaga shuttle me <b>sahi bhara</b> hai ya nahi']},
+{k:['rapier masla','rapier phans','rapier dhaga nahi pakarta'],t:'🧵 Rapier dhaga nahi pakarta',c:'Rapier ka munh ghis gaya ya timing aage peeche hai.',s:['Rapier ka <b>munh (gripper)</b> saaf karo, rooi phansi hoti hai','Gripper <b>ghis</b> gaya ho to badlo','<b>Timing</b> check karwao','Weft ka <b>tension</b> theek karo']},
+{k:['warp tension','tana tension','warp dheela','warp sakht'],t:'🧵 Warp (tana) tension ka masla',c:'Tension barabar na ho to dhaga toot-ta hai aur kapra kharab hota hai.',s:['Tension <b>thoda thoda</b> badal kar test karo, ek dam zyada nahi','<b>Beam</b> seedha chal raha hai ya hilta hai','Har hisse ka tension <b>barabar</b> rakho','Dhaga toot raha hai to pehle tension <b>kam</b> kar ke dekho']},
+{k:['weft tension','bana tension','weft dheela'],t:'🧵 Weft (bana) tension ka masla',c:'Weft dheela ho to kinara kharab, sakht ho to pick miss.',s:['Weft <b>tensioner</b> saaf karo, mitti jamti hai','Tension <b>halka sa</b> badal kar kapra dekho','Kinara (selvedge) dekh kar <b>andaza</b> lagao','Cone se dhaga <b>atak</b> to nahi raha']},
+{k:['dobby error','dobby masla','dobby nahi chalta'],t:'🧵 Dobby error / masla',c:'Dobby ki setting, solenoid, ya signal ka masla.',s:['Dobby par <b>error code</b> note karo','<b>Solenoid</b> ki awaz aati hai ya nahi suno','Connector aur taar <b>dheeli</b> dekho','Design/pattern <b>dobara load</b> kar ke dekho, mechanic ko bhi dikhao']},
+{k:['loom trip','machine trip','loom power trip'],t:'🧵 Loom bar bar trip karti hai',c:'Overload, short, ya voltage ka masla.',s:['<b>Breaker/VFD error</b> note karo','Motor <b>garam</b> hai to load kam kar ke dekho','Taar <b>kati/dabi</b> to nahi, short ki boo dekho','Voltage <b>upar neeche</b> ho raha ho to pehle wo theek karo']},
+{k:['kapra kinara kharab','selvedge kharab','kinara toot'],t:'🧵 Kapray ka kinara kharab hai',c:'Weft tension ya kinare wala dhaga kamzor.',s:['<b>Weft tension</b> theek karo','Kinare ke <b>dhage</b> check karo, toote to nahi','<b>Temple</b> (kinara pakarne wala) saaf aur set karo','Speed <b>kam</b> kar ke farq dekho']},
+{k:['loom start nahi','machine start nahi loom'],t:'🧵 Loom start nahi hoti',c:'Emergency stop, sensor, ya VFD ready nahi.',s:['<b>Emergency stop</b> daba hua to nahi, ghuma kar release karo','VFD par <b>ready/error</b> dekho','<b>Sensor/door switch</b> band hai ya nahi','Main <b>breaker aur voltage</b> check karo']},
+{k:['dhaga phans','thread phans loom','dhaga atak'],t:'🧵 Dhaga phans jata hai',c:'Raaste me khurdurapan ya mitti/rooi jami hai.',s:['Dhage ka poora <b>raasta saaf</b> karo (machine band)','<b>Guide</b> par kaata/khadda ungli se mehsoos karo','Cone se dhaga <b>seedha</b> aa raha hai ya nahi','Phansne ki <b>jagah fix</b> hai to wahi hissa mujrim hai']},
+{k:['loom vibration','machine hilti loom','loom kampan'],t:'🧵 Loom hilti/kampti hai',c:'Zameen par seedhi nahi, dheela hissa, ya bearing.',s:['Machine ke <b>paon/level</b> check karo','Dheele <b>nut bolt</b> kaso','Bearing ki <b>awaz</b> ke sath hilna ho to bearing badlo','Speed kam kar ke dekho, hilna <b>kam</b> hota hai ya nahi']},
+{k:['kapra patla mota','kapra uneven','density kharab'],t:'🧵 Kapra kahin patla kahin mota',c:'Take-up ya tension barabar nahi chal raha.',s:['<b>Take-up roller</b> slip to nahi kar raha','Warp <b>tension</b> barabar karo','Speed <b>upar neeche</b> ho rahi ho to VFD/belt dekho','Gear/chain <b>dheeli</b> dekho']}
+];
+LOOM.forEach(function(x){HAL.push(x);});
+var loomGrid=document.getElementById('loomGrid');
+LOOM.forEach(function(x,i){
+  var b=document.createElement('button');b.className='gitem';
+  b.innerHTML='<b>'+x.t+'</b><span>'+x.c+'</span>';
+  b.onclick=function(){
+    var d=document.getElementById('loomDetail');
+    d.innerHTML='<h4>'+x.t+'</h4><p><b style="color:var(--acc2)">Mumkin Sabab:</b> '+x.c+'</p>'
+      +'<p style="margin-top:10px"><b style="color:var(--acc2)">Check List — is tartib se:</b></p><ol class="steps">'
+      +x.s.map(function(s){return '<li>'+s+'</li>';}).join('')+'</ol>'
+      +'<div class="warn">⚠️ <b>Safety:</b> Machine band kar ke, plug/breaker off kar ke kaam karo. Chalte hisso me haath kabhi mat dalo.</div>';
+    d.style.display='block';d.scrollIntoView({behavior:'smooth',block:'nearest'});
+  };
+  loomGrid.appendChild(b);
+});
+/* ===== VFD / Inverter Error Codes ===== */
+var VFD=[
+{code:'OC',n:'Overcurrent',m:'Current hadd se zyada gaya.',c:'Motor jam/load zyada, output short, ya ramp time bohat kam.',
+ s:['Motor <b>jam</b> hai ya load zyada, pehle ye dekho','Motor ki taar <b>short</b> check karo (band kar ke)','<b>Accel time</b> barhao, ek dam speed mat do','Bar bar OC aye to <b>IGBT/module</b> kharab ho sakta hai, technician']},
+{code:'OV',n:'Overvoltage',m:'DC bus voltage zyada ho gaya.',c:'Bijli ka voltage zyada, ya motor rukte waqt wapas bijli bhej raha hai.',
+ s:['Input <b>voltage napo</b>, zyada hai to pehle wo theek karo','<b>Decel time</b> barhao, ahista roko','Braking resistor hai to <b>check</b> karo','Generator par hai to voltage <b>nachna</b> aam wajah hai']},
+{code:'UV',n:'Undervoltage',m:'Supply voltage kam hai.',c:'Bijli kam, taar dheeli, ya load par voltage girta hai.',
+ s:['Input <b>voltage load ke sath</b> napo','<b>Terminal dheele</b> kaso (band kar ke)','Taar <b>patli/lambi</b> ho to voltage girta hai','Stabilizer/generator ki <b>setting</b> dekho']},
+{code:'OH',n:'Overheat',m:'Inverter garam ho gaya hai.',c:'Fan band, hawa ka rasta band, ya load zyada.',
+ s:['Inverter ka <b>fan</b> chalta hai ya nahi','<b>Mitti/rooi</b> saaf karo, hawa ki jagah rakho','<b>Load kam</b> kar ke dekho','Thanda hone do, phir chalao — bar bar OH ho to wajah theek karo']},
+{code:'OL',n:'Overload',m:'Motor hadd se zyada load le raha hai.',c:'Machine sakht, bearing jam, ya motor chhota hai.',
+ s:['Machine <b>haath se ghuma</b> kar sakhti dekho (band kar ke)','<b>Bearing/belt</b> check karo','Current <b>nameplate</b> se milao','Load kam na ho to <b>bara motor/inverter</b> chahiye']},
+{code:'GF / Earth Fault',n:'Earth Fault',m:'Current zameen ki taraf leak ho raha hai.',c:'Motor ki taar body se lag rahi hai ya motor me nami hai.',
+ s:['<b>Foran band</b> karo, ye khatre wala fault hai','Motor ki taar <b>kati/dabi</b> dekho','Motor me <b>pani/nami</b> ho to sukhayo aur test karwao','<b>Earthing</b> lazmi check karo, bager training mat kholo']},
+{code:'Phase Loss',n:'Ek Phase Gayab',m:'Teen phase me se ek nahi aa raha.',c:'Fuse ura, taar dheeli, ya bahar se phase gaya.',
+ s:['Teeno phase ka <b>voltage napo</b>','<b>Fuse/breaker</b> check karo','Terminal <b>dheele</b> kaso (band kar ke)','Ek phase par chalana motor <b>jala</b> dega, mat chalao']},
+{code:'SC',n:'Short Circuit',m:'Output par short hai.',c:'Motor ya taar me short.',
+ s:['<b>Band</b> kar ke motor ki taar alag kar ke test karo','Taar <b>kati hui</b> body se lag rahi ho to wahi hai','Motor ki <b>winding</b> test karwao','Short theek kiye bager <b>reset mat</b> karo']},
+{code:'ENC',n:'Encoder Error',m:'Speed napne wala sensor signal nahi de raha.',c:'Encoder ki taar/connector ya encoder kharab.',
+ s:['Encoder <b>connector</b> kas kar lagao','Taar <b>kati/dabi</b> dekho','Encoder par <b>mitti/tel</b> saaf karo','Phir bhi ho to encoder <b>badalna</b> parega']},
+{code:'Err / Fxxx',n:'Doosre Error Code',m:'Har brand ke code alag hote hain.',c:'Code ka matlab brand ki manual me hota hai.',
+ s:['<b>Brand ka naam aur code</b> neeche likh kar AI se poochho','Manual ho to code wahan <b>dekho</b>','Code note kiye bager <b>reset mat</b> karo','Bar bar aye to technician ko code batao']}
+];
+var vfdGrid=document.getElementById('vfdGrid');
+VFD.forEach(function(v,i){
+  var b=document.createElement('button');b.className='gitem';
+  b.innerHTML='<b>'+v.code+' — '+v.n+'</b><span>'+v.m+'</span>';
+  b.onclick=function(){
+    var d=document.getElementById('vfdDetail');
+    d.innerHTML='<h4>⚡ '+v.code+' — '+v.n+'</h4><p><b style="color:var(--acc2)">Matlab:</b> '+v.m+'</p>'
+      +'<p style="margin-top:6px"><b style="color:var(--acc2)">Mumkin Sabab:</b> '+v.c+'</p>'
+      +'<p style="margin-top:10px"><b style="color:var(--acc2)">Check List — is tartib se:</b></p><ol class="steps">'
+      +v.s.map(function(s){return '<li>'+s+'</li>';}).join('')+'</ol>'
+      +'<div class="warn">⚠️ <b>Safety:</b> Inverter band karne ke baad bhi andar DC bus capacitor me charge rehta hai — kam az kam 5-10 minute intezar karo. Bager training inverter mat kholo.</div>';
+    d.style.display='block';d.scrollIntoView({behavior:'smooth',block:'nearest'});
+  };
+  vfdGrid.appendChild(b);
+});
+function aiLoom(){
+  var q=document.getElementById('loomText').value.trim();
+  var r=document.getElementById('loomAiResult');
+  if(q.length<3){toast('Pehle brand/error ya masla likho');return;}
+  if(!geminiKey()||!navigator.onLine){
+    r.innerHTML='<div class="finding"><b>'+escHtml(q)+'</b><p>'
+      +(!geminiKey()?'AI key nahi lagi — upar loom maslon aur VFD error codes ki offline list hai, wahan dekho. Key lagao to brand ke hisab se jawab milega.'
+                   :'Internet nahi hai — upar wali offline list dekho.')
+      +'</p></div>';
+    r.style.display='block';return;
+  }
+  r.innerHTML='<div class="finding"><b>🤖 AI soch raha hai…</b></div>';r.style.display='block';
+  var prompt='Kapra factory ki loom/textile machine ya us ke VFD/inverter ka masla hai: "'+q+'"\n'
+    +'Jawab SIRF Roman Urdu me, asaan alfaaz me, is tartib se:\n'
+    +'**Matlab / Mumkin Sabab:** error code ho to us ka matlab aur wajahen, confidence High/Medium/Low ke sath\n'
+    +'**Check List — Is Tartib Se Check Karo:** har step me result ka matlab bhi\n'
+    +'**Safety:** machine band kar ke kaam, DC bus capacitor discharge ka intezar, bager training kholna nahi — lazmi likhein\n'
+    +'Brand ka code pakka na pata ho to saaf likhein andaza hai, manual dekhein.';
+  geminiCall([{text:prompt}]).then(function(t){
+    r.innerHTML=aiRender(t);r.style.display='block';
+    r.scrollIntoView({behavior:'smooth',block:'nearest'});
+  }).catch(function(e){
+    r.innerHTML='<div class="finding"><b>🤖 AI jawab nahi aya ('+escHtml(e.message)+')</b><p>Upar wali offline list dekho.</p></div>';
+    r.style.display='block';
+  });
+}
+
+var lastAiReport='';
+function voltageTierNote(){
+  var t=document.getElementById('voltageTier').value;
+  document.getElementById('tierNote').textContent=t==='mains'
+    ?'⚠️ 220V wala board hai — plug nikaal do, capacitor discharge ke liye 5-10 minute intezar karo, geele haath se kabhi mat chhuo.'
+    :'Battery wala board hai, phir bhi short se part jal sakta hai. Kaam se pehle battery alag karo.';
+}
+/* ===== Scan History + Technician Feedback (sirf phone par, localStorage) ===== */
+function loadHistory(){try{return JSON.parse(localStorage.getItem('pcb_history')||'[]');}catch(e){return[];}}
+function saveHistoryEntry(entry){
+  var list=loadHistory();
+  entry.id=Date.now();entry.date=new Date().toLocaleString('en-GB');
+  entry.feedback=entry.feedback||'';
+  list.unshift(entry);
+  if(list.length>30)list=list.slice(0,30);
+  try{localStorage.setItem('pcb_history',JSON.stringify(list));}catch(e){}
+  renderHistory();
+  return entry.id;
+}
+function renderHistory(){
+  var box=document.getElementById('historyList');if(!box)return;
+  var list=loadHistory();
+  if(!list.length){box.innerHTML='<p class="hint">Abhi koi scan save nahi hai. Pehla scan karo, report yahan save ho jayegi.</p>';return;}
+  box.innerHTML='';
+  list.forEach(function(en){
+    var b=document.createElement('button');b.className='gitem';
+    b.innerHTML='<b>'+escHtml(en.board||'Board Scan')+'</b><span>'+escHtml(en.date)+(en.symptom?' · '+escHtml(en.symptom):'')+(en.feedback?' · ✅ Asal fault likha hai':'')+'</span>';
+    b.onclick=function(){openHistory(en.id);};
+    box.appendChild(b);
+  });
+}
+function openHistory(id){
+  var en=loadHistory().filter(function(x){return x.id===id;})[0];if(!en)return;
+  var d=document.getElementById('historyDetail');
+  d.innerHTML='<h4>'+escHtml(en.board||'Board Scan')+'</h4>'
+    +'<p class="hint">'+escHtml(en.date)+(en.symptom?' · Masla: '+escHtml(en.symptom):'')+'</p>'
+    +'<div style="margin-top:10px">'+en.report+'</div>'
+    +'<div class="subcalc"><h4>🛠️ Asal Fault Ye Nikla (Technician Feedback)</h4>'
+    +'<input type="text" id="fb_'+en.id+'" placeholder="Asal fault kya nikla, yahan likho" value="'+escHtml(en.feedback||'').replace(/"/g,'&quot;')+'">'
+    +'<div class="btns"><button class="primary" onclick="saveFeedback('+en.id+')">💾 Save Karo</button>'
+    +'<button class="ghost" onclick="deleteHistory('+en.id+')">🗑️ Ye Report Delete</button></div></div>';
+  d.style.display='block';d.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function saveFeedback(id){
+  var inp=document.getElementById('fb_'+id);if(!inp)return;
+  var list=loadHistory();
+  list.forEach(function(en){if(en.id===id)en.feedback=inp.value.trim();});
+  try{localStorage.setItem('pcb_history',JSON.stringify(list));}catch(e){}
+  renderHistory();toast('✅ Asal fault save ho gaya');
+}
+function deleteHistory(id){
+  var list=loadHistory().filter(function(x){return x.id!==id;});
+  try{localStorage.setItem('pcb_history',JSON.stringify(list));}catch(e){}
+  document.getElementById('historyDetail').style.display='none';
+  renderHistory();toast('Report delete ho gayi');
+}
+function feedbackBox(id){
+  return '<div class="subcalc"><h4>🛠️ Asal Fault Ye Nikla</h4>'
+    +'<input type="text" id="fb_'+id+'" placeholder="Test ke baad asal fault kya nikla, yahan likho">'
+    +'<div class="btns"><button class="primary" onclick="saveFeedback('+id+')">💾 Save Karo</button></div>'
+    +'<p class="hint" style="margin-top:8px">Ye report phone par save ho gayi hai — neeche History me milegi.</p></div>';
+}
+/* ===== AI Report Cards (JSON) ===== */
+function confBadge(c){
+  var col=/high/i.test(c)?'#f87171':/medium/i.test(c)?'#ffd23f':'#34d399';
+  return '<span style="background:'+col+';color:#04100b;border-radius:999px;padding:2px 10px;font-size:11px;font-weight:900">'+escHtml(c||'')+'</span>';
+}
+function renderReportCards(j){
+  var s='';
+  if(j.safety_warning)s+='<div class="warn">⚠️ <b>Safety:</b> '+escHtml(j.safety_warning)+'</div>';
+  if(j.board_name)s+='<div class="finding"><b>🟩 Board:</b><p>'+escHtml(j.board_name)+'</p></div>';
+  if(j.visible_anomalies&&j.visible_anomalies.length){
+    s+='<div class="finding"><b>👀 Jo Photo Me Nazar Aya</b>';
+    j.visible_anomalies.forEach(function(a){
+      s+='<p style="margin-top:8px">'+confBadge(a.confidence)+' <b style="color:var(--txt)">'+escHtml(a.defect||'')+'</b><br><span class="hint">Jagah: '+escHtml(a.location||'')+'</span></p>';
+    });
+    s+='</div>';
+  }
+  if(j.likely_faults&&j.likely_faults.length){
+    s+='<div class="finding"><b>🎯 Mumkin Sabab (Likely Faults)</b>';
+    j.likely_faults.forEach(function(f,i){
+      s+='<p style="margin-top:8px">'+confBadge(f.confidence)+' <b style="color:var(--txt)">'+(i+1)+'. '+escHtml(f.cause||'')+'</b>'
+        +(f.rationale?'<br><span class="hint">'+escHtml(f.rationale)+'</span>':'')+'</p>';
+    });
+    s+='</div>';
+  }
+  if(j.ruled_out&&j.ruled_out.length){
+    s+='<div class="finding"><b>🚫 Ruled Out — Ye Sabab Ghalat Sabit Hue</b>';
+    j.ruled_out.forEach(function(u){s+='<p style="margin-top:6px">• '+escHtml(u)+'</p>';});
+    s+='</div>';
+  }
+  if(j.test_steps&&j.test_steps.length){
+    s+='<div class="finding"><b>✅ Check List — Is Tartib Se Test Karo</b><ol class="steps">';
+    j.test_steps.forEach(function(t){
+      s+='<li><b style="color:var(--txt)">'+escHtml(t.step||'')+'</b>'
+        +(t.tool?'<br><span class="hint">Tool: '+escHtml(t.tool)+'</span>':'')
+        +(t.target?'<br><span class="hint">Kahan: '+escHtml(t.target)+'</span>':'')
+        +(t.expected?'<br><span class="hint">Expected reading: '+escHtml(t.expected)+'</span>':'')+'</li>';
+    });
+    s+='</ol></div>';
+  }
+  if(j.uncertainties&&j.uncertainties.length){
+    s+='<div class="finding"><b>❓ Photo Se Confirm Nahi Ho Sakta</b>';
+    j.uncertainties.forEach(function(u){s+='<p style="margin-top:6px">• '+escHtml(u)+'</p>';});
+    s+='</div>';
+  }
+  if(j.needs_closer_shot){
+    s+='<div class="warn">📷 <b>Qareeb se saaf photo bhejein</b> — part number ya shak wali jagah saaf nazar nahi aa rahi. Photo qareeb se, roshni me lo aur dobara AI Scan karo.</div>';
+  }
+  s+='<p class="hint" style="margin-top:10px">Ye andaza hai, pakka fault test se confirm hota hai.</p>';
+  return s;
+}
+function parseAiReport(text){
+  try{
+    var t=text.replace(/```json|```/g,'').trim();
+    var a=t.indexOf('{'),b=t.lastIndexOf('}');
+    if(a<0||b<0)return null;
+    var j=JSON.parse(t.slice(a,b+1));
+    if(!j.visible_anomalies&&!j.likely_faults)return null;
+    return j;
+  }catch(e){return null;}
+}
+renderHistory();
+
+/* ===== Follow-up: multimeter reading + qareeb ki photo ===== */
+var followImgData=null;
+function followUpBox(){
+  return '<div class="subcalc"><h4>🔬 Multimeter Reading Bhejo, Report Update Karo</h4>'
+    +'<input type="text" id="fuTarget" placeholder="Kahan check kiya — maslan 7805 output pin">'
+    +'<select id="fuMode"><option>Continuity</option><option>DC Volt</option><option>AC Volt</option><option>Resistance (Ohm)</option><option>Diode Mode</option></select>'
+    +'<input type="text" id="fuReading" placeholder="Reading kya ayi — maslan 0.3V, beep aya, OL">'
+    +'<input type="file" id="fuFile" accept="image/*" hidden onchange="onFollowPhoto(event)">'
+    +'<div class="btns"><button class="ghost" onclick="document.getElementById(\'fuFile\').click()">📷 Qareeb Ki Photo (Marzi)</button></div>'
+    +'<p class="hint" id="fuStatus" style="margin-top:8px"></p>'
+    +'<div class="btns"><button class="primary" style="background:linear-gradient(135deg,#38bdf8,#2563eb);color:#fff" onclick="aiFollowUp()">🤖 Nayi Report Banao</button></div></div>';
+}
+function onFollowPhoto(e){
+  var f=e.target.files[0];if(!f)return;
+  var rd=new FileReader();
+  rd.onload=function(){followImgData=rd.result;
+    document.getElementById('fuStatus').textContent='Qareeb ki photo lag gayi hai.';};
+  rd.readAsDataURL(f);e.target.value='';
+}
+function aiFollowUp(){
+  var target=document.getElementById('fuTarget').value.trim();
+  var mode=document.getElementById('fuMode').value;
+  var reading=document.getElementById('fuReading').value.trim();
+  var st=document.getElementById('fuStatus');
+  if(!reading&&!followImgData){st.textContent='Pehle reading likho ya qareeb ki photo lagao.';return;}
+  if(!geminiKey()){st.textContent='AI key nahi lagi.';return;}
+  if(!navigator.onLine){st.textContent='Internet nahi hai.';return;}
+  st.textContent='🤖 AI purani report aur reading mila kar nayi report bana raha hai…';
+  var prompt='You are an experienced electronics repair technician and PCB failure analyst. '
+    +'Purani report ye thi: '+lastAiReport+' '
+    +'Technician ne multimeter se check kiya — Target: "'+target+'", Mode: '+mode+', Reading: "'+reading+'". '
+    +(followImgData?'Sath qareeb ki photo bhi hai, usay bhi dekhein. ':'')
+    +'Purani report aur is reading ko mila kar NAYI report dein. Jo sabab is reading se ghalat sabit hon wo ruled_out me alag likhein, '
+    +'likely_faults update karein (confidence High/Medium/Low), agle test steps dein. '
+    +'Jawab SIRF ek JSON object me dein, koi extra text nahi, saari values Roman Urdu me, structure exactly purani report wala: '
+    +'{"board_name":"","safety_warning":"","visible_anomalies":[{"location":"","defect":"","confidence":""}],'
+    +'"likely_faults":[{"cause":"","confidence":"","rationale":""}],"ruled_out":[""],'
+    +'"test_steps":[{"step":"","tool":"","target":"","expected":""}],"uncertainties":[""],"needs_closer_shot":false}';
+  function send(parts){
+    geminiCall(parts).then(function(t){
+      var j=parseAiReport(t);
+      lastAiReport=j?JSON.stringify(j):t;
+      var reportHtml=j?renderReportCards(j):aiRender(t);
+      var symptom=(document.getElementById('scanSymptom')||{}).value||'';
+      var hid=saveHistoryEntry({board:((j&&j.board_name)?j.board_name:'AI Board Scan')+' (Follow-up)',symptom:symptom.trim(),report:reportHtml});
+      var r=document.getElementById('scanResult');
+      r.innerHTML=reportHtml+followUpBox()+feedbackBox(hid);
+      r.style.display='block';r.scrollIntoView({behavior:'smooth',block:'nearest'});
+    }).catch(function(e){st.textContent='AI jawab nahi aya ('+e.message+').';});
+  }
+  if(followImgData){
+    var im=new Image();
+    im.onload=function(){
+      var max=2048,sc=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight));
+      var c=document.createElement('canvas');
+      c.width=Math.round(im.naturalWidth*sc);c.height=Math.round(im.naturalHeight*sc);
+      c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+      send([{text:prompt},{inline_data:{mime_type:'image/jpeg',data:c.toDataURL('image/jpeg',0.85).split(',')[1]}}]);
+    };
+    im.src=followImgData;
+  }else send([{text:prompt}]);
 }
 
 function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.style.display='block';setTimeout(function(){t.style.display='none';},2600);}
