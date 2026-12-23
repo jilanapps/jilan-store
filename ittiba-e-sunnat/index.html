@@ -1890,5 +1890,132 @@ body .btn,body .tagline{border-radius:999px!important}
 body .tile,body .card{border-radius:30px!important}
 
 </style>
+
+<style id="premium-tabs-dec23">
+/* Tehreek Premium v3 + TABS — 23 Dec 2026 PREVIEW ONLY, live nahi.
+   Masla jo hal kiya: saare tab tiles aik sath grid me show hote thay, aik hi page lagta tha.
+   Ab: premium tab dock/rail, aik waqt sirf aik tab ka page, hero/footer sirf home par.
+   Theme wahi v3: black + ivory/white + saffron. Green/gold theme nahi. */
+
+/* ---- aik waqt aik page: sakhti se enforce ---- */
+.panel{display:none!important}
+.panel.on{display:block!important;animation:tzTabPage .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes tzTabPage{from{opacity:0;transform:translateY(14px) scale(.995)}to{opacity:1;transform:none}}
+body[data-view="panel"] .hero{display:none!important}
+body[data-view="panel"] footer,
+body[data-view="panel"] #rn-play{display:none!important}
+/* purani saari-tiles-wali grid band — navigation ab tab dock se hai */
+#home .sec-head,#home #tiles{display:none!important}
+body{padding-bottom:104px}
+
+/* ---- premium tab dock / rail ---- */
+.tz-tabdock{position:fixed;inset-inline:10px;bottom:10px;z-index:45;
+  background:linear-gradient(180deg,rgba(32,27,20,.94),rgba(8,8,9,.97));
+  border:1px solid rgba(245,158,11,.65);border-radius:26px;
+  box-shadow:0 28px 70px rgba(0,0,0,.78),0 0 0 4px rgba(245,158,11,.12),0 0 42px rgba(245,158,11,.28),inset 0 1px 0 rgba(255,255,255,.22);
+  backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);
+  padding:8px}
+.tz-tabdock::before{content:"";position:absolute;inset-inline:26px;top:-1px;height:3px;border-radius:99px;
+  background:linear-gradient(90deg,transparent,#f59e0b,#fde68a,#f59e0b,transparent)}
+.tz-tabs{display:flex;gap:7px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;padding:2px}
+.tz-tabs::-webkit-scrollbar{display:none}
+.tz-tab{flex:0 0 auto;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;gap:1px;
+  min-width:66px;min-height:62px;padding:7px 10px 5px;border-radius:19px;text-decoration:none;
+  color:#f5ead2;background:linear-gradient(165deg,rgba(255,255,255,.10),rgba(255,255,255,.03));
+  border:1px solid rgba(255,250,240,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.14);
+  transition:transform .2s,background .2s,color .2s,border-color .2s,box-shadow .2s}
+.tz-tab .tz-ic{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#44403c,#0c0a09 72%);color:#fbbf24;
+  border:1px solid rgba(245,158,11,.75);box-shadow:0 8px 18px rgba(0,0,0,.5)}
+.tz-tab .tz-ic svg{width:17px;height:17px}
+.tz-tab .tz-lb{font-size:13px;line-height:1.65;font-weight:700;white-space:nowrap}
+.tz-tab:hover,.tz-tab:focus-visible{transform:translateY(-2px);border-color:rgba(251,191,36,.8);color:#fff}
+.tz-tab.on{background:linear-gradient(165deg,#fde68a,#f59e0b 58%,#ea580c);color:#1c1206;
+  border-color:#fff7e0;box-shadow:0 16px 34px rgba(234,88,12,.48),0 0 0 2px rgba(255,255,255,.75),0 0 30px rgba(245,158,11,.55)}
+.tz-tab.on .tz-ic{background:radial-gradient(circle at 35% 30%,#3f3f46,#09090b 72%);color:#fde68a;
+  border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.8),0 10px 22px rgba(0,0,0,.45)}
+
+/* ---- har tab apna page: premium page header (back bar) ---- */
+.panel:not(#home){max-width:860px;margin-inline:auto;padding:20px 0 26px}
+.panel:not(#home) > .back{position:sticky;top:calc(var(--hdr-h,108px) + 8px);z-index:30;
+  display:flex;align-items:center;gap:12px;width:100%;min-height:68px;margin:0 0 18px;overflow:visible;
+  padding:6px 18px;border-radius:22px;text-decoration:none;
+  background:linear-gradient(165deg,#ffffff,#fffaf0 58%,#fdf1dc);
+  border:1.5px solid rgba(245,158,11,.85);color:#14100a;
+  box-shadow:0 24px 54px rgba(0,0,0,.62),0 0 0 4px rgba(245,158,11,.13),inset 0 2px 0 #fff}
+.panel:not(#home) > .back .bk-go{flex:none;background:linear-gradient(165deg,#fde68a,#f59e0b);color:#1c1206;
+  border:1px solid #fff;border-radius:999px;padding:2px 16px;font-weight:800;line-height:1.9;
+  box-shadow:0 10px 24px rgba(234,88,12,.38)}
+.panel:not(#home) > .back .bk-t{font-weight:800;font-size:1.22em;line-height:2.25;padding-top:6px}
+.panel:not(#home) .card{border-radius:30px!important}
+
+/* ---- andar wale chhote tabs bhi premium ---- */
+.chip,.mz-tab,.bt-b,.az-b{border-radius:999px!important;border:1px solid rgba(194,65,12,.45)!important;
+  background:linear-gradient(165deg,#ffffff,#fffaf0)!important;color:#292524!important;
+  box-shadow:0 10px 24px rgba(0,0,0,.28),inset 0 1px 0 #fff!important;font-weight:700}
+.chip.on,.mz-tab.on,.bt-b.on,.az-b.on{background:linear-gradient(165deg,#fde68a,#f59e0b 60%,#ea580c)!important;
+  color:#1c1206!important;border-color:#fff7e0!important;
+  box-shadow:0 14px 30px rgba(234,88,12,.42),0 0 0 2px rgba(255,255,255,.7)!important}
+.nav-links a[aria-current="page"],.drawer a[aria-current="page"]{
+  background:linear-gradient(165deg,#fde68a,#f59e0b)!important;color:#1c1206!important;border-radius:999px}
+
+/* ---- desktop: dock ki jagah header ke neeche premium rail ---- */
+@media(min-width:900px){
+  body{padding-bottom:0}
+  .tz-tabdock{position:sticky;top:calc(var(--hdr-h,108px) + 10px);inset-inline:auto;bottom:auto;
+    max-width:1120px;margin:14px auto 4px;border-radius:24px}
+  .tz-tab{min-width:76px}
+}
+@media(max-width:420px){
+  .tz-tab{min-width:60px;padding-inline:8px}
+  .tz-tab .tz-lb{font-size:12.5px}
+  .panel:not(#home) > .back{padding-inline:12px;border-radius:19px}
+}
+@media(prefers-reduced-motion:reduce){.panel.on{animation:none}.tz-tab{transition:none}}
+
+</style>
+<script id="premium-tabs-js-dec23">
+(function(){
+  var LABELS={home:'صفحۂ اول',taaruf:'تعارف',baani:'بانی',murshideen:'مرشدین',mubalighin:'نائبین',markaz:'مرکز',marakiz:'مراکز',bayanat:'بیانات',kutub:'کتب',gallery:'گیلری',bait:'بیعت',mamulat:'ختم',shajra:'شجرہ',azkar:'اذکار',programs:'پروگرام',atiyat:'عطیات',rabta:'رابطہ',about:'ایپ'};
+  var ORDER=['home','taaruf','baani','murshideen','mubalighin','markaz','marakiz','bayanat','kutub','gallery','bait','mamulat','shajra','azkar','programs','atiyat','rabta','about'];
+  var HOME_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9h13v-9"/><path d="M10 19v-5h4v5"/></svg>';
+  function iconFor(id){
+    if(id==='home') return HOME_ICON;
+    var tile=document.querySelector('#tiles a.tile[href="#'+id+'"] .ic');
+    return tile ? tile.innerHTML : HOME_ICON;
+  }
+  var dock=document.createElement('nav');
+  dock.className='tz-tabdock'; dock.setAttribute('aria-label','Tehreek tabs');
+  var rail=document.createElement('div');
+  rail.className='tz-tabs'; rail.setAttribute('role','tablist');
+  ORDER.forEach(function(id){
+    var panel=document.getElementById(id);
+    if(!panel) return;
+    var a=document.createElement('a');
+    a.className='tz-tab'; a.href='#'+id; a.dataset.tab=id;
+    a.setAttribute('role','tab');
+    a.title=panel.getAttribute('data-title')||LABELS[id]||id;
+    a.innerHTML='<span class="tz-ic" aria-hidden="true">'+iconFor(id)+'</span><span class="tz-lb">'+(LABELS[id]||id)+'</span>';
+    rail.appendChild(a);
+  });
+  dock.appendChild(rail);
+  var main=document.getElementById('content');
+  main.parentNode.insertBefore(dock,main);
+  function sync(){
+    var id=(location.hash||'#home').slice(1);
+    var panel=document.getElementById(id);
+    if(!panel||!panel.classList.contains('panel')) id='home';
+    rail.querySelectorAll('.tz-tab').forEach(function(a){
+      var on=a.dataset.tab===id;
+      a.classList.toggle('on',on);
+      a.setAttribute('aria-selected',on?'true':'false');
+      if(on) rail.scrollTo({left:a.offsetLeft-(rail.clientWidth-a.offsetWidth)/2,behavior:'smooth'});
+    });
+  }
+  window.addEventListener('hashchange',sync);
+  sync();
+})();
+</script>
 </body>
 </html>
