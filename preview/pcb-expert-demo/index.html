@@ -89,10 +89,12 @@ nav a.on{background:#14532d;color:#fff}
     <img id="boardImg" alt="Circuit board photo">
     <div class="scanline"></div>
   </div>
-  <input type="file" id="file" accept="image/*" capture="environment" hidden>
+  <input type="file" id="fileCamera" accept="image/*" capture="environment" hidden>
+  <input type="file" id="fileGallery" accept="image/*" hidden>
   <div class="btns">
-    <button class="primary" onclick="document.getElementById('file').click()">📸 Photo Lo / Chuno</button>
-    <button class="ghost" id="scanBtn" onclick="runScan()">🔍 Scan Karo</button>
+    <button class="primary" onclick="document.getElementById('fileCamera').click()">📸 Camera se Photo</button>
+    <button class="ghost" onclick="document.getElementById('fileGallery').click()">🖼️ Gallery se Chuno</button>
+    <button class="ghost" id="scanBtn" style="flex:1 1 100%" onclick="runScan()">🔍 Scan Karo</button>
   </div>
   <div class="result" id="scanResult">
     <div class="finding"><b>1 · Capacitor check karo</b><p>Phula hua ya leak capacitor sab se aam fault hai. Upar wala hissa utha ho to badal do, value aur voltage wahi rakho.</p></div>
@@ -154,12 +156,15 @@ nav a.on{background:#14532d;color:#fff}
 
 <script>
 var img=document.getElementById('boardImg'),box=document.getElementById('scanbox'),hasPhoto=false,marks=0;
-document.getElementById('file').addEventListener('change',function(e){
+function onPhoto(e){
   var f=e.target.files[0];if(!f)return;
   var r=new FileReader();
   r.onload=function(){img.src=r.result;img.style.display='block';document.getElementById('placeholder').style.display='none';hasPhoto=true;document.getElementById('scanResult').style.display='none';document.querySelectorAll('.marker').forEach(function(m){m.remove();});marks=0;toast('Photo lag gayi, ab Scan Karo dabao');};
   r.readAsDataURL(f);
-});
+  e.target.value='';
+}
+document.getElementById('fileCamera').addEventListener('change',onPhoto);
+document.getElementById('fileGallery').addEventListener('change',onPhoto);
 box.addEventListener('click',function(e){
   if(!hasPhoto||e.target.className==='marker')return;
   var rect=box.getBoundingClientRect(),m=document.createElement('div');
@@ -193,7 +198,7 @@ function looksLikeBoard(){
   }catch(e){return true;}
 }
 function runScan(){
-  if(!hasPhoto){toast('Pehle board ki photo lo');document.getElementById('file').click();return;}
+  if(!hasPhoto){toast('Pehle camera ya gallery se board ki photo lagao');return;}
   box.classList.add('scanning');
   document.getElementById('scanBtn').textContent='⏳ Scan ho raha hai…';
   document.getElementById('scanResult').style.display='none';
