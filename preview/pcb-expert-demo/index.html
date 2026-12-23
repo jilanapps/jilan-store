@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PCB Expert — Board Fault Scanner & Guide</title>
+<meta name="description" content="Scan any circuit board, find likely faults and follow step-by-step multimeter tests. Inverter, UPS, mobile, TV and SMPS boards.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--bg:#06140f;--panel:#0b2118;--panel2:#0e2b1f;--line:#1d4a36;--txt:#eafff3;--mut:#9fd8b8;--acc:#22e58a;--acc2:#ffd23f;--danger:#ff5d5d;--blue:#38bdf8}
+html,body{overflow-x:hidden;max-width:100vw}
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:radial-gradient(900px 500px at 80% -10%,#14532d55,transparent),var(--bg);color:var(--txt);min-height:100vh}
+.grid>*{min-width:0}.card,.hero{min-width:0;overflow-wrap:break-word}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.16;background-image:linear-gradient(#22e58a22 1px,transparent 1px),linear-gradient(90deg,#22e58a22 1px,transparent 1px);background-size:34px 34px}
+.wrap{max-width:980px;margin:0 auto;padding:16px 14px 110px;position:relative}
+header{display:flex;align-items:center;gap:12px;padding:10px 2px 16px}
+.logo{width:56px;height:56px;border-radius:16px;background:linear-gradient(145deg,#0f5132,#052e1b);border:2px solid var(--acc);display:grid;place-items:center;font-size:28px;box-shadow:0 0 24px #22e58a55}
+h1{font-size:28px;letter-spacing:.2px}h1 span{color:var(--acc)}
+.sub{color:var(--mut);font-size:13px;margin-top:2px}
+.badge{margin-left:auto;background:#ffd23f;color:#231a00;font-weight:800;font-size:11px;padding:6px 10px;border-radius:999px}
+.hero{background:linear-gradient(150deg,#0e3524,#071a12);border:1px solid var(--line);border-radius:22px;padding:20px;box-shadow:0 18px 40px #0008}
+.hero h2{font-size:24px;line-height:1.25}.hero h2 b{color:var(--acc2)}
+.hero p{color:var(--mut);margin-top:8px;line-height:1.55;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{border:1px solid var(--line);background:#ffffff10;padding:7px 11px;border-radius:999px;font-size:12px}
+.grid{display:grid;grid-template-columns:1fr;gap:14px;margin-top:14px}
+@media(min-width:760px){.grid{grid-template-columns:1fr 1fr}.wide{grid-column:1/-1}}
+.card{background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:20px;padding:18px}
+.card h3{font-size:18px;display:flex;gap:8px;align-items:center}
+.card .hint{color:var(--mut);font-size:13px;line-height:1.5;margin-top:6px}
+.scanbox{margin-top:14px;border:2px dashed #2f7a55;border-radius:16px;min-height:230px;display:grid;place-items:center;position:relative;overflow:hidden;background:#04100b;text-align:center;padding:16px}
+.scanbox img{max-width:100%;max-height:340px;border-radius:12px;display:none}
+.scanline{position:absolute;left:0;right:0;height:4px;background:var(--acc);box-shadow:0 0 22px var(--acc);top:-10px;display:none}
+.scanning .scanline{display:block;animation:scan 1.4s ease-in-out infinite alternate}
+@keyframes scan{from{top:4%}to{top:94%}}
+.marker{position:absolute;width:34px;height:34px;border:3px solid var(--danger);border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 4px #ff5d5d33,0 0 18px #ff5d5d;cursor:pointer}
+.marker:after{content:attr(data-n);position:absolute;top:-22px;left:50%;transform:translateX(-50%);background:var(--danger);color:#fff;font-size:11px;font-weight:800;border-radius:999px;padding:2px 7px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+button{border:0;cursor:pointer;font-weight:800;border-radius:14px;padding:13px 16px;font-size:14px}
+.primary{background:linear-gradient(135deg,var(--acc),#0ea968);color:#032012;flex:1}
+.ghost{background:#ffffff12;color:var(--txt);border:1px solid var(--line);flex:1}
+.warn{background:#3a1408;border:1px solid #8a4b12;color:#ffd9a8;border-radius:14px;padding:12px;font-size:13px;line-height:1.55;margin-top:14px}
+.result{display:none;margin-top:14px}
+.finding{background:#ffffff0d;border:1px solid var(--line);border-left:5px solid var(--acc2);border-radius:14px;padding:12px;margin-top:10px}
+.finding b{color:var(--acc2)}
+.finding p{color:var(--mut);font-size:13px;line-height:1.55;margin-top:4px}
+select,input[type=text]{width:100%;margin-top:10px;background:#04100b;color:var(--txt);border:1px solid var(--line);border-radius:14px;padding:13px;font-size:15px}
+ol.steps{margin:12px 0 0 20px;color:var(--mut);line-height:1.7;font-size:14px}
+ol.steps b{color:var(--txt)}
+.guide{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+@media(max-width:520px){.guide{grid-template-columns:1fr}}
+.gitem{background:#ffffff0d;border:1px solid var(--line);border-radius:16px;padding:14px;cursor:pointer;text-align:left;color:var(--txt);width:100%}
+.gitem .ic{font-size:24px}.gitem b{display:block;margin-top:6px;font-size:15px}
+.gitem span{color:var(--mut);font-size:12px;line-height:1.45;display:block;margin-top:4px}
+.detail{display:none;margin-top:14px;background:#04100b;border:1px solid var(--line);border-radius:16px;padding:16px}
+.detail h4{color:var(--acc);font-size:17px}
+.detail p,.detail li{color:var(--mut);font-size:14px;line-height:1.65}
+.detail ul{margin:8px 0 0 18px}
+.calcrow{display:flex;gap:10px;margin-top:12px}.calcrow select{margin:0}
+.bigout{font-size:26px;font-weight:900;color:var(--acc2);margin-top:14px;text-align:center}
+footer{text-align:center;color:var(--mut);font-size:12px;margin-top:26px;line-height:1.7}
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;width:min(560px,94vw);background:#071a12ee;backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:20px;display:flex;padding:8px;z-index:5}
+nav a{flex:1;text-align:center;color:var(--mut);text-decoration:none;font-size:11px;font-weight:700;padding:8px 2px;border-radius:14px}
+nav a b{display:block;font-size:20px}
+nav a.on{background:#14532d;color:#fff}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;background:#eafff3;color:#062015;font-weight:800;padding:11px 16px;border-radius:999px;display:none;z-index:9;font-size:13px;box-shadow:0 10px 30px #0009}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="logo">🔌</div>
+  <div><h1>PCB <span>Expert</span></h1><div class="sub">Board Fault Scanner &amp; Repair Guide</div></div>
+  <div class="badge">DEMO</div>
+</header>
+
+<section class="hero">
+  <h2>Board scan karo, <b>fault ka andaza</b> pao, phir test kar ke confirm karo.</h2>
+  <p>Inverter, UPS, mobile, TV aur SMPS — har qisam ke circuit board ke liye. Photo se jala hua, phula hua ya toota part nishan lagta hai. Chip andar se kharab ho to app jhoot nahi bolegi — multimeter test step by step karwayegi.</p>
+  <div class="chips"><span class="chip">⚡ Inverter / UPS</span><span class="chip">📱 Mobile Board</span><span class="chip">📺 TV Board</span><span class="chip">🔋 SMPS</span><span class="chip">🇵🇰 Roman Urdu Guide</span></div>
+</section>
+
+<div class="grid">
+<section class="card wide" id="scanner">
+  <h3>📷 Board Scanner</h3>
+  <p class="hint">Board ki saaf photo lo ya gallery se chuno. Scan ke baad shak wali jagah par khud bhi tap kar ke nishan laga sakte ho.</p>
+  <div class="scanbox" id="scanbox">
+    <div id="placeholder"><div style="font-size:54px">🟩</div><b>Board ki photo yahan ayegi</b><p class="hint">Upar se seedhi, roshni me photo lo<br>taake part saaf dikhen</p></div>
+    <img id="boardImg" alt="Circuit board photo">
+    <div class="scanline"></div>
+  </div>
+  <input type="file" id="file" accept="image/*" capture="environment" hidden>
+  <div class="btns">
+    <button class="primary" onclick="document.getElementById('file').click()">📸 Photo Lo / Chuno</button>
+    <button class="ghost" id="scanBtn" onclick="runScan()">🔍 Scan Karo</button>
+  </div>
+  <div class="result" id="scanResult">
+    <div class="finding"><b>1 · Capacitor check karo</b><p>Phula hua ya leak capacitor sab se aam fault hai. Upar wala hissa utha ho to badal do, value aur voltage wahi rakho.</p></div>
+    <div class="finding"><b>2 · MOSFET / Transistor</b><p>Jala nishan, crack ya garam hona short ki nishani hai. Multimeter diode mode par drain-source check karo.</p></div>
+    <div class="finding"><b>3 · Fuse aur track</b><p>Fuse ura ho to pehle short dhoondo, sirf fuse badalne se dobara ur jayega. Jala hua track bhi dekho.</p></div>
+    <div class="warn">⚠️ <b>Safety:</b> Scan sirf andaza hai. Power on karne se pehle short check karo. Mains voltage par kaam sirf trained technician kare.</div>
+  </div>
+</section>
+
+<section class="card" id="wizard">
+  <h3>🩺 Fault Wizard</h3>
+  <p class="hint">Device aur masla chuno, app mumkinah fault aur test bataegi.</p>
+  <select id="device">
+    <option value="inverter">⚡ Inverter / UPS</option>
+    <option value="mobile">📱 Mobile Board</option>
+    <option value="tv">📺 TV Board</option>
+    <option value="smps">🔋 SMPS / Charger</option>
+  </select>
+  <select id="symptom">
+    <option value="dead">Bilkul dead hai, on nahi hota</option>
+    <option value="fuse">Fuse bar bar ur jata hai</option>
+    <option value="hot">Koi part bohat garam hota hai</option>
+    <option value="output">Output nahi aa raha</option>
+    <option value="restart">On ho kar band ho jata hai</option>
+  </select>
+  <div class="btns"><button class="primary" onclick="runWizard()">Fault Batao →</button></div>
+  <div class="result" id="wizResult"></div>
+</section>
+
+<section class="card" id="calc">
+  <h3>🧮 Resistor Calculator</h3>
+  <p class="hint">Rang chuno, value foran milegi. Workshop me roz ka kaam.</p>
+  <div class="calcrow">
+    <select id="c1"></select><select id="c2"></select><select id="c3"></select>
+  </div>
+  <div class="bigout" id="rout">— Ω</div>
+  <p class="hint" style="text-align:center">Pehle 2 rang = number, teesra = zeros</p>
+  <div class="warn">💡 <b>Tip:</b> SMD resistor par likha code bhi parho — maslan <b>103</b> matlab 10 kΩ, <b>472</b> matlab 4.7 kΩ.</div>
+</section>
+
+<section class="card wide" id="guide">
+  <h3>📚 Fault Guide</h3>
+  <p class="hint">Kisi part par tap karo — pehchan, fault ki nishani aur multimeter test milega.</p>
+  <div class="guide" id="guideGrid"></div>
+  <div class="detail" id="guideDetail"></div>
+</section>
+</div>
+
+<footer>PCB Expert — DEMO<br>Design &amp; Developed by <b>Dr Asif</b> · Jilan Apps Official<br>Ye demo hai, final app me asal AI scan aur offline guides hongi.</footer>
+</div>
+
+<nav>
+  <a href="#scanner" class="on"><b>📷</b>Scanner</a>
+  <a href="#wizard"><b>🩺</b>Wizard</a>
+  <a href="#guide"><b>📚</b>Guide</a>
+  <a href="#calc"><b>🧮</b>Calculator</a>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+var img=document.getElementById('boardImg'),box=document.getElementById('scanbox'),hasPhoto=false,marks=0;
+document.getElementById('file').addEventListener('change',function(e){
+  var f=e.target.files[0];if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){img.src=r.result;img.style.display='block';document.getElementById('placeholder').style.display='none';hasPhoto=true;toast('Photo lag gayi, ab Scan Karo dabao');};
+  r.readAsDataURL(f);
+});
+box.addEventListener('click',function(e){
+  if(!hasPhoto||e.target.className==='marker')return;
+  var rect=box.getBoundingClientRect(),m=document.createElement('div');
+  m.className='marker';marks++;m.dataset.n=marks;
+  m.style.left=(e.clientX-rect.left)+'px';m.style.top=(e.clientY-rect.top)+'px';
+  m.title='Shak wali jagah '+marks;
+  m.onclick=function(ev){ev.stopPropagation();toast('Nishan '+m.dataset.n+': is part ko multimeter se test karo');};
+  box.appendChild(m);toast('Nishan lag gaya — is part ko test karo');
+});
+function runScan(){
+  if(!hasPhoto){toast('Pehle board ki photo lo');document.getElementById('file').click();return;}
+  box.classList.add('scanning');
+  document.getElementById('scanBtn').textContent='⏳ Scan ho raha hai…';
+  setTimeout(function(){
+    box.classList.remove('scanning');
+    document.getElementById('scanBtn').textContent='🔍 Dobara Scan';
+    document.getElementById('scanResult').style.display='block';
+    toast('Scan mukammal — neeche report dekho');
+  },2200);
+}
+var WIZ={
+ dead:{t:'Power section se shuru karo',c:'Fuse, input diode, regulator IC ya dry solder sab se pehle shak me hain.',s:['<b>Fuse</b> continuity check karo','Input par <b>voltage</b> aa raha hai ya nahi','Regulator ki <b>output pin</b> par voltage napo','Garam ya jala part dekho, phir short check karo']},
+ fuse:{t:'Short circuit hai, fuse masoom hai',c:'MOSFET, bridge rectifier ya capacitor short hone se fuse urta hai.',s:['Power <b>band</b> kar ke short check karo','<b>MOSFET</b> drain-source diode mode par napo','<b>Bridge rectifier</b> ke charon diode check karo','Short mile baghair naya fuse <b>mat</b> lagao']},
+ hot:{t:'Garam part hi mujrim ke qareeb hai',c:'IC ya MOSFET zyada current le raha hai — khud kharab hai ya aage short hai.',s:['Power band kar ke us part ka <b>short</b> check karo','Us ke aas paas ke <b>capacitor</b> check karo','Output line par short dhoondo','Part badlo to <b>wahi number</b> ya barabar wala lagao']},
+ output:{t:'Output stage check karo',c:'Driver, relay, output MOSFET ya feedback circuit me masla ho sakta hai.',s:['Pehle <b>input voltage</b> confirm karo','<b>Relay</b> ki click aur contact check karo','Output MOSFET par <b>gate signal</b> dekho','Feedback resistor aur optocoupler check karo']},
+ restart:{t:'Supply gir rahi hai',c:'Kamzor capacitor ya overload ki wajah se protection band kar deti hai.',s:['<b>Capacitor</b> phula ya sookha to nahi dekho','Load hata kar on karo, farq dekho','Supply voltage <b>load ke sath</b> napo','Dry solder joints dobara garam karo']}
+};
+function runWizard(){
+  var d=document.getElementById('device'),s=document.getElementById('symptom'),w=WIZ[s.value];
+  var html='<div class="finding"><b>'+d.options[d.selectedIndex].text+' — '+w.t+'</b><p>'+w.c+'</p></div><ol class="steps">';
+  w.s.forEach(function(x){html+='<li>'+x+'</li>';});
+  html+='</ol><div class="warn">⚠️ Har test se pehle power band karo aur capacitor discharge karo.</div>';
+  var r=document.getElementById('wizResult');r.innerHTML=html;r.style.display='block';
+  r.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+var GUIDE=[
+ {ic:'🔋',n:'Capacitor',d:'Phula ya leak ho to kharab',t:'Capacitor Fault',p:'Upar wala hissa utha ho, neeche se leak ho ya value kam ho gayi ho to board restart, hum ya dead ho sakta hai.',li:['Aankh se phula/leak dekho','Capacitance meter se value napo','Badlo to µF aur voltage wahi ya zyada rakho','Polarity (+ / −) ghalat lagi to phat sakta hai']},
+ {ic:'⚡',n:'MOSFET',d:'Inverter ka sab se aam fault',t:'MOSFET Test',p:'Inverter/UPS me MOSFET short hona fuse urne ki sab se bari wajah hai.',li:['Diode mode: drain-source par ek taraf reading, dusri taraf OL','Dono taraf beep = short, badal do','Gate par short ho to driver bhi check karo','Wahi number ya zyada ampere wala lagao']},
+ {ic:'🧯',n:'Fuse',d:'Ura hai to wajah dhoondo',t:'Fuse Ura Kyun?',p:'Fuse khud fault nahi, nishani hai. Short theek kiye baghair naya fuse lagana nuqsan barhata hai.',li:['Continuity se fuse check karo','Pehle short dhoondo (MOSFET, bridge, capacitor)','Wahi ampere ka fuse lagao, bara kabhi nahi','Taar bandh kar chalana aag ka khatra hai']},
+ {ic:'🔀',n:'Diode / Bridge',d:'Ek taraf current, dusri band',t:'Diode Test',p:'Bridge rectifier kharab ho to AC seedha board me ja kar bohat nuqsan karta hai.',li:['Diode mode: ek taraf 0.4–0.7, dusri taraf OL','Dono taraf beep = short','Bridge ke charon diode alag alag napo','Garam bridge ke sath capacitor bhi check karo']},
+ {ic:'🧠',n:'IC / Chip',d:'Andar ka fault test se pata chalta hai',t:'IC Check Karna',p:'Chip andar se kharab ho to photo se nahi dikhta. Voltage aur garam hona hi saboot hai.',li:['IC ki supply pin par voltage napo','Ungli se garam hona mehsoos karo (power ehtiyat se)','Aas paas short check karo','Number parh kar wahi IC lagao, pin gin kar']},
+ {ic:'🔥',n:'Jala Track / Dry Solder',d:'Aankh se dikhne wala fault',t:'Track aur Solder',p:'Jala hua track ya toota solder joint current rok deta hai, board dead lagta hai.',li:['Roshni me track ka jala hissa dekho','Continuity se track ke dono sire napo','Dry joint ko dobara solder karo','Jala track taar se joro, wajah bhi theek karo']}
+];
+var grid=document.getElementById('guideGrid');
+GUIDE.forEach(function(g,i){
+  var b=document.createElement('button');b.className='gitem';
+  b.innerHTML='<span class="ic">'+g.ic+'</span><b>'+g.n+'</b><span>'+g.d+'</span>';
+  b.onclick=function(){
+    var d=document.getElementById('guideDetail');
+    d.innerHTML='<h4>'+g.ic+' '+g.t+'</h4><p>'+g.p+'</p><ul>'+g.li.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ul>';
+    d.style.display='block';d.scrollIntoView({behavior:'smooth',block:'nearest'});
+  };
+  grid.appendChild(b);
+});
+var COLORS=[['Black',0],['Brown',1],['Red',2],['Orange',3],['Yellow',4],['Green',5],['Blue',6],['Violet',7],['Grey',8],['White',9]];
+['c1','c2','c3'].forEach(function(id){
+  var s=document.getElementById(id);
+  COLORS.forEach(function(c){var o=document.createElement('option');o.value=c[1];o.textContent=c[0];s.appendChild(o);});
+  s.onchange=calcR;
+});
+document.getElementById('c1').value=1;document.getElementById('c2').value=0;document.getElementById('c3').value=3;
+function calcR(){
+  var v=(+document.getElementById('c1').value*10+ +document.getElementById('c2').value)*Math.pow(10,+document.getElementById('c3').value);
+  var out=v>=1e6?(v/1e6)+' MΩ':v>=1e3?(v/1e3)+' kΩ':v+' Ω';
+  document.getElementById('rout').textContent=out;
+}
+calcR();
+function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.style.display='block';setTimeout(function(){t.style.display='none';},2600);}
+document.querySelectorAll('nav a').forEach(function(a){
+  a.addEventListener('click',function(){
+    document.querySelectorAll('nav a').forEach(function(x){x.classList.remove('on');});
+    a.classList.add('on');
+  });
+});
+</script>
+</body>
+</html>
