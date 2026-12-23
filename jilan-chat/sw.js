@@ -17,7 +17,7 @@ var SHELL = [
   "firebase-config.js", "auth.js", "app.js", "camera.js", "calls.js", "calllog.js", "status.js", "groups.js",
   "block.js", "requests.js", "nearby.js", "fcm.js", "menu.js", "extras.js", "features.js", "screenshare.js",
   "features2.js", "features3.js", "features4.js", "features5.js", "qrcode-gen.js", "profile.js", "emoji.js",
-  "status2.js", "v413.js", "v417.js", "v418.js", "v419.js", "v420.js", "v421.js", "v425.js", "v426.js", "v427.js", "v428.js", "v429.js", "themes.css", "call-theme.css", "v420.css", "v425.css", "v426.css", "v427.css"
+  "status2.js", "v413.js", "v417.js", "v418.js", "v419.js", "v420.js", "v421.js", "v425.js", "v426.js", "v427.js", "v428.js", "v429.js", "v430.js", "themes.css", "call-theme.css", "v420.css", "v425.css", "v426.css", "v427.css"
 ];
 self.addEventListener("install", function (e) {
   e.waitUntil(
