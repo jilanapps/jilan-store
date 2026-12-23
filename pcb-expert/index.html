@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PCB Expert — Board Fault Scanner & Guide</title>
+<meta name="description" content="Scan any circuit board, find likely faults and follow step-by-step multimeter tests. Inverter, UPS, mobile, TV and SMPS boards.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--bg:#06140f;--panel:#0b2118;--panel2:#0e2b1f;--line:#1d4a36;--txt:#eafff3;--mut:#9fd8b8;--acc:#22e58a;--acc2:#ffd23f;--danger:#ff5d5d;--blue:#38bdf8}
+html,body{overflow-x:hidden;max-width:100vw}
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:radial-gradient(900px 500px at 80% -10%,#14532d55,transparent),var(--bg);color:var(--txt);min-height:100vh}
+.grid>*{min-width:0}.card,.hero{min-width:0;overflow-wrap:break-word}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.16;background-image:linear-gradient(#22e58a22 1px,transparent 1px),linear-gradient(90deg,#22e58a22 1px,transparent 1px);background-size:34px 34px}
+.wrap{max-width:980px;margin:0 auto;padding:16px 14px 110px;position:relative}
+header{display:flex;align-items:center;gap:12px;padding:10px 2px 16px}
+.logo{width:56px;height:56px;border-radius:16px;background:linear-gradient(145deg,#0f5132,#052e1b);border:2px solid var(--acc);display:grid;place-items:center;font-size:28px;box-shadow:0 0 24px #22e58a55}
+h1{font-size:28px;letter-spacing:.2px}h1 span{color:var(--acc)}
+.sub{color:var(--mut);font-size:13px;margin-top:2px}
+.badge{white-space:nowrap;margin-left:auto;background:#ffd23f;color:#231a00;font-weight:800;font-size:11px;padding:6px 10px;border-radius:999px}
+.hero{background:linear-gradient(150deg,#0e3524,#071a12);border:1px solid var(--line);border-radius:22px;padding:20px;box-shadow:0 18px 40px #0008}
+.hero h2{font-size:24px;line-height:1.25}.hero h2 b{color:var(--acc2)}
+.hero p{color:var(--mut);margin-top:8px;line-height:1.55;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{border:1px solid var(--line);background:#ffffff10;padding:7px 11px;border-radius:999px;font-size:12px}
+.grid{display:grid;grid-template-columns:1fr;gap:14px;margin-top:14px}
+@media(min-width:760px){.grid{grid-template-columns:1fr 1fr}.wide{grid-column:1/-1}}
+.card{background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:20px;padding:18px}
+.card h3{font-size:18px;display:flex;gap:8px;align-items:center}
+.card .hint{color:var(--mut);font-size:13px;line-height:1.5;margin-top:6px}
+.scanbox{margin-top:14px;border:2px dashed #2f7a55;border-radius:16px;min-height:230px;display:grid;place-items:center;position:relative;overflow:hidden;background:#04100b;text-align:center;padding:16px}
+.scanbox img{max-width:100%;max-height:340px;border-radius:12px;display:none}
+.scanline{position:absolute;left:0;right:0;height:4px;background:var(--acc);box-shadow:0 0 22px var(--acc);top:-10px;display:none}
+.scanning .scanline{display:block;animation:scan 1.4s ease-in-out infinite alternate}
+@keyframes scan{from{top:4%}to{top:94%}}
+.marker{position:absolute;width:34px;height:34px;border:3px solid var(--danger);border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 4px #ff5d5d33,0 0 18px #ff5d5d;cursor:pointer}
+.marker:after{content:attr(data-n);position:absolute;top:-22px;left:50%;transform:translateX(-50%);background:var(--danger);color:#fff;font-size:11px;font-weight:800;border-radius:999px;padding:2px 7px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+button{border:0;cursor:pointer;font-weight:800;border-radius:14px;padding:13px 16px;font-size:14px}
+.primary{background:linear-gradient(135deg,var(--acc),#0ea968);color:#032012;flex:1}
+.ghost{background:#ffffff12;color:var(--txt);border:1px solid var(--line);flex:1}
+.warn{background:#3a1408;border:1px solid #8a4b12;color:#ffd9a8;border-radius:14px;padding:12px;font-size:13px;line-height:1.55;margin-top:14px}
+.result{display:none;margin-top:14px}
+.finding{background:#ffffff0d;border:1px solid var(--line);border-left:5px solid var(--acc2);border-radius:14px;padding:12px;margin-top:10px}
+.finding b{color:var(--acc2)}
+.finding p{color:var(--mut);font-size:13px;line-height:1.55;margin-top:4px}
+select,input[type=text],input[type=number],input[type=password],textarea{width:100%;margin-top:10px;background:#04100b;color:var(--txt);border:1px solid var(--line);border-radius:14px;padding:13px;font-size:15px;font-family:inherit}
+textarea{min-height:84px;resize:vertical;line-height:1.5}
+textarea:focus{outline:2px solid var(--acc);border-color:var(--acc)}
+.examples{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.examples button{background:#ffffff10;border:1px solid var(--line);color:var(--mut);padding:8px 11px;border-radius:999px;font-size:12px;font-weight:700}
+.examples button:active{background:#14532d;color:#fff}
+ol.steps{margin:12px 0 0 20px;color:var(--mut);line-height:1.7;font-size:14px}
+ol.steps b{color:var(--txt)}
+.guide{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+@media(max-width:520px){.guide{grid-template-columns:1fr}}
+.gitem{background:#ffffff0d;border:1px solid var(--line);border-radius:16px;padding:14px;cursor:pointer;text-align:left;color:var(--txt);width:100%}
+.gitem .ic{font-size:24px}.gitem b{display:block;margin-top:6px;font-size:15px}
+.gitem span{color:var(--mut);font-size:12px;line-height:1.45;display:block;margin-top:4px}
+.detail{display:none;margin-top:14px;background:#04100b;border:1px solid var(--line);border-radius:16px;padding:16px}
+.detail h4{color:var(--acc);font-size:17px}
+.detail p,.detail li{color:var(--mut);font-size:14px;line-height:1.65}
+.detail ul{margin:8px 0 0 18px}
+.calcrow{display:flex;gap:10px;margin-top:12px}.calcrow select,.calcrow input{margin:0;flex:1;min-width:0}.subcalc{margin-top:18px;border-top:1px dashed #ffffff22;padding-top:14px}.subcalc h4{color:var(--acc2);font-size:15px}.subout{font-size:17px;font-weight:800;color:var(--gold);margin-top:10px;text-align:center;line-height:1.5}
+.bigout{font-size:26px;font-weight:900;color:var(--acc2);margin-top:14px;text-align:center}
+footer{text-align:center;color:var(--mut);font-size:12px;margin-top:26px;line-height:1.7}
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;width:min(560px,94vw);background:#071a12ee;backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:20px;display:flex;padding:8px;z-index:5}
+nav a{flex:1;text-align:center;color:var(--mut);text-decoration:none;font-size:11px;font-weight:700;padding:8px 2px;border-radius:14px}
+nav a b{display:block;font-size:20px}
+nav a.on{background:#14532d;color:#fff}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;background:#eafff3;color:#062015;font-weight:800;padding:11px 16px;border-radius:999px;display:none;z-index:9;font-size:13px;box-shadow:0 10px 30px #0009}
+/* ===== Premium finish ===== */
+:root{--gold:#ffd23f;--gold2:#f5a623}
+body{background:radial-gradient(1000px 520px at 85% -10%,#1d7a4a66,transparent 60%),radial-gradient(800px 460px at -10% 22%,#ffd23f14,transparent 55%),linear-gradient(180deg,#071a12,#04100b 55%,#030b07)}
+.wrap{padding-top:22px}
+header{padding-bottom:20px}
+.logo{width:62px;height:62px;border-radius:19px;font-size:31px;border:2px solid var(--gold);background:linear-gradient(150deg,#14663f,#052e1b 70%);box-shadow:0 0 0 4px #ffd23f22,0 14px 34px #000a,0 0 30px #22e58a44}
+h1{font-size:33px;font-weight:900;letter-spacing:-.4px}
+h1 span{background:linear-gradient(92deg,var(--acc),#8ff5c4 55%,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{letter-spacing:.14em;text-transform:uppercase;font-size:10.5px;font-weight:700}
+.badge{background:linear-gradient(135deg,#ffe27a,var(--gold2));color:#2a1c00;box-shadow:0 8px 20px #f5a62344;letter-spacing:.12em;padding:7px 12px}
+.hero{position:relative;overflow:hidden;border-radius:26px;padding:26px 22px;border:1px solid #2f7a55;background:linear-gradient(155deg,#11402a,#071a12 62%);box-shadow:0 26px 60px #000b,inset 0 1px 0 #ffffff22}
+.hero:before{content:"";position:absolute;inset:0;background:radial-gradient(520px 240px at 92% 0%,#ffd23f26,transparent 60%);pointer-events:none}
+.hero h2{font-size:29px;font-weight:900;letter-spacing:-.4px;position:relative}
+.hero p{position:relative;font-size:14.5px}
+.chips{position:relative}
+.chip{background:#ffffff14;border-color:#2f7a55;font-weight:700;backdrop-filter:blur(4px)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px;position:relative}
+.stat{background:#04100bcc;border:1px solid #2f7a55;border-radius:16px;padding:13px 8px;text-align:center}
+.stat b{display:block;font-size:19px;color:var(--gold)}
+.stat span{font-size:10.5px;color:var(--mut);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.grid{gap:16px;margin-top:16px}
+.card{position:relative;border-radius:24px;padding:21px;background:linear-gradient(165deg,#103524,#081f15 68%);border:1px solid #256b4a;box-shadow:0 20px 46px #0009,inset 0 1px 0 #ffffff14;scroll-margin-top:16px}
+.card:before{content:"";position:absolute;top:0;left:22px;right:22px;height:3px;border-radius:0 0 6px 6px;background:linear-gradient(90deg,transparent,var(--acc),var(--gold),transparent);opacity:.85}
+.card h3{font-size:20px;font-weight:900;letter-spacing:-.2px}
+.card .hint{font-size:13.5px}
+button{transition:transform .15s ease,box-shadow .15s ease}
+button:active{transform:scale(.975)}
+.primary{background:linear-gradient(135deg,#3df59b,#0ea968 58%,#0b8a57);color:#02240f;box-shadow:0 12px 28px #0ea96855,inset 0 1px 0 #ffffff88;font-size:15px;padding:15px 16px}
+.ghost{background:#ffffff10;backdrop-filter:blur(4px)}
+.scanbox{border-color:#35a06b;background:radial-gradient(420px 220px at 50% 0%,#14532d66,transparent),#03120b;border-radius:19px}
+select,textarea{border-color:#256b4a;background:#03120bd9}
+textarea:focus{outline:2px solid var(--gold);border-color:var(--gold)}
+.examples button{border-color:#2f7a55;background:#ffffff0f}
+.finding{border-radius:16px;background:#ffffff10;box-shadow:inset 0 1px 0 #ffffff10}
+ol.steps{list-style:none;margin-left:0;counter-reset:st}
+ol.steps li{counter-increment:st;position:relative;padding:9px 0 9px 42px;border-bottom:1px dashed #ffffff14}
+ol.steps li:last-child{border-bottom:0}
+ol.steps li:before{content:counter(st);position:absolute;left:0;top:7px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:13px;color:#231a00;background:linear-gradient(135deg,#ffe27a,var(--gold2));box-shadow:0 6px 14px #f5a6233d}
+.warn{border-radius:16px}
+.gitem{border-radius:18px;background:linear-gradient(160deg,#ffffff12,#ffffff06);border-color:#256b4a}
+.gitem:active{border-color:var(--gold)}
+.detail{border-radius:18px;border-color:#2f7a55}
+.bigout{color:var(--gold);text-shadow:0 0 26px #ffd23f44}
+nav{width:min(620px,96vw);background:#04120bd9;border:1px solid #2f7a55;border-radius:23px;padding:7px;box-shadow:0 22px 50px #000c;backdrop-filter:blur(14px)}
+nav a{border-radius:17px;padding:8px 1px}
+nav a.on{background:linear-gradient(135deg,#1d7a4a,#0b4a2c);color:#fff;box-shadow:inset 0 1px 0 #ffffff33,0 8px 20px #0008}
+footer{padding-bottom:8px}
+@media(max-width:520px){h1{font-size:29px}.hero h2{font-size:25px}.stats{gap:8px}.stat b{font-size:16px}nav a{font-size:10px}nav a b{font-size:18px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="logo">🔌</div>
+  <div><h1>PCB <span>Expert</span></h1><div class="sub">Board Fault Scanner &amp; Repair Guide</div></div>
+  <div class="badge">LIVE v1.0</div>
+</header>
+
+<section class="hero">
+  <h2>Board scan karo, <b>fault ka andaza</b> pao, phir test kar ke confirm karo.</h2>
+  <p>Inverter, UPS, mobile, TV aur SMPS — har qisam ke circuit board ke liye. Photo se jala hua, phula hua ya toota part nishan lagta hai. Chip andar se kharab ho to app jhoot nahi bolegi — multimeter test step by step karwayegi. Masla <b>likh kar ya bol kar</b> batao, hal step by step milega.</p>
+  <div class="chips"><span class="chip">⚡ Inverter / UPS</span><span class="chip">📱 Mobile</span><span class="chip">🖥️ Computer</span><span class="chip">💻 Laptop</span><span class="chip">📺 TV</span><span class="chip">🔋 SMPS</span><span class="chip">💬 Masla Likho, Hal Pao</span><span class="chip">🎙️ Bol Kar Batao</span><span class="chip">📴 App Offline Bhi Chalti Hai</span></div>
+  <div class="btns" id="dlWrap"><a href="pcb-expert.apk" download style="flex:1;text-decoration:none"><button class="primary" style="width:100%">📱 Android App Download Karo — Offline Bhi Chalegi</button></a></div>
+  <div class="stats">
+    <div class="stat"><b>6+</b><span>Board Qisam</span></div>
+    <div class="stat"><b>100+</b><span>Maslon Ke Hal</span></div>
+    <div class="stat"><b>Safety</b><span>Pehle Hamesha</span></div>
+  </div>
+</section>
+
+<div class="grid">
+<section class="card wide" id="scanner">
+  <h3>📷 Board Scanner</h3>
+  <p class="hint">Board ki saaf photo lo ya gallery se chuno. App photo parh kar <b>board ki qisam</b> aur <b>shak wali jaghen</b> nishan laga kar har board ki alag report degi. Photo board ki na ho to report nahi degi, mana kar degi.</p>
+  <div class="scanbox" id="scanbox">
+    <div id="placeholder"><div style="font-size:54px">🟩</div><b>Board ki photo yahan ayegi</b><p class="hint">Upar se seedhi, roshni me photo lo<br>taake part saaf dikhen</p></div>
+    <img id="boardImg" alt="Circuit board photo">
+    <div class="scanline"></div>
+  </div>
+  <input type="file" id="fileCamera" accept="image/*" capture="environment" hidden>
+  <input type="file" id="fileGallery" accept="image/*" hidden>
+  <div class="btns">
+    <button class="primary" onclick="document.getElementById('fileCamera').click()">📸 Camera se Photo</button>
+    <button class="ghost" onclick="document.getElementById('fileGallery').click()">🖼️ Gallery se Chuno</button>
+    <button class="ghost" id="scanBtn" style="flex:1 1 100%" onclick="runScan()">🔍 Scan Karo (Offline — Photo Phone Par Rehti Hai)</button>
+    <button class="ghost" style="flex:1 1 100%" onclick="aiScan()">🤖 AI Scan Karo (Photo AI Ko Jayegi)</button>
+  </div>
+  <select id="boardKind">
+    <option value="auto">🤖 Board kis ka hai? — Auto pehchano</option>
+    <option value="computer">🖥️ Computer Motherboard</option>
+    <option value="laptop">💻 Laptop Board</option>
+    <option value="mobile">📱 Mobile Board</option>
+    <option value="inverter">⚡ Inverter / UPS Board</option>
+    <option value="tv">📺 TV Board</option>
+    <option value="smps">🔋 SMPS / Charger Board</option>
+  </select>
+  <div class="result" id="scanResult"></div>
+</section>
+
+<section class="card wide" id="hal">
+  <h3>💬 Masla Likho, Hal Batao</h3>
+  <p class="hint">Mobile, inverter, TV, fridge ya kisi bhi cheez ka masla apne alfaaz me <b>likho ya bol kar batao</b> — app mumkinah wajah aur hal step by step bataegi. Maslan: <b>"mobile charge nahi ho raha"</b> ya <b>"inverter backup kam deta hai"</b>.</p>
+  <textarea id="maslaText" placeholder="Apna masla yahan likho… maslan: TV me awaz hai lekin tasveer nahi aa rahi"></textarea>
+  <div class="examples" id="maslaExamples"></div>
+  <div class="btns"><button class="ghost" id="micBtn" onclick="startVoice()">🎙️ Bol Kar Batao</button><button class="primary" onclick="runHal()">💡 Hal Batao (Offline)</button></div>
+  <div class="btns"><button class="primary" style="background:linear-gradient(135deg,#38bdf8,#2563eb);color:#fff" onclick="aiHal()">🤖 AI Se Poochho — Har Maslay Ka Jawab</button></div>
+  <p class="hint" id="voiceStatus" style="display:none;margin-top:10px"></p>
+  <p class="hint" id="aiStatus" style="display:none;margin-top:10px"></p>
+  <details style="margin-top:14px;background:#04100b;border:1px solid var(--line);border-radius:16px;padding:14px">
+    <summary style="cursor:pointer;font-weight:800">🤖 AI Key Lagao (Free) — Har Maslay Ka Jawab</summary>
+    <p class="hint" id="keyState" style="margin-top:10px"></p>
+    <p class="hint" style="margin-top:8px"><b>Free key lene ka tareeqa:</b><br>1. Browser me <b>aistudio.google.com/apikey</b> kholo<br>2. Apni Gmail se sign in karo<br>3. <b>Create API key</b> par tap karo<br>4. Key copy kar ke neeche paste karo aur <b>Key Save Karo</b> dabao<br><br>Key <b>sirf isi phone/browser me save</b> hoti hai, Google ke siwa kahin nahi jati. AI jawab aur AI scan ke liye internet chahiye. Key na ho to bhi offline 100+ maslon ke hal aur offline scan chalte hain.</p>
+    <input type="password" id="geminiKey" placeholder="Apni Gemini API key yahan paste karo" autocomplete="off">
+    <div class="btns"><button class="primary" onclick="saveKey()">🔑 Key Save Karo</button><button class="ghost" onclick="deleteKey()">Key Hatao</button></div>
+  </details>
+  <div class="result" id="halResult"></div>
+</section>
+
+<section class="card" id="wizard">
+  <h3>🩺 Fault Wizard</h3>
+  <p class="hint">Device aur masla chuno, app mumkinah fault aur test bataegi.</p>
+  <select id="device">
+    <option value="inverter">⚡ Inverter / UPS</option>
+    <option value="mobile">📱 Mobile Board</option>
+    <option value="tv">📺 TV Board</option>
+    <option value="smps">🔋 SMPS / Charger</option>
+  </select>
+  <select id="symptom">
+    <option value="dead">Bilkul dead hai, on nahi hota</option>
+    <option value="fuse">Fuse bar bar ur jata hai</option>
+    <option value="hot">Koi part bohat garam hota hai</option>
+    <option value="output">Output nahi aa raha</option>
+    <option value="restart">On ho kar band ho jata hai</option>
+  </select>
+  <div class="btns"><button class="primary" onclick="runWizard()">Fault Batao →</button></div>
+  <div class="result" id="wizResult"></div>
+</section>
+
+<section class="card" id="calc">
+  <h3>🧮 Calculators — Sab Offline</h3>
+  <p class="hint">Resistance, capacitor, Ohm's Law, LED, wire size, battery backup — sab calculator bager internet chalte hain. Pehle resistor ke rang chuno:</p>
+  <div class="calcrow">
+    <select id="c1"></select><select id="c2"></select><select id="c3"></select>
+  </div>
+  <div class="bigout" id="rout">— Ω</div>
+  <p class="hint" style="text-align:center">Pehle 2 rang = number, teesra = zeros</p>
+  <div class="warn">💡 <b>Tip:</b> SMD resistor par likha code bhi parho — maslan <b>103</b> matlab 10 kΩ, <b>472</b> matlab 4.7 kΩ.</div>
+
+  <div class="subcalc"><h4>🔢 SMD Resistor Code</h4>
+    <input type="text" id="smdCode" placeholder="Code likho — maslan 103, 472, 4R7" oninput="calcSMD()">
+    <div class="subout" id="smdOut">—</div></div>
+  <div class="subcalc"><h4>🔋 Capacitor Code</h4>
+    <input type="text" id="capCode" placeholder="Code likho — maslan 104, 223, 105" oninput="calcCapCode()">
+    <div class="subout" id="capOut">—</div></div>
+  <div class="subcalc"><h4>⚡ Ohm's Law (V, I, R, P)</h4>
+    <p class="hint">Koi 2 value likho, baqi khud nikal ayega.</p>
+    <div class="calcrow"><input type="number" id="ohmV" placeholder="Voltage V" oninput="calcOhm()">
+    <input type="number" id="ohmI" placeholder="Current A" oninput="calcOhm()">
+    <input type="number" id="ohmR" placeholder="Resistance Ω" oninput="calcOhm()"></div>
+    <div class="subout" id="ohmOut">Koi 2 value likho</div></div>
+  <div class="subcalc"><h4>💡 LED Resistor</h4>
+    <div class="calcrow"><input type="number" id="ledVs" placeholder="Supply V" value="12" oninput="calcLED()">
+    <input type="number" id="ledVf" placeholder="LED V" value="3.2" step="0.1" oninput="calcLED()">
+    <input type="number" id="ledMa" placeholder="Current mA" value="20" oninput="calcLED()"></div>
+    <div class="subout" id="ledOut">—</div></div>
+  <div class="subcalc"><h4>🎛️ Voltage Divider</h4>
+    <div class="calcrow"><input type="number" id="divVin" placeholder="Vin" oninput="calcDivider()">
+    <input type="number" id="divR1" placeholder="R1 Ω" oninput="calcDivider()">
+    <input type="number" id="divR2" placeholder="R2 Ω" oninput="calcDivider()"></div>
+    <div class="subout" id="divOut">—</div></div>
+  <div class="subcalc"><h4>🔗 Resistance Series / Parallel</h4>
+    <input type="text" id="resList" placeholder="Value Ω me, comma se — maslan 100, 220, 470" oninput="calcResSP()">
+    <div class="subout" id="resSPOut">—</div></div>
+  <div class="subcalc"><h4>🔗 Capacitor Series / Parallel</h4>
+    <input type="text" id="capList" placeholder="Value µF me, comma se — maslan 10, 22, 47" oninput="calcCapSP()">
+    <div class="subout" id="capSPOut">—</div></div>
+  <div class="subcalc"><h4>🧲 Transformer Voltage</h4>
+    <div class="calcrow"><input type="number" id="trVp" placeholder="Primary V" value="220" oninput="calcTransformer()">
+    <input type="number" id="trNp" placeholder="Primary Turns" oninput="calcTransformer()">
+    <input type="number" id="trNs" placeholder="Secondary Turns" oninput="calcTransformer()"></div>
+    <div class="subout" id="trOut">—</div></div>
+  <div class="subcalc"><h4>🔌 Wire Size (Load Ke Hisab Se)</h4>
+    <div class="calcrow"><input type="number" id="wireW" placeholder="Load Watt" oninput="calcWire()">
+    <input type="number" id="wireV" placeholder="Voltage" value="220" oninput="calcWire()"></div>
+    <div class="subout" id="wireOut">—</div></div>
+  <div class="subcalc"><h4>🔋 Battery Backup Time</h4>
+    <div class="calcrow"><input type="number" id="batAh" placeholder="Battery Ah" oninput="calcBackup()">
+    <input type="number" id="batV" placeholder="Voltage" value="12" oninput="calcBackup()">
+    <input type="number" id="batW" placeholder="Load Watt" oninput="calcBackup()"></div>
+    <select id="batType" onchange="calcBackup()">
+      <option value="0.5">Lead-Acid / Tubular Battery</option>
+      <option value="0.8">Lithium Battery</option>
+    </select>
+    <div class="subout" id="batOut">—</div></div>
+  <div class="subcalc"><h4>🧯 Fuse / Breaker Size</h4>
+    <div class="calcrow"><input type="number" id="fuseW" placeholder="Load Watt" oninput="calcFuse()">
+    <input type="number" id="fuseV" placeholder="Voltage" value="220" oninput="calcFuse()"></div>
+    <div class="subout" id="fuseOut">—</div></div>
+  <div class="subcalc"><h4>🌀 Inductor Colour Code</h4>
+    <div class="calcrow"><select id="i1"></select><select id="i2"></select><select id="i3"></select></div>
+    <div class="subout" id="indOut">— µH</div></div>
+</section>
+
+
+<section class="card wide" id="diagrams">
+  <h3>📐 Circuit Diagrams</h3>
+  <p class="hint">Aam circuits ke diagram app ke andar hain — <b>bager internet</b> chalte hain. Diagram par tap karo, parts ke naam aur kaam Roman Urdu me milega. Zoom bhi ho sakta hai.</p>
+  <div class="guide" id="diagGrid"></div>
+  <div class="detail" id="diagDetail"></div>
+  <div class="subcalc">
+    <h4>🤖 Diagram Photo Bhej Kar Samjhao (AI)</h4>
+    <p class="hint">Kisi diagram ya board ki photo lagao, AI Roman Urdu me samjhayega ke ye kya hai aur parts ka kya kaam hai. Photo AI ko jayegi, pehle poochha jayega. AI key aur internet chahiye.</p>
+    <img id="diagPhoto" alt="Diagram photo" style="display:none;max-width:100%;max-height:260px;border-radius:12px;margin-top:12px">
+    <input type="file" id="diagFileCamera" accept="image/*" capture="environment" hidden>
+    <input type="file" id="diagFileGallery" accept="image/*" hidden>
+    <div class="btns">
+      <button class="ghost" onclick="document.getElementById('diagFileCamera').click()">📸 Camera</button>
+      <button class="ghost" onclick="document.getElementById('diagFileGallery').click()">🖼️ Gallery</button>
+    </div>
+    <div class="btns"><button class="primary" style="background:linear-gradient(135deg,#38bdf8,#2563eb);color:#fff" onclick="aiDiagram()">🤖 AI Se Diagram Samjhao</button></div>
+    <p class="hint" id="diagAiStatus" style="margin-top:10px"></p>
+    <div class="result" id="diagAiResult"></div>
+  </div>
+</section>
+
+<section class="card wide" id="guide">
+  <h3>📚 Fault Guide</h3>
+  <p class="hint">Kisi part par tap karo — pehchan, fault ki nishani aur multimeter test milega.</p>
+  <div class="guide" id="guideGrid"></div>
+  <div class="detail" id="guideDetail"></div>
+</section>
+</div>
+
+<footer>PCB Expert v1.0<br>Design &amp; Developed by <b>Dr Asif</b> · Jilan Apps Official<br>Scan aur hal andaza hai — pakka fault multimeter test se confirm hota hai.<br>Android app me scan, guide, masla-hal aur calculator bager internet ke chalte hain. Bol kar wala option internet mang sakta hai.</footer>
+</div>
+
+<nav>
+  <a href="#scanner" class="on"><b>📷</b>Scanner</a>
+  <a href="#hal"><b>💬</b>Hal</a>
+  <a href="#wizard"><b>🩺</b>Wizard</a>
+  <a href="#diagrams"><b>📐</b>Diagram</a>
+  <a href="#guide"><b>📚</b>Guide</a>
+  <a href="#calc"><b>🧮</b>Calc</a>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+var img=document.getElementById('boardImg'),box=document.getElementById('scanbox'),hasPhoto=false,marks=0;
+function onPhoto(e){
+  var f=e.target.files[0];if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){img.src=r.result;img.style.display='block';document.getElementById('placeholder').style.display='none';hasPhoto=true;document.getElementById('scanResult').style.display='none';document.querySelectorAll('.marker').forEach(function(m){m.remove();});marks=0;toast('Photo lag gayi, ab Scan Karo dabao');};
+  r.readAsDataURL(f);
+  e.target.value='';
+}
+document.getElementById('fileCamera').addEventListener('change',onPhoto);
+document.getElementById('fileGallery').addEventListener('change',onPhoto);
+box.addEventListener('click',function(e){
+  if(!hasPhoto||e.target.className==='marker')return;
+  var rect=box.getBoundingClientRect(),m=document.createElement('div');
+  m.className='marker';marks++;m.dataset.n=marks;
+  m.style.left=(e.clientX-rect.left)+'px';m.style.top=(e.clientY-rect.top)+'px';
+  m.title='Shak wali jagah '+marks;
+  m.onclick=function(ev){ev.stopPropagation();toast('Nishan '+m.dataset.n+': is part ko multimeter se test karo');};
+  box.appendChild(m);toast('Nishan lag gaya — is part ko test karo');
+});
+function analyzePhoto(){
+  var W=220,H=Math.max(80,Math.round(220*img.naturalHeight/Math.max(1,img.naturalWidth)));
+  if(H>300){H=300;W=Math.round(300*img.naturalWidth/Math.max(1,img.naturalHeight));}
+  var c=document.createElement('canvas');c.width=W;c.height=H;
+  var x=c.getContext('2d');x.drawImage(img,0,0,W,H);
+  var d=x.getImageData(0,0,W,H).data,n=W*H;
+  var cnt={green:0,blue:0,red:0,dark:0,white:0,silver:0,copper:0,yellow:0,brown:0,edge:0};
+  var gray=new Float32Array(n),cls=new Uint8Array(n); //1 brown 2 dark 3 white
+  for(var i=0;i<n;i++){
+    var r=d[i*4],g=d[i*4+1],b=d[i*4+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b);
+    gray[i]=(r+g+b)/3;
+    if(g>r+12&&g>b+4&&g>45){cnt.green++;cls[i]=4;}
+    if(b>r+28&&b>g+14&&b>70){cnt.blue++;cls[i]=4;}
+    if(r>g+38&&r>b+38&&r>70&&r<205){cnt.red++;cls[i]=4;}
+    if(mx<52){cnt.dark++;cls[i]=2;}
+    if(mn>198){cnt.white++;cls[i]=3;}
+    if(mx-mn<26&&mx>105&&mx<215)cnt.silver++;
+    if(r>135&&g>62&&g<158&&b<95&&r>g+48)cnt.copper++;
+    if(r>158&&g>128&&b<112&&r>b+70)cnt.yellow++;
+    if(r>=34&&r<122&&r>g+14&&g>=b&&g<95){cnt.brown++;cls[i]=1;}
+  }
+  for(var yy=0;yy<H;yy++)for(var xx=1;xx<W;xx++)
+    if(Math.abs(gray[yy*W+xx]-gray[yy*W+xx-1])>34)cnt.edge++;
+  var f={};for(var k in cnt)f[k]=cnt[k]/n;
+  // board hai ya nahi
+  var isBoard = f.white<0.45 && (f.green>0.09||f.blue>0.05||f.red>0.09||(f.edge>0.15&&f.dark>0.10&&f.white<0.35));
+  // shak wali jaghen: 10x10 grid, har cell ka score
+  var COLS=10,ROWS=10,cells=[];
+  for(var cy=0;cy<ROWS;cy++)for(var cx=0;cx<COLS;cx++){
+    var x0=Math.floor(cx*W/COLS),x1=Math.floor((cx+1)*W/COLS),y0=Math.floor(cy*H/ROWS),y1=Math.floor((cy+1)*H/ROWS);
+    var br=0,dk=0,wh=0,gr=0,tot=0;
+    for(var py=y0;py<y1;py++)for(var px=x0;px<x1;px++){
+      var cl=cls[py*W+px];tot++;
+      if(cl===1)br++;else if(cl===2)dk++;else if(cl===3)wh++;else if(cl===4)gr++;
+    }
+    cells.push({cx:cx,cy:cy,brown:br/tot,dark:dk/tot,white:wh/tot,green:gr/tot,
+      score:(br/tot)*2.2+Math.max(0,(dk/tot)-0.45)*1.4+Math.max(0,(wh/tot)-0.5)*1.2});
+  }
+  // table/lakdi/keyboard wala hissa fault na bane: aas paas board (hara) hona chahiye
+  cells.forEach(function(cell){
+    var sum=0,cnt2=0;
+    cells.forEach(function(o){
+      if(Math.abs(o.cx-cell.cx)<=1&&Math.abs(o.cy-cell.cy)<=1){sum+=o.green;cnt2++;}
+    });
+    var neigh=sum/Math.max(1,cnt2);
+    if(cell.green<0.06||neigh<0.16)cell.score*=0.22;
+  });
+  cells.sort(function(a,b){return b.score-a.score;});
+  var spots=[];
+  for(var si=0;si<cells.length&&spots.length<3;si++){
+    var cell=cells[si];
+    if(cell.score<0.85)break;
+    var near=spots.some(function(sp){return Math.abs(sp.cx-cell.cx)<=2&&Math.abs(sp.cy-cell.cy)<=2;});
+    if(near)continue;
+    var kind=cell.brown>=0.20?'burnt':(cell.white>0.55?'leak':'darkpart');
+    spots.push({cx:cell.cx,cy:cell.cy,kind:kind,
+      x:(cell.cx+0.5)/COLS,y:(cell.cy+0.5)/ROWS,
+      brown:Math.round(cell.brown*100),dark:Math.round(cell.dark*100)});
+  }
+  // board ki qisam (photo ke rang/part se andaza)
+  var kind='generic',why='board ke rang aur part se pakki qisam saaf nahi hui';
+  if(f.yellow>0.015||f.copper>0.030){kind='smps';why='transformer/coil aur bare capacitor wali power board lagi';}
+  else if(f.blue>0.008&&f.green>0.07){kind='computer';why='neele RAM slot aur bara hara board dikha';}
+  else if(f.dark>0.34&&f.green<0.12&&f.silver>0.05){kind='mobile';why='chhota kala ghana board, chhote part aur shield dikhe';}
+  else if(f.red>0.11){kind='generic';why='lal rang ki PCB dikhi';}
+  else if(f.green>0.16&&f.silver>0.10){kind='tv';why='hara board, bare heatsink aur connector dikhe';}
+  else if(f.green>0.13){kind='generic';why='hara circuit board dikha';}
+  return {isBoard:isBoard,f:f,spots:spots,kind:kind,why:why};
+}
+var KIND={
+ computer:{n:'🖥️ Computer Motherboard',tests:['<b>24-pin aur CPU 4/8-pin</b> connector par voltage check karo (3.3V, 5V, 12V)','CPU ke aas paas ke <b>capacitor</b> phule to nahi — ye sab se aam fault hai','<b>RAM slot</b> saaf karo, RAM badal kar dekho, beep code suno','<b>CMOS battery</b> 3V hai ya nahi napo','Board par <b>short</b> check karo, khaas kar USB aur front panel hisse me']},
+ laptop:{n:'💻 Laptop Board',tests:['<b>Charging port</b> par 19V aa raha hai ya nahi napo','<b>3V/5V regulator</b> ki output check karo — dead laptop ki aam wajah','Battery connector aur <b>charging IC</b> ke aas paas short dekho','RAM saaf kar ke dobara lagao','Jala hua <b>MOSFET</b> diode mode par check karo']},
+ mobile:{n:'📱 Mobile Board',tests:['<b>Battery connector</b> par short check karo (multimeter beep)','<b>Charging IC</b> aur charging port ke pin dekho','Power button dabane par <b>current</b> kitna leta hai dekho','Pani gaya ho to <b>corrosion</b> saaf karo, khaas kar connector ke neeche','Garam hone wala <b>IC</b> hi aksar mujrim hota hai']},
+ inverter:{n:'⚡ Inverter / UPS Board',tests:['<b>MOSFET</b> drain-source diode mode par check karo — fuse urne ki sab se bari wajah','<b>Relay</b> ki click aur contact check karo','Battery par <b>12V/24V</b> aur charging voltage napo','<b>Transformer</b> ki winding continuity dekho','Bare <b>capacitor</b> phule ya leak to nahi']},
+ tv:{n:'📺 TV Board',tests:['Power board par <b>standby 5V</b> aa raha hai ya nahi napo','<b>Backlight driver</b> aur LED strip check karo — awaz hai, tasveer nahi to yehi hai','Power board ke <b>capacitor</b> phule to nahi dekho','Main board par <b>regulator IC</b> ki voltage napo','Fuse ura ho to pehle <b>short</b> dhoondo']},
+ smps:{n:'🔋 SMPS / Charger Board',tests:['<b>Fuse aur bridge rectifier</b> check karo','Bara <b>capacitor</b> (400V wala) phula ya sookha to nahi','<b>Switching IC/MOSFET</b> short check karo','<b>Optocoupler</b> aur feedback resistor dekho','Output par <b>short</b> ho to supply band ho jati hai']},
+ generic:{n:'🟩 Circuit Board',tests:['<b>Fuse</b> continuity check karo','Input par <b>voltage</b> aa raha hai ya nahi napo','<b>Capacitor</b> phule ya leak to nahi dekho','Jala ya garam <b>part</b> dhoondo, phir us ka short check karo','<b>Dry solder</b> joint dobara garam karo']}
+};
+function jagah(x,y){
+  var v=y<0.34?'upar':(y>0.67?'neeche':'darmiyan me');
+  var h=x<0.34?'bayein taraf':(x>0.67?'dayein taraf':'beech me');
+  return v+' '+h;
+}
+function runScan(){
+  if(!hasPhoto){toast('Pehle camera ya gallery se board ki photo lagao');return;}
+  box.classList.add('scanning');
+  document.getElementById('scanBtn').textContent='⏳ Photo parhi ja rahi hai…';
+  document.getElementById('scanResult').style.display='none';
+  document.querySelectorAll('.marker').forEach(function(m){m.remove();});marks=0;
+  setTimeout(function(){
+    box.classList.remove('scanning');
+    document.getElementById('scanBtn').textContent='🔍 Dobara Scan';
+    var a;
+    try{a=analyzePhoto();}catch(e){a=null;}
+    var r=document.getElementById('scanResult');
+    if(!a||!a.isBoard){
+      r.innerHTML='<div class="finding" style="border-left-color:var(--danger)"><b>❌ Ye circuit board nahi lag raha</b><p>Is photo par fault report nahi banegi. Board ki saaf photo lo — computer, laptop, mobile, inverter, TV ya SMPS board upar se seedha, roshni me, taake chip aur part saaf dikhen.</p></div>';
+      r.style.display='block';
+      toast('Board nahi mila — board ki photo lo');
+      return;
+    }
+    var sel=document.getElementById('boardKind').value;
+    var kind=sel==='auto'?a.kind:sel;
+    var K=KIND[kind];
+    var html='<div class="finding" style="border-left-color:var(--acc)"><b>🔍 Board ki qisam: '+K.n+'</b><p>'+(sel==='auto'?'Photo se andaza: '+a.why+'. Galat lage to upar se qisam khud chun kar dobara scan karo.':'Aap ne khud chuna hai.')+'</p></div>';
+    if(a.spots.length){
+      html+='<div class="finding"><b>⚠️ Shak wali jaghen: '+a.spots.length+'</b><p>Photo par laal nishan wahi jaghen hain jahan rang badla / jala hua lag raha hai. Har nishan ko qareeb se dekho aur test karo.</p></div>';
+      a.spots.forEach(function(sp,i){
+        var t,p;
+        if(sp.kind==='burnt'){t='Jala / garam hua hissa lag raha hai';p='Is jagah ka rang bhura-kala ho gaya hai — zyada garam hone ya jalne ki nishani. Yahan ke part (MOSFET, resistor, IC) ko diode mode par check karo, track bhi dekho.';}
+        else if(sp.kind==='leak'){t='Safed nishan — leakage / corrosion shak';p='Safed jama hua nishan capacitor leak ya pani ki corrosion ho sakta hai. Saaf kar ke neeche ka track aur part check karo.';}
+        else{t='Kala part — jala ho sakta hai';p='Ye hissa bohat kala hai. Agar ye IC/MOSFET hai aur upar crack ya jala nishan hai to short check karo. Sirf rang se pakka nahi, test lazmi hai.';}
+        html+='<div class="finding"><b>'+(i+1)+' · '+t+'</b><p>Jagah: <b>'+jagah(sp.x,sp.y)+'</b>. '+p+'</p></div>';
+      });
+    }else{
+      html+='<div class="finding"><b>✅ Photo me jala hua saaf nahi dikha</b><p>Koi jala, bhura ya leak wala hissa photo me nazar nahi aya. Fault andar ho sakta hai — chip ya part andar se kharab photo se nahi dikhta. Neeche wale test kar ke confirm karo.</p></div>';
+    }
+    html+='<div class="finding"><b>🩺 Is board ke pehle test</b></div><ol class="steps">';
+    K.tests.forEach(function(t){html+='<li>'+t+'</li>';});
+    html+='</ol><div class="warn">⚠️ <b>Safety:</b> Ye report isi photo ko parh kar bani hai, andaza hai — pakka fault multimeter test se confirm hota hai. Power on karne se pehle short check karo. Mains voltage par kaam sirf trained technician kare.</div>';
+    r.innerHTML=html;r.style.display='block';
+    // nishan photo ke asal hisse par lagao
+    var br=box.getBoundingClientRect(),ir=img.getBoundingClientRect();
+    a.spots.forEach(function(sp,i){
+      var m=document.createElement('div');m.className='marker';m.dataset.n=i+1;marks=i+1;
+      m.style.left=(ir.left-br.left+sp.x*ir.width)+'px';
+      m.style.top=(ir.top-br.top+sp.y*ir.height)+'px';
+      m.title='Shak wali jagah '+(i+1);
+      m.onclick=function(ev){ev.stopPropagation();toast('Nishan '+(i+1)+': '+jagah(sp.x,sp.y)+' — is part ko test karo');};
+      box.appendChild(m);
+    });
+    r.scrollIntoView({behavior:'smooth',block:'nearest'});
+    toast('Scan mukammal — '+K.n.replace(/^[^ ]+ /,'')+' ki report tayyar');
+  },1600);
+}
+var WIZ={
+ dead:{t:'Power section se shuru karo',c:'Fuse, input diode, regulator IC ya dry solder sab se pehle shak me hain.',s:['<b>Fuse</b> continuity check karo','Input par <b>voltage</b> aa raha hai ya nahi','Regulator ki <b>output pin</b> par voltage napo','Garam ya jala part dekho, phir short check karo']},
+ fuse:{t:'Short circuit hai, fuse masoom hai',c:'MOSFET, bridge rectifier ya capacitor short hone se fuse urta hai.',s:['Power <b>band</b> kar ke short check karo','<b>MOSFET</b> drain-source diode mode par napo','<b>Bridge rectifier</b> ke charon diode check karo','Short mile baghair naya fuse <b>mat</b> lagao']},
+ hot:{t:'Garam part hi mujrim ke qareeb hai',c:'IC ya MOSFET zyada current le raha hai — khud kharab hai ya aage short hai.',s:['Power band kar ke us part ka <b>short</b> check karo','Us ke aas paas ke <b>capacitor</b> check karo','Output line par short dhoondo','Part badlo to <b>wahi number</b> ya barabar wala lagao']},
+ output:{t:'Output stage check karo',c:'Driver, relay, output MOSFET ya feedback circuit me masla ho sakta hai.',s:['Pehle <b>input voltage</b> confirm karo','<b>Relay</b> ki click aur contact check karo','Output MOSFET par <b>gate signal</b> dekho','Feedback resistor aur optocoupler check karo']},
+ restart:{t:'Supply gir rahi hai',c:'Kamzor capacitor ya overload ki wajah se protection band kar deti hai.',s:['<b>Capacitor</b> phula ya sookha to nahi dekho','Load hata kar on karo, farq dekho','Supply voltage <b>load ke sath</b> napo','Dry solder joints dobara garam karo']}
+};
+function runWizard(){
+  var d=document.getElementById('device'),s=document.getElementById('symptom'),w=WIZ[s.value];
+  var html='<div class="finding"><b>'+d.options[d.selectedIndex].text+' — '+w.t+'</b><p>'+w.c+'</p></div><ol class="steps">';
+  w.s.forEach(function(x){html+='<li>'+x+'</li>';});
+  html+='</ol><div class="warn">⚠️ Har test se pehle power band karo aur capacitor discharge karo.</div>';
+  var r=document.getElementById('wizResult');r.innerHTML=html;r.style.display='block';
+  r.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+var GUIDE=[
+ {ic:'🔋',n:'Capacitor',d:'Phula ya leak ho to kharab',t:'Capacitor Fault',p:'Upar wala hissa utha ho, neeche se leak ho ya value kam ho gayi ho to board restart, hum ya dead ho sakta hai.',li:['Aankh se phula/leak dekho','Capacitance meter se value napo','Badlo to µF aur voltage wahi ya zyada rakho','Polarity (+ / −) ghalat lagi to phat sakta hai']},
+ {ic:'⚡',n:'MOSFET',d:'Inverter ka sab se aam fault',t:'MOSFET Test',p:'Inverter/UPS me MOSFET short hona fuse urne ki sab se bari wajah hai.',li:['Diode mode: drain-source par ek taraf reading, dusri taraf OL','Dono taraf beep = short, badal do','Gate par short ho to driver bhi check karo','Wahi number ya zyada ampere wala lagao']},
+ {ic:'🧯',n:'Fuse',d:'Ura hai to wajah dhoondo',t:'Fuse Ura Kyun?',p:'Fuse khud fault nahi, nishani hai. Short theek kiye baghair naya fuse lagana nuqsan barhata hai.',li:['Continuity se fuse check karo','Pehle short dhoondo (MOSFET, bridge, capacitor)','Wahi ampere ka fuse lagao, bara kabhi nahi','Taar bandh kar chalana aag ka khatra hai']},
+ {ic:'🔀',n:'Diode / Bridge',d:'Ek taraf current, dusri band',t:'Diode Test',p:'Bridge rectifier kharab ho to AC seedha board me ja kar bohat nuqsan karta hai.',li:['Diode mode: ek taraf 0.4–0.7, dusri taraf OL','Dono taraf beep = short','Bridge ke charon diode alag alag napo','Garam bridge ke sath capacitor bhi check karo']},
+ {ic:'🧠',n:'IC / Chip',d:'Andar ka fault test se pata chalta hai',t:'IC Check Karna',p:'Chip andar se kharab ho to photo se nahi dikhta. Voltage aur garam hona hi saboot hai.',li:['IC ki supply pin par voltage napo','Ungli se garam hona mehsoos karo (power ehtiyat se)','Aas paas short check karo','Number parh kar wahi IC lagao, pin gin kar']},
+ {ic:'🔥',n:'Jala Track / Dry Solder',d:'Aankh se dikhne wala fault',t:'Track aur Solder',p:'Jala hua track ya toota solder joint current rok deta hai, board dead lagta hai.',li:['Roshni me track ka jala hissa dekho','Continuity se track ke dono sire napo','Dry joint ko dobara solder karo','Jala track taar se joro, wajah bhi theek karo']},
+ {ic:'🔀',n:'Relay',d:'Click ki awaz, contact jala',t:'Relay Test',p:'Relay switch ka kaam karta hai. Contact jal jayein to cheez on/off nahi hoti ya chipak jati hai.',li:['Click ki awaz aati hai ya nahi suno','Coil ki resistance napo, OL hai to coil tooti','Contact par continuity on halat me check karo','Wahi voltage aur ampere wala relay lagao']},
+ {ic:'🧲',n:'Transformer / Coil',d:'Goonj, garam, winding tooti',t:'Transformer Test',p:'Winding jal jaye to output band ya fuse urta hai. Goonj zyada ho to load ya core ka masla hai.',li:['Winding ki continuity napo','Primary-secondary ke darmiyan short nahi hona chahiye','Jali boo aur rang badla ho to kharab hai','Wahi voltage/watt wala lagao']},
+ {ic:'🎛️',n:'Regulator IC (7805 waghera)',d:'Voltage banana is ka kaam',t:'Regulator Test',p:'Regulator input voltage ko kam kar ke saaf voltage deta hai, maslan 7805 se 5V.',li:['Input pin par voltage napo','Output pin par likha voltage (5V/12V) aana chahiye','Bohat garam ho to aage short hai ya khud kharab','Heatsink lazmi lagao']},
+ {ic:'👁️',n:'Optocoupler',d:'SMPS feedback ka hissa',t:'Optocoupler Test',p:'SMPS me output ki khabar wapas bhejna is ka kaam hai. Kharab ho to voltage upar neeche hota hai.',li:['Diode wali taraf 1V ke qareeb reading aani chahiye','Output voltage nach raha ho to ye shak me hai','Aas paas ke resistor bhi check karo','Wahi number (maslan PC817) lagao']},
+ {ic:'🔋',n:'Battery',d:'Voltage aur load test',t:'Battery Test',p:'Khali voltage theek ho par load par gir jaye to battery kamzor hai.',li:['Bina load aur load ke sath dono voltage napo','Terminal saaf aur kase hue hon','Pani wali battery me level check karo','Phuli battery foran badlo, khatra hai']},
+ {ic:'🔌',n:'Connector / Charging Port',d:'Dheela pin, dry solder',t:'Connector Test',p:'Dheela ya toota pin aadhe maslon ki wajah hai — kabhi chalta hai kabhi nahi.',li:['Hilane se farq pare to connector hi hai','Pin terhe/toote to nahi dekho','Solder joint dobara garam karo','Port badlo to fast charging check kar lena']}
+
+];
+var grid=document.getElementById('guideGrid');
+GUIDE.forEach(function(g,i){
+  var b=document.createElement('button');b.className='gitem';
+  b.innerHTML='<span class="ic">'+g.ic+'</span><b>'+g.n+'</b><span>'+g.d+'</span>';
+  b.onclick=function(){
+    var d=document.getElementById('guideDetail');
+    d.innerHTML='<h4>'+g.ic+' '+g.t+'</h4><p>'+g.p+'</p><ul>'+g.li.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ul>';
+    d.style.display='block';d.scrollIntoView({behavior:'smooth',block:'nearest'});
+  };
+  grid.appendChild(b);
+});
+var COLORS=[['Black',0],['Brown',1],['Red',2],['Orange',3],['Yellow',4],['Green',5],['Blue',6],['Violet',7],['Grey',8],['White',9]];
+['c1','c2','c3'].forEach(function(id){
+  var s=document.getElementById(id);
+  COLORS.forEach(function(c){var o=document.createElement('option');o.value=c[1];o.textContent=c[0];s.appendChild(o);});
+  s.onchange=calcR;
+});
+document.getElementById('c1').value=1;document.getElementById('c2').value=0;document.getElementById('c3').value=3;
+function calcR(){
+  var v=(+document.getElementById('c1').value*10+ +document.getElementById('c2').value)*Math.pow(10,+document.getElementById('c3').value);
+  var out=v>=1e6?(v/1e6)+' MΩ':v>=1e3?(v/1e3)+' kΩ':v+' Ω';
+  document.getElementById('rout').textContent=out;
+}
+calcR();
+/* ===== Masla Likho, Hal Batao ===== */
+var HAL_EXAMPLES=['Mobile charge nahi ho raha','Inverter backup kam deta hai','TV me awaz hai tasveer nahi','Fridge thanda nahi karta','Fan slow chalta hai','Computer on nahi hota','Mobile garam ho jata hai','UPS beep karta rehta hai'];
+var exBox=document.getElementById('maslaExamples');
+HAL_EXAMPLES.forEach(function(t){
+  var b=document.createElement('button');b.textContent=t;
+  b.onclick=function(){document.getElementById('maslaText').value=t;runHal();};
+  exBox.appendChild(b);
+});
+function normTxt(s){
+  return (' '+s.toLowerCase()+' ')
+    .replace(/[ً-ٰٟ]/g,'')
+    .replace(/نہیں|نہيں/g,' nahi ').replace(/موبائل/g,' mobile ')
+    .replace(/چارج/g,' charge ').replace(/انورٹر/g,' inverter ')
+    .replace(/ٹی وی/g,' tv ').replace(/فریج/g,' fridge ')
+    .replace(/پنکھا/g,' fan ').replace(/کمپیوٹر/g,' computer ')
+    .replace(/گرم/g,' garam ').replace(/بند/g,' band ')
+    .replace(/خراب/g,' kharab ').replace(/مسئلہ|مسلہ/g,' masla ')
+    .replace(/آواز/g,' awaz ').replace(/تصویر/g,' tasveer ')
+    .replace(/بیٹری/g,' battery ').replace(/بیک اپ/g,' backup ')
+    .replace(/سست/g,' slow ').replace(/تیز/g,' tez ')
+    .replace(/ٹھنڈا/g,' thanda ').replace(/بیپ/g,' beep ')
+    .replace(/فیوز/g,' fuse ').replace(/ہینگ/g,' hang ')
+    .replace(/ٹچ/g,' touch ').replace(/سگنل/g,' signal ')
+    .replace(/پانی/g,' pani ').replace(/جلا/g,' jala ')
+    .replace(/دھواں/g,' dhuan ').replace(/لائٹ/g,' light ')
+    .replace(/موٹر/g,' motor ').replace(/پمپ/g,' pump ')
+    .replace(/واشنگ/g,' washing ').replace(/کپڑے/g,' kapre ')
+    .replace(/ڈیڈ/g,' dead ').replace(/آن/g,' on ')
+    .replace(/اسکرین/g,' screen ').replace(/کالی/g,' kali ')
+    .replace(/رہا/g,' raha ').replace(/رہی/g,' rahi ')
+    .replace(/ہو/g,' ho ').replace(/ہے/g,' hai ')
+    .replace(/کر/g,' kar ').replace(/دیتا/g,' deta ')
+    .replace(/کم/g,' kam ').replace(/زیادہ/g,' zyada ')
+    .replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ');
+}
+var HAL=[
+ {k:['charge nahi','charging nahi','charge ni','charger nahi','charge ruk','charge slow','slow charge'],t:'📱 Mobile charge nahi ho raha',c:'Sab se aam wajah: kharab cable/adapter, charging port me mitti ya dheela pin, phir charging IC.',s:['Doosri <b>cable aur adapter</b> laga kar dekho — aadha masla yahi hota hai','<b>Charging port</b> me mitti/rooi saaf karo, pin dheela to nahi dekho','Phone <b>restart</b> karo aur doosri bijli wali jagah par lagao','Phir bhi na ho to board par <b>charging IC aur port ke pin</b> multimeter se check karo','Battery phuli ho to charge <b>foran band</b> karo, battery badlo']},
+ {k:['backup kam','backup nahi','battery jaldi khatam','jaldi discharge','battery khatam','backup deta nahi'],t:'🔋 Backup kam mil raha hai',c:'Battery purani/kamzor, pani kam, ya load zyada — teen bari wajahen hain.',s:['Battery ka <b>pani (level)</b> check karo, kam ho to distilled water dalo','<b>Load kam</b> kar ke dekho — zyada load backup kha jata hai','Battery <b>voltage load ke sath</b> napo, gir raha ho to cell kamzor hai','Charging voltage sahi hai ya nahi — inverter ki setting dekho','Battery 2-3 saal purani hai to <b>capacity test</b> karwao, badalna par sakta hai']},
+ {k:['awaz hai tasveer nahi','tasveer nahi','picture nahi','screen kali','display nahi','andhera','backlight'],t:'📺 Awaz hai, tasveer nahi',c:'TV me ye backlight ya us ke driver ka masla hota hai, mobile me display/connector ka.',s:['Andhere me screen par <b>torch</b> maro — halki tasveer dikhe to backlight kharab hai','TV: <b>backlight LED strip</b> aur driver board check karo','Mobile: <b>display connector</b> dheela ya display kharab ho sakta hai','Power board par <b>capacitor</b> phule to nahi dekho','Khud kholna na aye to technician ko dikhao, screen toot sakti hai']},
+ {k:['thanda nahi','cooling nahi','fridge garam','baraf nahi','thandak kam'],t:'🧊 Fridge thanda nahi kar raha',c:'Gas kam, compressor kamzor, ya darwaze ki rubber dheeli — ye teen pehle dekho.',s:['Darwaze ki <b>rubber (gasket)</b> band hoti hai ya hawa nikalti hai','Peeche wali <b>jaali (condenser)</b> par mitti saaf karo, deewar se fasla rakho','Compressor chalta hai ya sirf <b>click</b> ki awaz aati hai — relay/overload shak','Andar <b>baraf zyada</b> jami ho to defrost karo','Gas check sirf technician kare — khud gas mat chhero']},
+ {k:['fan slow','pankha slow','slow chalta','speed kam','fan tez nahi'],t:'🌀 Fan slow chalta hai',c:'Capacitor kamzor hona sab se aam wajah hai, phir bearing/jam aur voltage kam.',s:['Fan ka <b>capacitor</b> badal kar dekho — sasta aur aam hal hai','Bijli ka <b>voltage</b> kam to nahi, doosre fan se muqabla karo','Paron par <b>mitti</b> aur bearing me tel ki kami dekho','Regulator kharab ho to seedha chala kar test karo','Awaz ke sath slow hai to <b>bearing</b> badalna parega']},
+ {k:['on nahi','dead','chal nahi','start nahi','power nahi','bilkul band'],t:'⚡ On hi nahi ho raha (dead)',c:'Power wahan tak pohanch hi nahi rahi, ya fuse/regulator ura hai.',s:['Pehle <b>bijli aur plug</b> check karo, doosri jagah laga kar dekho','<b>Fuse</b> continuity check karo — ura ho to wajah dhoondo, sirf fuse na badlo','Adapter/charger ki <b>output voltage</b> multimeter se napo','Board par <b>jala part ya phula capacitor</b> dekho (Scanner se photo scan karo)','Short check kiye baghair bar bar power <b>mat</b> do']},
+ {k:['garam','heat','bohat garam','tap raha'],t:'🌡️ Bohat garam ho raha hai',c:'Zyada current, band hawa ka rasta, ya kharab part — garam hona warning hai.',s:['<b>Load kam</b> karo aur hawa ka rasta (vent/fan) saaf karo','Mobile: cover utaro, <b>background apps</b> band karo, charge par game mat khelo','Board par jo part sab se garam hai wahi <b>mujrim ke qareeb</b> hai, us ka short check karo','Battery phuli ya garam hai to <b>foran istemal band</b> karo','Garam part badlo to wahi number ya barabar wala lagao']},
+ {k:['beep','seeti','alarm','awaz karta rehta'],t:'🔔 Beep / alarm bajta rehta hai',c:'UPS/inverter overload ya battery kam par beep karta hai.',s:['<b>Load kam</b> kar ke dekho, beep band ho to overload tha','Battery <b>voltage aur pani</b> check karo','Battery ke <b>terminal</b> saaf aur kas kar lagao, dheela terminal bhi beep karata hai','Charging ho rahi hai ya nahi, display par dekho','Phir bhi beep hai to board ka <b>sensor/relay</b> check karwao']},
+ {k:['band ho jata','restart','on ho kar band','trip','gir jata'],t:'🔁 On ho kar band ho jata hai',c:'Protection band kar rahi hai — overload, kamzor capacitor ya supply girna.',s:['<b>Load hata kar</b> on karo, chal jaye to overload/short aage hai','<b>Capacitor</b> phula ya sookha to nahi dekho','Supply voltage <b>load ke sath</b> napo, gir raha ho to wajah wahi hai','<b>Dry solder</b> joint garam kar ke dobara lagao','Bar bar trip kare to zabardasti mat chalao, short dhoondo']},
+ {k:['fuse ur','fuse bar bar','fuse jal'],t:'🧯 Fuse bar bar ur jata hai',c:'Fuse masoom hai — andar short hai, aksar MOSFET, bridge ya capacitor.',s:['Power band kar ke <b>short check</b> karo','<b>MOSFET</b> drain-source diode mode par napo','<b>Bridge rectifier</b> ke charon diode check karo','Short mile baghair naya fuse <b>mat</b> lagao','Wahi ampere ka fuse lagao, bara fuse aag laga sakta hai']},
+ {k:['hang','slow ho gaya','atak','ruk ruk'],t:'🐌 Hang / slow ho gaya hai',c:'Mobile/computer me storage bhari, garam hona ya kamzor battery aam wajah hai.',s:['<b>Storage khali</b> karo, kam az kam 15-20% jagah rakho','<b>Restart</b> karo aur faltu apps band/uninstall karo','Garam ho raha ho to pehle <b>garam hone ki wajah</b> theek karo','Computer: <b>RAM aur hard disk/SSD</b> ki sehat check karo','Phir bhi hang hai to software dobara dalna (flash/format) akhri hal hai — data backup pehle']},
+ {k:['touch','touch nahi','screen kaam nahi'],t:'👆 Touch kaam nahi kar raha',c:'Screen protector, pani, ya display connector — pehle ye teen.',s:['<b>Restart</b> karo aur protector utar kar dekho','Screen par <b>pani/nami</b> ho to sukhao','Charger laga kar touch kharab ho to <b>adapter</b> badlo','Girne ke baad hua hai to <b>connector/display</b> check karwao','Khud screen mat kholo, tootne ka khatra hai']},
+ {k:['signal nahi','network nahi','sim nahi','no service','call nahi'],t:'📶 Signal / network nahi aa raha',c:'SIM, setting, ya antenna wala hissa — tartib se check karo.',s:['<b>Airplane mode</b> on/off karo, phone restart karo','SIM nikaal kar saaf kar ke dobara lagao, doosri SIM se test karo','Network setting <b>auto</b> par rakho','Girne/pani ke baad hua to <b>antenna connector</b> board par check hoga','Doosre phone me bhi signal nahi to masla <b>network</b> ka hai, phone ka nahi']},
+ {k:['speaker','awaz nahi','mic','sunai nahi','awaz kam'],t:'🔊 Awaz ka masla',c:'Speaker/mic me mitti, setting, ya board ka audio hissa.',s:['<b>Volume aur silent mode</b> pehle check karo','Speaker/mic ke <b>surakh saaf</b> karo, mitti jam jati hai','Headphone laga kar test karo — wahan awaz hai to speaker kharab','Pani gaya ho to board par <b>corrosion</b> check hoga','Speaker badalna aam tor par sasta part hai']},
+ {k:['pani','bheeg','gir gaya pani','water'],t:'💧 Pani gir gaya hai',c:'Waqt hi sab kuch hai — power dena sab se bara nuqsan karta hai.',s:['<b>Foran band</b> karo, charge bilkul mat lagao','Battery nikal sakti ho to nikaal do','Chawal wala tareeqa <b>kaam nahi karta</b> — board khul kar saaf hona chahiye','Jitni jaldi technician board <b>saaf (wash)</b> kare, utna bachne ka chance zyada','Sukhne ke baad bhi corrosion ahista kharab karta hai, check lazmi hai']},
+ {k:['jala','jalne ki boo','boo','dhuan','spark','chingari'],t:'🔥 Jalne ki boo / dhuan / spark',c:'Ye khatre ki nishani hai — pehle power band, phir baat.',s:['<b>Foran plug nikaalo</b>, dobara on mat karo','Jala hua part <b>Scanner</b> se photo scan kar ke nishan lagao','Wajah (short/overload) theek kiye baghair part badalna bekaar hai','Taar jali ho to poori taar badlo, tape wala jugaar nahi','Samajh na aye to technician ko dikhao — aag ka khatra hota hai']},
+ {k:['output nahi','current nahi de','bijli nahi de','220 nahi'],t:'🔌 Output nahi aa raha',c:'Input theek ho to output stage — relay, MOSFET ya driver — shak me hai.',s:['Pehle <b>input voltage</b> confirm karo','<b>Relay</b> ki click suno aur contact check karo','Output <b>MOSFET</b> aur un ke gate signal dekho','Feedback resistor aur <b>optocoupler</b> check karo','Load par <b>short</b> ho to bhi output band ho jata hai']},
+ {k:['light dim','flicker','jhapak','roshni kam'],t:'💡 Light dim / jhapakti hai',c:'Voltage kam, dheela connection, ya driver kamzor.',s:['Doosri jagah laga kar dekho — <b>voltage</b> ka masla to nahi','<b>Connection dheela</b> ho to kaso, garam hona bhi dekho','LED bulb ka <b>driver</b> kamzor ho to bulb badalna parta hai','Inverter par hai to <b>output voltage</b> napo','Bar bar jhapakna board ke <b>capacitor</b> ki nishani bhi hai']},
+ {k:['motor nahi','pump nahi','motor awaz','pump awaz'],t:'⚙️ Motor / pump nahi chal raha',c:'Capacitor, jam bearing, ya winding — is tartib se dekho.',s:['Haath se ghuma kar dekho, <b>jam</b> to nahi (power band kar ke)','<b>Capacitor</b> badal kar test karo — sab se aam hal','Bijli ka <b>voltage</b> napo, kam voltage par motor nahi uthta','Sirf <b>goonj (hum)</b> ki awaz hai to foran band karo, winding jalegi','Winding continuity technician se check karwao']},
+ {k:['ac thanda','ac cooling','ac garam hawa','ac nahi chal'],t:'❄️ AC ka masla',c:'Filter ganda, gas kam, ya outdoor unit ka capacitor/fan.',s:['<b>Filter saaf</b> karo — cooling ka aadha masla yahi hai','Outdoor unit ka <b>fan</b> chalta hai ya nahi dekho','Barf jam rahi ho to <b>gas kam</b> ya hawa band hai','Capacitor kamzor ho to compressor nahi uthta','Gas aur compressor ka kaam sirf technician kare']},
+ {k:['washing','kapre','machine nahi ghum','dryer'],t:'🧺 Washing machine ka masla',c:'Belt, capacitor ya motor — ghumne wale masle me ye teen.',s:['<b>Belt</b> dheeli/tooti to nahi dekho','<b>Capacitor</b> badal kar test karo','Kapre zyada bharne se bhi machine rukti hai, <b>load kam</b> karo','Pani nahi nikal raha to <b>drain pipe/filter</b> saaf karo','Motor ki awaz hai par ghumta nahi to foran band karo']}
+];
+HAL.push(
+{k:['battery phul','battery phuli','battery phool','cover utha','battery sooji'],t:'📱 Battery phul gayi hai',c:'Battery andar se kharab ho chuki hai — ye khatre wali halat hai.',s:['Charge aur istemal <b>foran band</b> karo','Battery ko dabao ya surakh <b>bilkul mat</b> karo, aag lag sakti hai','Phone technician se battery <b>badalwao</b>, purani battery aag se door rakho','Nayi battery achi quality ki lagao, sasti copy jaldi phulti hai']},
+{k:['screen par line','display line','screen dhabe','screen par nishan','display par line'],t:'📱 Screen par lines / dhabe',c:'Display kharab, connector dheela ya pani ka asar — girne ke baad aam hai.',s:['<b>Restart</b> kar ke dekho, kabhi software bhi hota hai','Screenshot lo — screenshot me line nahi to <b>display</b> kharab hai','Girne/pani ke baad hua hai to <b>connector aur display</b> check hoga','Display badalna pare to pehle <b>data backup</b> kar lo']},
+{k:['camera dhundla','camera blur','tasveer dhundli','camera saaf nahi'],t:'📷 Camera dhundla hai',c:'Lens par mitti/ungli ke nishan sab se aam wajah hai, phir lens kharab.',s:['Lens ko naram kapre se <b>saaf</b> karo','Cover ka surakh lens ko <b>dhak</b> to nahi raha','Camera app ki <b>setting reset</b> karo','Andar nami/dhund ho to technician se saaf karwao']},
+{k:['wifi nahi','wifi connect nahi','wifi band','internet nahi chal raha mobile'],t:'📶 WiFi connect nahi ho raha',c:'Router, password, ya phone ki network setting — tartib se dekho.',s:['Router <b>band kar ke</b> 1 minute baad on karo','WiFi <b>forget</b> kar ke password dobara dalo','Doosre phone par chalta hai to masla is phone ki <b>setting</b> ka hai','Network setting <b>reset</b> akhri hal hai — saved password ur jayenge']},
+{k:['fingerprint nahi','fingerprint kaam nahi','angutha nahi'],t:'👆 Fingerprint nahi chalta',c:'Ungli geeli/gandi, sensor par mitti, ya display badalne ke baad calibration.',s:['Ungli aur sensor <b>saaf aur khushk</b> karo','Fingerprint <b>dobara register</b> karo','Screen protector mota ho to sensor kamzor par jata hai','Display badli thi to technician se <b>calibration</b> karwao']},
+{k:['battery percent','percent gir','battery achanak','charge achanak khatam'],t:'🔋 Battery percent achanak girta hai',c:'Battery kamzor ho gayi hai ya software ghalat andaza laga raha hai.',s:['Phone ko <b>100% charge</b> kar ke istemal me dekho kitni dair chalta hai','Battery <b>health/setting</b> me dekho','Garam bhi hota hai to battery <b>badalna</b> parega','Copy charger battery jaldi kharab karta hai, acha charger use karo']},
+{k:['charging par garam','charge karte garam','charger garam mobile'],t:'🌡️ Charge karte hue garam hota hai',c:'Kharab cable/adapter, ya charge par zyada istemal.',s:['Doosri <b>cable/adapter</b> se charge kar ke dekho','Charge par <b>game/video</b> mat chalao, cover utar do','Bohat garam ho to charge <b>band</b> karo, battery check karwao','Copy fast charger aksar ye masla karta hai']},
+{k:['display toot','screen toot','sheesha toot'],t:'📱 Screen toot gayi hai',c:'Upar wala sheesha ya poori display — touch chalta hai ya nahi, is par hai.',s:['Toote sheeshe par <b>tape/protector</b> lagao taake ungli na kate','<b>Data backup</b> pehle kar lo, display kabhi bhi band ho sakti hai','Touch chalta hai to sirf <b>glass</b> badal sakta hai, sasta parega','Display badalte waqt <b>fingerprint</b> check kar ke lena']},
+{k:['storage full','memory full','jagah nahi','storage bhar'],t:'💾 Storage bhar gayi hai',c:'WhatsApp media aur video sab se zyada jagah khate hain.',s:['Setting me dekho <b>sab se zyada jagah</b> kis app ki hai','WhatsApp ke purane <b>video/photo</b> saaf karo','Faltu apps <b>uninstall</b> karo','Kam az kam <b>15% jagah khali</b> rakho, phone slow nahi hoga']},
+{k:['mobile restart','phone restart bar bar','mobile band ho kar on'],t:'📱 Mobile bar bar restart hota hai',c:'Battery kamzor, software kharab, ya board par short.',s:['<b>Storage khali</b> karo aur faltu apps hatao','Battery percent <b>jump</b> karta hai to battery badlo','Safe mode me chala kar dekho — theek chale to koi <b>app</b> mujrim hai','Phir bhi ho to software <b>flash</b> ya board check hoga, data backup pehle']},
+{k:['inverter charge nahi','ups charge nahi','battery charge nahi inverter'],t:'⚡ Inverter battery charge nahi karta',c:'Charging circuit, fuse, ya battery hi jawab de gayi hai.',s:['Mains par <b>charging light</b> aati hai ya nahi dekho','Battery <b>terminal saaf</b> aur kas kar lagao','Battery voltage napo — bohat kam ho to charger <b>start hi nahi</b> hota','Board par charging <b>MOSFET/relay</b> check hoga']},
+{k:['voltage kam inverter','output voltage kam','voltage zyada inverter','220 kam'],t:'⚡ Inverter ka voltage kam/zyada hai',c:'Feedback circuit ya setting ka masla, load par girna alag baat hai.',s:['Multimeter se <b>bina load aur load ke sath</b> dono napo','Battery voltage kam ho to output bhi <b>girta</b> hai','Setting/preset se voltage set hota hai — <b>technician</b> se karwao','Zyada voltage cheezain jala sakta hai, istemal band kar ke check karwao']},
+{k:['relay awaz','click click','relay click'],t:'⚡ Relay click click karta hai',c:'Voltage upar neeche ho raha hai ya relay kamzor hai.',s:['Mains <b>voltage</b> check karo, kam zyada ho raha ho to yahi wajah hai','Battery <b>terminal dheela</b> ho to bhi relay nachta hai','Relay ke <b>contact</b> jale ho to badalna parega','Bar bar click par cheezain <b>band</b> kar do, nuqsan hoga']},
+{k:['inverter fan nahi','ups fan band','inverter garam fan'],t:'⚡ Inverter ka fan nahi chalta',c:'Fan kharab ya us ki supply band — inverter garam ho kar band hoga.',s:['Fan par <b>mitti/jam</b> dekho, haath se ghumta hai ya nahi (power band)','Fan ki <b>supply voltage</b> napo','Fan badalna sasta hai, <b>wahi size/voltage</b> ka lagao','Fan ke baghair zyada load <b>mat</b> chalao']},
+{k:['battery pani ubal','battery ubalti','battery garam pani'],t:'🔋 Battery ka pani ubalta hai',c:'Overcharging ho rahi hai — inverter ki charging setting ya cell kharab.',s:['Charging <b>voltage</b> napo, zyada hai to setting theek karwao','Ek cell kharab ho to baqi <b>ubalte</b> hain, battery test karwao','Pani ki satah <b>level</b> par rakho, zyada bharna bhi nuqsan hai','Tezab wali battery ke paas <b>aag/spark</b> bilkul nahi']},
+{k:['overload light','overload ho gaya','ups overload'],t:'⚡ Overload ki light aati hai',c:'Load inverter ki taqat se zyada hai ya kahin short hai.',s:['<b>Load kam</b> kar ke ek ek cheez on karo, mujrim mil jayega','Motor/fridge ka <b>starting load</b> zyada hota hai','Sab band par bhi overload hai to <b>short</b> hai, board check hoga','Inverter ki <b>watt capacity</b> se zyada load kabhi mat dalo']},
+{k:['solar charge nahi','panel charge nahi','solar nahi chal'],t:'☀️ Solar charge nahi kar raha',c:'Panel ganda, taar dheeli, ya charge controller ka masla.',s:['Panel <b>saaf</b> karo, saaya to nahi par raha','Panel ki <b>taar aur connector</b> kas kar dekho','Dhoop me panel ka <b>voltage</b> napo','Controller ki <b>setting</b> battery type par sahi hai ya nahi']},
+{k:['mains par nahi chalta','bijli par band','ups mains nahi leta'],t:'⚡ Bijli par nahi chalta, battery par chalta hai',c:'Mains sensing ya relay wala hissa kharab hai.',s:['Input <b>fuse aur taar</b> check karo','Mains voltage <b>bohat kam/zyada</b> ho to UPS leta hi nahi','Relay aur sensing <b>circuit</b> board par check hoga','Tab tak battery <b>deep discharge</b> na hone do']},
+{k:['remote nahi chalta','remote kaam nahi','tv remote'],t:'📺 Remote kaam nahi karta',c:'Cell khatam sab se aam wajah hai, phir sensor.',s:['Remote ke <b>cell badlo</b>','Mobile camera se remote ki <b>light</b> dekho — button dabane par blink honi chahiye','TV ke sensor ke samne <b>rukawat</b> hatao','Phir bhi na chale to remote <b>badalna</b> sasta hai']},
+{k:['rang kharab tv','tv rang','color kharab','tasveer rang'],t:'📺 TV ke rang kharab hain',c:'Setting, cable, ya panel/board ka masla.',s:['Picture <b>setting reset</b> karo','HDMI/AV <b>cable badal</b> kar dekho','Ek rang gayab hai to <b>connector/board</b> check hoga','Menu ke rang bhi kharab hain to masla <b>panel/board</b> ka hai']},
+{k:['tv line','tv screen line','tv par line'],t:'📺 TV screen par lines',c:'Panel ya T-Con board ka masla, cable bhi ho sakti hai.',s:['Doosra <b>source/cable</b> laga kar dekho','Menu par bhi line hai to <b>panel/T-Con</b> hai','TV ko <b>thapki</b> mat maro, panel aur kharab hoga','Technician se <b>T-Con voltage</b> check karwao']},
+{k:['hdmi nahi','hdmi signal nahi','no signal tv'],t:'📺 HDMI par signal nahi',c:'Source ghalat, cable kharab, ya port ka masla.',s:['TV ka <b>source/input</b> sahi chuna hai ya nahi','<b>Cable badal</b> kar aur doosre HDMI port par lagao','Device (box/laptop) <b>restart</b> karo','Port dheela/toota ho to board par <b>solder</b> hoga']},
+{k:['awaz phati','tv awaz kharab','speaker phata'],t:'📺 Awaz phati hui aati hai',c:'Speaker kharab ya volume setting.',s:['Volume <b>kam</b> kar ke dekho, phir bhi phate to speaker hai','Sound <b>setting reset</b> karo','Speaker badalna aam tor par <b>sasta</b> hai','Board ka audio IC kam hi kharab hota hai, pehle speaker check karo']},
+{k:['fridge baraf zyada','baraf jam','freezer baraf'],t:'🧊 Fridge me baraf zyada jamti hai',c:'Darwaza khula rehna, rubber dheeli, ya defrost kharab.',s:['Darwaze ki <b>rubber</b> band hoti hai ya hawa jati hai','Garam khana <b>thanda kar ke</b> rakho','Baraf pighla kar <b>saaf</b> karo, phir dekho kitni jaldi jamti hai','Jaldi jamti hai to <b>defrost system</b> check hoga']},
+{k:['fridge awaz','fridge shor','compressor awaz'],t:'🧊 Fridge zyada awaz karta hai',c:'Compressor ke paon, pipe takrana, ya fan ka masla.',s:['Fridge <b>seedha (level)</b> khara hai ya hilta hai','Peeche <b>pipe deewar</b> se takra to nahi raha','Andar wala <b>fan</b> baraf se takrata ho to awaz aati hai','Compressor ki awaz bhari ho to technician ko sunao']},
+{k:['compressor band','fridge band ho jata','fridge ruk jata'],t:'🧊 Fridge chalta chalta band ho jata hai',c:'Overload relay, thermostat, ya voltage kam.',s:['<b>Voltage</b> check karo, kam voltage par compressor band hota hai','Peeche ki jaali <b>saaf</b> karo, garam ho kar bhi band hota hai','<b>Relay/overload</b> badal kar test hota hai, sasta part hai','Bar bar band ho to zabardasti mat chalao, compressor jalega']},
+{k:['fridge pani leak','fridge se pani','pani tapakta fridge'],t:'🧊 Fridge se pani tapakta hai',c:'Drain band hona sab se aam wajah hai.',s:['Andar wala <b>drain surakh</b> saaf karo','Darwaze ki <b>rubber</b> se hawa jaye to bhi pani banta hai','Peeche wali <b>tray</b> bhari to nahi','Baraf zyada hai to pehle <b>defrost</b> karo']},
+{k:['ac pani tapak','ac se pani','ac leak pani'],t:'❄️ AC se pani tapakta hai',c:'Drain pipe band ya filter ganda.',s:['<b>Filter saaf</b> karo','Drain pipe me <b>phoonk/suction</b> se bandish kholo (technician behtar)','Indoor unit <b>terha</b> laga ho to pani andar aata hai','Barf jam rahi ho to gas/filter dono check honge']},
+{k:['outdoor fan nahi','ac outdoor band','ac bahar wala band'],t:'❄️ AC ka outdoor unit nahi chalta',c:'Capacitor, contactor, ya bijli wahan tak nahi ja rahi.',s:['<b>Breaker</b> check karo','Outdoor ka <b>capacitor</b> sab se aam mujrim hai','Fan haath se ghumta hai ya <b>jam</b> hai (power band kar ke)','Compressor ki taar <b>jali</b> to nahi, technician check kare']},
+{k:['ac bijli zyada','ac bill zyada','ac current zyada'],t:'❄️ AC bijli zyada khata hai',c:'Filter/jaali gande, gas kam, ya temperature bohat kam set.',s:['<b>Filter aur outdoor jaali</b> saaf karo','Temperature <b>26 par</b> rakho, bill me farq parega','Gas kam ho to compressor <b>zyada dair</b> chalta hai','Kamre ke darwaze/khirki <b>band</b> rakho']},
+{k:['ac barf','ac pipe barf','ac jam gaya'],t:'❄️ AC par barf jamti hai',c:'Gas kam ya hawa band — dono me barf jamti hai.',s:['<b>Filter saaf</b> karo, hawa ka rasta kholo','AC band kar ke barf <b>pighalne</b> do','Phir bhi jame to <b>gas check</b> technician kare','Barf ke sath chalana compressor ko nuqsan deta hai']},
+{k:['fan awaz','pankha awaz','ceiling fan awaz'],t:'🌀 Fan awaz karta hai',c:'Bearing, dheela screw, ya par terha.',s:['Fan <b>band kar ke</b> screw kaso','Par (blade) <b>terhe</b> to nahi, sab ek satah par hon','Bearing me <b>tel</b> dalo ya badlo','Chhat wala hook <b>dheela</b> ho to foran theek karwao, khatra hai']},
+{k:['fan hilta','pankha hilta','fan wobble'],t:'🌀 Fan hilta hai',c:'Par terha ya balance kharab.',s:['Paron ke <b>screw</b> kaso','Ek par <b>terha</b> ho to seedha karo ya badlo','Rod aur hook <b>mazboot</b> check karo','Zyada hilta fan <b>mat chalao</b>, gir sakta hai']},
+{k:['regulator garam','dimmer garam'],t:'🌀 Regulator garam hota hai',c:'Regulator kharab ho raha hai ya load zyada hai.',s:['Regulator <b>badal do</b>, sasta part hai','Taar <b>dheeli</b> ho to bhi garam hoti hai, kaso','Garam regulator ko <b>chalta mat chhoro</b>','Electronic regulator fan ki awaz bhi kar sakta hai']},
+{k:['fan ulta','pankha ulta ghumta'],t:'🌀 Fan ulta ghumta hai',c:'Capacitor ki taar ulti lagi hai ya capacitor kharab.',s:['Power band kar ke <b>capacitor ki taar</b> check karo','Capacitor <b>badal</b> kar dekho','Khud taar na chhero agar samajh na aye, electrician bulayo','Ulta ghumne se hawa <b>upar</b> jati hai, nuqsan kam hai par theek karwao']},
+{k:['table fan jam','fan jam','pedestal fan band'],t:'🌀 Table/pedestal fan jam hai',c:'Bearing sookha ya capacitor kharab.',s:['Power band kar ke par <b>haath se ghumao</b> — sakht hai to bearing hai','Bearing me <b>tel</b> dalo','Ghumta hai par motor nahi chalata to <b>capacitor</b> badlo','Motor garam ho to band kar do, winding jalegi']},
+{k:['pani nahi bharti','machine pani nahi','washing pani nahi bharta','machine pani nahi leti','washer pani nahi'],t:'🧺 Washing machine pani nahi bharti',c:'Nal band, filter band, ya inlet valve kharab.',s:['<b>Nal khula</b> hai aur pani ka pressure hai ya nahi','Pipe ke munh par <b>jaali/filter</b> saaf karo','Inlet valve ki <b>awaz</b> aati hai ya nahi','Valve kharab ho to badalna parta hai, technician kare']},
+{k:['kapre geele','dryer nahi','spin nahi','kapre nahi sookhte'],t:'🧺 Spin/dryer kaam nahi karta',c:'Belt dheeli, capacitor, ya dhakkan ka switch.',s:['<b>Dhakkan band</b> hone ka switch check karo','<b>Belt</b> dheeli/tooti to nahi','Kapre <b>zyada bharne</b> se bhi spin rukta hai','Capacitor kamzor ho to motor taqat nahi pakarta']},
+{k:['machine hilti','washing hilti','machine nachti'],t:'🧺 Machine bohat hilti hai',c:'Kapre ek taraf, machine terhi, ya paon dheele.',s:['Kapre <b>barabar phailao</b>, ek taraf guccha na ho','Machine <b>seedhi (level)</b> karo, paon kaso','Zyada kapre <b>kam</b> karo','Phir bhi hile to <b>shock/spring</b> check honge']},
+{k:['washing awaz','machine awaz zyada'],t:'🧺 Washing machine awaz zyada karti hai',c:'Sikke/button drum me, belt, ya bearing.',s:['Drum me <b>sikka/button</b> phansa to nahi dekho','Machine <b>level</b> karo','Belt ki awaz hai to <b>belt badlo</b>','Bearing ki bhari awaz ho to technician ko dikhao']},
+{k:['computer display nahi','pc display nahi','computer beep','pc on display kala'],t:'🖥️ Computer on hota hai, display nahi',c:'RAM gandi/dheeli sab se aam wajah hai, phir display cable.',s:['<b>RAM nikaal kar</b> saaf kar ke dobara lagao','Monitor ki <b>cable aur power</b> check karo','Beep ki awaz gino — RAM ki beep alag hoti hai','Graphics card ho to usay bhi <b>dobara bithao</b>']},
+{k:['laptop charge nahi','laptop battery charge','laptop charger nahi'],t:'💻 Laptop charge nahi hota',c:'Charger, charging pin, ya battery kharab.',s:['Doosra <b>charger</b> laga kar dekho (wahi voltage)','Charging <b>pin dheela</b> to nahi, hilane se light aati hai','Battery nikaal kar sirf charger par chalao — chale to <b>battery</b> hai','Pin toota ho to board par <b>solder</b> hoga']},
+{k:['keyboard nahi','keys nahi chalti','keyboard kharab'],t:'⌨️ Keyboard ki keys nahi chalti',c:'Mitti, pani, ya ribbon cable.',s:['Keyboard <b>ulta kar ke</b> jharo, hawa maro','Pani gira tha to <b>band kar ke sukhayo</b>, charge mat lagao','Kuch keys band hain to <b>ribbon/track</b> ka masla hai','USB keyboard laga kar test karo — chale to andar wala kharab']},
+{k:['blue screen','neeli screen','computer restart error'],t:'🖥️ Blue screen / error aa jata hai',c:'RAM, hard disk, ya driver ka masla.',s:['Haal me lagaya <b>software/driver</b> hatao','<b>RAM test</b> karo, ek ek kar ke lagao','Hard disk/SSD ki <b>sehat</b> check karo','Data <b>backup</b> pehle, disk ja sakti hai']},
+{k:['laptop garam fan awaz','computer garam','laptop fan shor'],t:'💻 Laptop garam aur fan ki awaz',c:'Andar mitti jam gayi hai, hawa band hai.',s:['Fan ke surakhon se <b>hawa mar kar</b> mitti nikalo','Laptop <b>sakht satah</b> par rakho, bistar par nahi','Bohat garam ho to <b>thermal paste</b> badalna parega, technician kare','Background apps band karo']},
+{k:['hard disk awaz','disk awaz','hdd click'],t:'💾 Hard disk se awaz aati hai',c:'Disk marne wali hai — data pehle bachao.',s:['<b>Foran data backup</b> karo, disk kabhi bhi band ho sakti hai','Disk ko <b>hilao mat</b> chalte hue','SSD lagana behtar hal hai, speed bhi barhegi','Awaz wali disk par bharosa mat karo']},
+{k:['charger output kam','adapter voltage kam','smps voltage kam'],t:'🔋 Adapter/SMPS ka voltage kam hai',c:'Capacitor sookha ya feedback kharab.',s:['Multimeter se <b>output napo</b>, likhe hue se kam hai to kharab hai','Andar <b>capacitor phula</b> to nahi dekho','Load par girta hai to <b>capacitor</b> hi mujrim hai','Khud kholna na aye to adapter badal do, sasta hota hai']},
+{k:['adapter seeti','charger awaz','smps seeti'],t:'🔋 Adapter se seeti ki awaz',c:'Transformer/coil dheeli ya capacitor kamzor.',s:['Doosra adapter laga kar <b>confirm</b> karo','Awaz ke sath garam bhi hai to <b>istemal band</b> karo','Andar coil par <b>varnish/gond</b> se awaz band hoti hai, technician kare','Sasta copy adapter aksar ye karta hai']},
+{k:['charger led blink','adapter light blink','smps blink'],t:'🔋 Charger ki light blink karti hai',c:'Output par short ya overload — supply band ho kar dobara uthti hai.',s:['Load <b>hata kar</b> lagao, light theek ho to aage short hai','Taar <b>kati/dabi</b> to nahi dekho','Andar <b>capacitor/optocoupler</b> check hoga','Blink karte adapter se cheez <b>charge mat</b> karo']},
+{k:['cable toot','taar toot gayi charger','wire cut'],t:'🔌 Taar/cable toot gayi hai',c:'Mor par se taar andar se toot jati hai.',s:['Tooti taar ko <b>tape se mat joro</b>, khaas kar 220V wali','Charger ki taar hai to <b>nayi cable</b> lagao','Taar ko mor par <b>kheenchna</b> band karo, yahi wajah hai','Nangi taar dikhe to istemal <b>foran band</b>']},
+{k:['pani pressure kam','motor pressure','pump pressure kam'],t:'⚙️ Motor ka pani pressure kam hai',c:'Hawa phansi, jaali band, ya impeller ghis gaya.',s:['Motor me <b>hawa (air lock)</b> nikalo, pani bhar kar chalao','Neeche wali <b>jaali/foot valve</b> saaf karo','Pipe kahin se <b>hawa kheench</b> to nahi raha','Phir bhi kam hai to <b>impeller/seal</b> check hoga']},
+{k:['motor garam','pump garam'],t:'⚙️ Motor garam ho jata hai',c:'Voltage kam, capacitor kharab, ya bearing jam.',s:['<b>Voltage</b> napo, kam voltage motor garam karta hai','Haath se ghuma kar <b>jam</b> check karo (power band)','<b>Capacitor</b> badal kar dekho','Garam motor ko <b>thanda hone do</b>, zabardasti chalane se winding jalegi']},
+{k:['motor seal leak','pump leak pani','motor se pani'],t:'⚙️ Motor/pump se pani leak hai',c:'Seal kharab ho gayi hai, pani bearing tak jayega.',s:['<b>Seal badlo</b>, der karne se bearing aur shaft kharab honge','Leak ke sath chalana <b>band</b> karo','Seal lagate waqt <b>shaft</b> par zang dekho','Bijli aur pani sath hon to <b>earthing</b> lazmi check karo']},
+{k:['geyser','pani garam nahi','geyser garam nahi','pani garam nahi geyser','geyser band'],t:'🔥 Geyser pani garam nahi karta',c:'Pilot band, gas kam, ya thermostat kharab.',s:['<b>Pilot jala</b> hai ya nahi dekho','Gas ka <b>pressure</b> kam to nahi, choolha jala kar dekho','Thermostat ki <b>setting</b> check karo','Gas ka kaam khud mat chhero, <b>technician</b> bulayo']},
+{k:['gas boo','gas leak','gas ki boo'],t:'⚠️ Gas ki boo aa rahi hai',c:'Ye khatra hai — pehle hawa, phir baat.',s:['<b>Foran gas band</b> karo aur khirki darwaze kholo','Bijli ka switch <b>on/off mat karo</b>, spark se aag lag sakti hai','Sab ko bahar nikalo, <b>technician/gas walo</b> ko bulayo','Boo khatam hue baghair andar mat jao']},
+{k:['geyser leak','geyser pani tapak'],t:'🔥 Geyser se pani tapakta hai',c:'Tank zang kha gaya ya valve leak hai.',s:['<b>Gas aur pani band</b> kar ke dekho leak kahan se hai','Valve se hai to <b>valve badal</b> sakta hai','Tank se hai to geyser <b>badalna</b> parega, marammat nahi hoti','Neeche bijli ki cheez ho to pehle <b>hatao</b>']},
+{k:['microwave garam nahi','microwave khana garam','oven garam nahi'],t:'🍲 Microwave garam nahi karta',c:'Magnetron ya us ki supply kharab — andar high voltage hota hai.',s:['Plate ghumti hai aur light jalti hai to <b>magnetron</b> shak me hai','Darwaza <b>poora band</b> hota hai ya nahi','<b>Khud mat kholo</b> — andar ka capacitor band halat me bhi jaan le sakta hai','Technician ko dikhao, ye ghar par theek karne wali cheez nahi']},
+{k:['microwave plate nahi','plate nahi ghumti'],t:'🍲 Microwave ki plate nahi ghumti',c:'Neeche wala motor ya ring kharab.',s:['Plate aur <b>ring</b> saaf kar ke sahi bithao','Plate utha kar <b>motor ki ghundi</b> ghumti hai ya nahi','Motor badalna technician ka kaam hai, <b>high voltage</b> hota hai','Plate ke baghair khana <b>mat garam</b> karo']},
+{k:['microwave spark','oven spark','microwave chingari'],t:'🍲 Microwave me spark/chingari',c:'Dhaat (metal) andar gaya hai ya andar ki parat kharab.',s:['<b>Foran band</b> karo','Andar <b>metal bartan/chamach</b> to nahi gaya','Andar ki deewar par <b>jala nishan</b> dekho','Spark dobara aye to istemal band, technician dikhao']},
+{k:['generator start nahi','generator band','gen start nahi'],t:'⚙️ Generator start nahi hota',c:'Petrol, plug, ya hawa — teen cheezain pehle.',s:['<b>Petrol</b> hai aur nal khula hai ya nahi','<b>Plug</b> saaf karo, spark aata hai ya nahi','Purana petrol ho to <b>badal do</b>, band kar deta hai','Choke sahi istemal karo, zyada kheenchne se <b>flood</b> ho jata hai']},
+{k:['generator voltage','gen voltage kam zyada'],t:'⚙️ Generator ka voltage kam/zyada hai',c:'RPM ya AVR ka masla.',s:['Multimeter se <b>voltage napo</b> bina load aur load par','Engine ki <b>speed (RPM)</b> sahi hai ya nahi','AVR kharab ho to voltage <b>nachta</b> hai','Zyada voltage par cheezain <b>mat lagao</b>, jal jayengi']},
+{k:['kala dhuan','generator dhuan','dhuan zyada'],t:'⚙️ Kala dhuan nikalta hai',c:'Hawa kam, petrol zyada, ya engine ghis gaya.',s:['<b>Air filter saaf</b> karo','Choke <b>band</b> to nahi reh gaya','Load <b>zyada</b> ho to bhi dhuan aata hai','Phir bhi hai to engine ki <b>marammat</b> mangta hai']},
+{k:['breaker','breaker trip','breaker gir','main switch gir'],t:'⚡ Breaker bar bar girta hai',c:'Overload ya short — breaker apna kaam kar raha hai.',s:['Sab cheezain <b>band</b> kar ke breaker on karo, phir ek ek on karo','Jo cheez on karne se gire, wahi <b>mujrim</b> hai','Breaker <b>garam</b> ho to kharab ho sakta hai, badlo','Bara breaker lagana hal nahi, <b>aag</b> lag sakti hai']},
+{k:['voltage up down','bijli kam zyada','voltage nachta'],t:'⚡ Bijli ka voltage upar neeche hota hai',c:'Ghar ka connection dheela ya bahar ki line ka masla.',s:['Pados me bhi hai to masla <b>bahar</b> ka hai, wapda ko batao','Sirf ghar me hai to <b>main connection</b> dheela ho sakta hai','Qeemti cheezon par <b>stabilizer</b> lagao','Dheela connection garam ho kar <b>aag</b> laga sakta hai, electrician bulayo']},
+{k:['jhatka lagta','current lagta','earthing'],t:'⚠️ Cheez chhoone se jhatka lagta hai',c:'Earthing nahi hai ya andar taar body se lag rahi hai — khatra hai.',s:['Wo cheez <b>istemal band</b> karo jab tak theek na ho','<b>Earthing</b> check karwao, khaas kar motor/fridge/washing par','Geelay haath se bijli ki cheez <b>kabhi mat chhoo</b>','Electrician se <b>leakage</b> check karwao']},
+{k:['switch garam','socket garam','plug garam'],t:'⚡ Switch/socket garam hota hai',c:'Connection dheela ya load zyada — aag ka khatra.',s:['<b>Load kam</b> karo, heater/iron ek hi socket par mat lagao','Socket <b>badal do</b>, dheeli pin garam hoti hai','Taar <b>patli</b> ho to moti taar dalwao','Garam socket ko chalta <b>mat chhoro</b>']},
+{k:['meter tez','bill zyada','bijli bill zyada'],t:'⚡ Bijli ka bill zyada aata hai',c:'Koi cheez zyada kha rahi hai ya meter/reading ka masla.',s:['Sab band kar ke <b>meter</b> dekho, phir bhi ghumta hai to kahin load/leak hai','Fridge/AC ki <b>jaali saaf</b> karo, gandi jaali bill barhati hai','Purana <b>fridge/motor</b> sab se zyada khata hai','Reading <b>photo</b> se mila kar dekho, ghalti bhi hoti hai']},
+{k:['extension garam','extension board garam'],t:'⚡ Extension board garam hota hai',c:'Load zyada ya taar patli.',s:['Heater/iron <b>extension par mat</b> lagao','Achi quality ki <b>moti taar</b> wali extension lo','Garam extension <b>foran band</b> karo','Ek socket par <b>bohat si cheezain</b> mat lagao']},
+{k:['solar battery charge','solar backup kam'],t:'☀️ Solar par backup kam hai',c:'Panel kam, battery kamzor, ya load zyada.',s:['Panel <b>saaf</b> aur saaye se door rakho','Din me <b>load kam</b> rakho taake battery bhar sake','Battery ka <b>pani aur voltage</b> check karo','Panel ki taqat load se <b>kam</b> ho to backup kam hi milega']},
+{k:['ups awaz','inverter awaz zyada','ups shor'],t:'⚡ UPS/inverter awaz zyada karta hai',c:'Fan, transformer ki goonj, ya dheela hissa.',s:['Fan par <b>mitti</b> saaf karo','Transformer ki <b>goonj</b> load zyada par barhti hai','Screw <b>kaso</b>, dheela dhakkan bajta hai','Awaz ke sath garam bhi hai to <b>load kam</b> karo']},
+{k:['tv band garam','tv garam band'],t:'📺 TV garam ho kar band ho jata hai',c:'Power board ke capacitor ya hawa band.',s:['TV ke peeche <b>hawa ki jagah</b> rakho','Power board ke <b>capacitor</b> phule to nahi','Band hone ka waqt <b>kam hota ja raha</b> hai to capacitor hi hai','Technician se power board check karwao']},
+{k:['fridge darwaza band nahi','fridge rubber'],t:'🧊 Fridge ka darwaza sahi band nahi hota',c:'Rubber dheeli ya darwaza terha.',s:['Rubber ko <b>garam pani</b> se saaf karo, naram ho jayegi','Darwaze par <b>zyada wazan</b> mat rakho','Kagaz daba kar band karo — asani se nikle to <b>rubber kharab</b> hai','Rubber badalna technician ka kaam hai']},
+{k:['ac remote nahi','ac remote kaam nahi'],t:'❄️ AC ka remote nahi chalta',c:'Cell ya sensor ka masla.',s:['Remote ke <b>cell badlo</b>','Mobile camera se remote ki <b>light blink</b> dekho','AC ko <b>manual button</b> se chala kar dekho','Sensor kharab ho to board check hoga']},
+{k:['laptop wifi nahi','computer internet nahi'],t:'💻 Laptop par internet nahi chalta',c:'WiFi band, driver, ya router.',s:['WiFi <b>on</b> hai ya nahi, airplane mode dekho','Router <b>restart</b> karo','Doosre device par chalta hai to laptop ka <b>driver</b> hai','Cable laga kar test karo']},
+{k:['mobile data nahi','internet slow mobile','data slow'],t:'📱 Mobile data slow/nahi chalta',c:'Signal kam, package khatam, ya setting.',s:['<b>Package/MB</b> check karo','Airplane mode <b>on/off</b> karo','APN setting <b>reset</b> karo','Doosri jagah ja kar dekho, signal ka masla to nahi']},
+{k:['charging port dheela','pin dheela mobile','cable dheeli'],t:'📱 Charging cable dheeli lagti hai',c:'Port me mitti ya pin ghis gaya.',s:['Port me <b>mitti/rooi</b> saaf karo (band kar ke)','Doosri <b>cable</b> se test karo','Hilane se charge hota hai to <b>port badalna</b> parega','Port badalte waqt <b>fast charging</b> check kar lena']},
+{k:['earpiece awaz kam','call awaz kam','sunai kam deta'],t:'📱 Call par awaz kam aati hai',c:'Earpiece ke surakh me mitti jam gayi hai.',s:['Earpiece ki <b>jaali saaf</b> karo naram brush se','Volume <b>call ke doran</b> barhao','Speaker par awaz theek hai to <b>earpiece</b> hi hai','Pani gaya tha to andar <b>corrosion</b> ho sakta hai']},
+{k:['generator petrol leak','gen petrol tapak'],t:'⚙️ Generator se petrol leak hai',c:'Pipe ya tanki ka masla — aag ka khatra.',s:['Generator <b>band</b> karo, aag/spark se door rakho','Leak wali <b>pipe badlo</b>, tape wala jugaar nahi','Petrol saaf kar ke <b>sukhne</b> do phir start karo','Tanki se leak hai to marammat technician kare']},
+{k:['washing timer','machine rukti hai darmiyan','washer ruk jata'],t:'🧺 Machine darmiyan me ruk jati hai',c:'Timer, dhakkan switch, ya pani ka masla.',s:['<b>Dhakkan</b> sahi band hai ya nahi','Pani <b>bharta/nikalta</b> hai ya wahi ruka hai','Timer ko <b>haath se aage</b> kar ke dekho','Bar bar ruke to <b>timer/switch</b> check hoga']},
+{k:['iron garam nahi','istri garam nahi','iron band'],t:'👕 Istri (iron) garam nahi hoti',c:'Taar tooti, thermostat, ya element kharab.',s:['Doosri jagah laga kar <b>bijli confirm</b> karo','Taar mor par <b>tooti</b> to nahi, light jalti hai ya nahi','Light jalti hai par garam nahi to <b>element/thermostat</b> hai','Khud mat kholo, garam cheez hai, technician dikhao']},
+{k:['kettle band','electric kettle nahi'],t:'☕ Electric kettle nahi chalti',c:'Base ka connection ya element.',s:['Kettle <b>base par sahi</b> bethi hai ya nahi','Doosri jagah laga kar dekho','Andar <b>namak/scale</b> zyada ho to saaf karo','Element kharab ho to kettle badalna sasta hai']},
+{k:['stabilizer band','stabilizer output nahi'],t:'⚡ Stabilizer output nahi deta',c:'Fuse, relay, ya voltage bohat kam.',s:['Stabilizer ka <b>fuse</b> check karo','Input voltage <b>bohat kam</b> ho to stabilizer band rehta hai','Relay ki <b>click</b> aati hai ya nahi','Andar <b>jala part</b> dekho, technician check kare']},
+{k:['battery terminal','terminal par safed','battery par namak'],t:'🔋 Battery terminal par safed namak',c:'Tezab ki bhaap se terminal kharab hota hai, charging rukti hai.',s:['Terminal <b>saaf</b> kar ke kas kar lagao (dastane pehno)','Saaf kar ke <b>grease/vaseline</b> lagao, dobara kam hoga','Taar ka munh <b>khaya gaya</b> ho to badlo','Pani ki satah <b>level</b> par rakho, zyada bharne se ubalta hai']}
+);
+
+function escHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function runHal(){
+  var raw=document.getElementById('maslaText').value.trim();
+  var r=document.getElementById('halResult');
+  if(raw.length<4){toast('Pehle apna masla likho');document.getElementById('maslaText').focus();return;}
+  var txt=normTxt(raw);
+  var scored=HAL.map(function(h){
+    var sc=0;h.k.forEach(function(k){if(txt.indexOf(' '+k)>=0||txt.indexOf(k+' ')>=0)sc+=k.split(' ').length;});
+    return {h:h,sc:sc};
+  }).filter(function(x){return x.sc>0;}).sort(function(a,b){return b.sc-a.sc;});
+  var html='<div class="finding" style="border-left-color:var(--blue)"><b>💬 Aap ka masla:</b><p>'+escHtml(raw)+'</p></div>';
+  if(!scored.length){
+    html+='<div class="finding"><b>🤔 Ye masla saaf samajh nahi aya</b><p>Thora aur likho — kis cheez ka masla hai (mobile, inverter, TV…) aur hota kya hai (on nahi hota, garam hota hai, awaz aati hai…). Upar diye maslan par tap kar ke bhi dekh sakte ho. Board ki photo ho to <b>Scanner</b> se scan karo, ya neeche <b>Fault Wizard</b> me device aur masla chuno.</p></div>';
+  }else{
+    var best=scored[0].h;
+    html+='<div class="finding" style="border-left-color:var(--acc)"><b>'+best.t+' — mumkinah wajah</b><p>'+best.c+'</p></div>';
+    html+='<div class="finding"><b>🛠️ Hal — is tartib se karo</b></div><ol class="steps">';
+    best.s.forEach(function(x){html+='<li>'+x+'</li>';});
+    html+='</ol>';
+    if(scored.length>1){
+      html+='<div class="finding"><b>🔎 Ye bhi ho sakta hai:</b><p>'+scored.slice(1,3).map(function(x){return x.h.t;}).join(' · ')+'</p></div>';
+    }
+    html+='<div class="warn">⚠️ <b>Safety:</b> Ye andaza hai, pakka fault test se confirm hota hai. Board kholne se pehle power band karo. Mains bijli (220V) par kaam sirf trained technician kare.</div>';
+  }
+  r.innerHTML=html;r.style.display='block';
+  r.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+document.getElementById('maslaText').addEventListener('keydown',function(e){
+  if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))runHal();
+});
+
+/* ===== AI Jawab (Gemini — user ki apni free key) ===== */
+function geminiKey(){try{return localStorage.getItem('pcb_gemini_key')||'';}catch(e){return '';}}
+function aiStatus(m){var e=document.getElementById('aiStatus');if(e){e.textContent=m;e.style.display=m?'block':'none';}}
+function refreshKeyUI(){
+  var k=geminiKey(),b=document.getElementById('keyState');
+  if(b)b.textContent=k?'✅ AI key lagi hui hai — AI jawab aur AI scan chalega (net chahiye).':'AI key nahi lagi — offline jawab milega. Key lagao to har maslay ka AI jawab milega.';
+}
+function saveKey(){
+  var v=document.getElementById('geminiKey').value.trim();
+  if(v.length<20){aiStatus('Key sahi nahi lag rahi. Poori key copy kar ke yahan paste karein.');return;}
+  try{localStorage.setItem('pcb_gemini_key',v);}catch(e){}
+  document.getElementById('geminiKey').value='';
+  aiStatus('✅ Key save ho gayi. Key sirf isi phone/browser me rehti hai, Google ke siwa kahin nahi jati.');
+  refreshKeyUI();
+}
+function deleteKey(){
+  try{localStorage.removeItem('pcb_gemini_key');}catch(e){}
+  aiStatus('Key hata di gayi. Ab offline jawab milega.');
+  refreshKeyUI();
+}
+function aiRender(text){
+  var safe=escHtml(text)
+    .replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>')
+    .replace(/^#{1,3}\s*(.+)$/gm,'<b>$1</b>')
+    .replace(/\n/g,'<br>');
+  return '<div class="finding" style="border-left-color:var(--blue)"><b>🤖 AI Jawab</b><p style="color:var(--txt)">'+safe+'</p></div>'
+    +'<div class="warn">⚠️ <b>Safety:</b> Ye AI ka andaza hai, pakka fault multimeter test se confirm hota hai. Board kholne se pehle power band karo. Mains bijli (220V) par kaam sirf trained technician kare.</div>';
+}
+function geminiCall(parts){
+  var key=geminiKey();
+  var models=['gemini-2.5-flash','gemini-2.5-flash-lite'];
+  function attempt(i){
+    return fetch('https://generativelanguage.googleapis.com/v1beta/models/'+models[i]+':generateContent?key='+encodeURIComponent(key),{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({contents:[{parts:parts}],generationConfig:{temperature:0.4,maxOutputTokens:1200}})
+    }).then(function(res){
+      if(!res.ok){
+        if(i+1<models.length&&(res.status===404||res.status===429))return attempt(i+1);
+        throw new Error('HTTP '+res.status);
+      }
+      return res.json();
+    }).then(function(data){
+      var t='';
+      try{t=data.candidates[0].content.parts.map(function(p){return p.text||'';}).join('');}catch(e){}
+      if(!t)throw new Error('empty');
+      return t;
+    });
+  }
+  return attempt(0);
+}
+function aiHal(){
+  var raw=document.getElementById('maslaText').value.trim();
+  var r=document.getElementById('halResult');
+  if(raw.length<4){toast('Pehle apna masla likho ya bolo');document.getElementById('maslaText').focus();return;}
+  if(!geminiKey()){
+    aiStatus('AI key nahi lagi. Neeche offline jawab de raha hun. Har maslay ka AI jawab chahiye to upar wali guide se free key laga lein.');
+    runHal();return;
+  }
+  if(!navigator.onLine){
+    aiStatus('Internet nahi hai — AI nahi chalega. Neeche offline jawab de raha hun.');
+    runHal();return;
+  }
+  aiStatus('🤖 AI soch raha hai…');
+  var prompt='Aap ek tajurba-kaar Pakistani electronics technician hain. User ka masla Roman Urdu/Urdu me hai: "'+raw+'"\n'
+    +'Jawab SIRF Roman Urdu me dein, asaan alfaaz me, is tartib se:\n'
+    +'**Mumkinah Wajah:** 2-3 sab se aam wajahen\n'
+    +'**Hal — Step by Step:** number laga kar 4-6 asaan step, pehle wo jo bager khole ho sakta hai\n'
+    +'**Safety:** bijli/board wala kaam ho to lazmi warning\n'
+    +'Jhoota pakka dawa na karein, ye andaza hai. Multimeter test jahan zaroori ho wahan likhein. Jawab mukhtasar rakhein.';
+  geminiCall([{text:prompt}]).then(function(t){
+    aiStatus('');
+    r.innerHTML='<div class="finding" style="border-left-color:var(--blue)"><b>💬 Aap ka masla:</b><p>'+escHtml(raw)+'</p></div>'+aiRender(t);
+    r.style.display='block';r.scrollIntoView({behavior:'smooth',block:'nearest'});
+  }).catch(function(e){
+    aiStatus('AI jawab nahi aya ('+e.message+'). Key sahi hai ya nahi check karein. Neeche offline jawab de raha hun.');
+    runHal();
+  });
+}
+function aiScan(){
+  var r=document.getElementById('scanResult');
+  if(!hasPhoto){toast('Pehle camera ya gallery se board ki photo lagao');return;}
+  if(!geminiKey()){
+    r.innerHTML='<div class="finding"><b>🤖 AI scan ke liye key chahiye</b><p>Neeche "Masla Likho, Hal Batao" wale hisse me free Gemini key lagane ki guide hai. Key ke bager upar wala <b>offline Scan</b> chalega — wo photo phone se bahar nahi bhejta.</p></div>';
+    r.style.display='block';return;
+  }
+  if(!navigator.onLine){
+    r.innerHTML='<div class="finding"><b>📴 Internet nahi hai</b><p>AI scan net mangta hai. Upar wala offline Scan bager net ke chalega.</p></div>';
+    r.style.display='block';return;
+  }
+  if(!confirm('AI scan me ye photo Google Gemini AI ko bheji jayegi taake wo board ko parh sake. Photo bhejun?')){
+    toast('Photo nahi bheji gayi. Offline scan use karein.');
+    return;
+  }
+  r.innerHTML='<div class="finding"><b>🤖 AI photo parh raha hai…</b><p>Thora intzar karein.</p></div>';
+  r.style.display='block';
+  var max=1024,sc=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
+  var c=document.createElement('canvas');
+  c.width=Math.round(img.naturalWidth*sc);c.height=Math.round(img.naturalHeight*sc);
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  var b64=c.toDataURL('image/jpeg',0.85).split(',')[1];
+  var prompt='Ye ek circuit board ki photo hai. Jawab SIRF Roman Urdu me dein, asaan alfaaz me, is tartib se:\n'
+    +'**Board Kis Cheez Ka Hai:** qisam aur wajah\n'
+    +'**Shak Wali Jagah/Part:** photo me jala, phula, toota ya leak part dikhe to jagah bataein (upar/neeche, bayein/dayein). Na dikhe to saaf likhein ke photo me jala hua nahi dikha.\n'
+    +'**Pehla Test:** multimeter se pehle 3-4 test number laga kar\n'
+    +'**Safety:** lazmi warning\n'
+    +'Photo board ki na ho to saaf likhein ye circuit board nahi hai. Pakka dawa na karein, ye andaza hai.';
+  geminiCall([{text:prompt},{inline_data:{mime_type:'image/jpeg',data:b64}}]).then(function(t){
+    r.innerHTML=aiRender(t);
+    r.style.display='block';r.scrollIntoView({behavior:'smooth',block:'nearest'});
+  }).catch(function(e){
+    r.innerHTML='<div class="finding"><b>🤖 AI scan nahi hua ('+escHtml(e.message)+')</b><p>Key aur internet check karein. Upar wala offline Scan bager key ke chalega.</p></div>';
+    r.style.display='block';
+  });
+}
+refreshKeyUI();
+
+/* ===== Bol Kar Masla Batao (Voice) ===== */
+var recog=null,listening=false,voiceTriedEn=false;
+function voiceMsg(m){var e=document.getElementById('voiceStatus');e.textContent=m;e.style.display=m?'block':'none';}
+function micLabel(){document.getElementById('micBtn').textContent=listening?'⏹️ Sun Raha Hun… Roko':'🎙️ Bol Kar Batao';}
+function voiceDone(text){
+  listening=false;micLabel();
+  if(text&&text.trim()){
+    document.getElementById('maslaText').value=text.trim();
+    voiceMsg('✅ Sun liya: "'+text.trim()+'" — hal neeche hai.');
+    runHal();
+  }else{
+    voiceMsg('Awaz saaf nahi ayi. Dobara bolen, ya masla likh kar bata dein.');
+  }
+}
+window.onNativeVoice=function(text,err){
+  if(err){listening=false;micLabel();voiceMsg(err);return;}
+  voiceDone(text);
+};
+function startVoice(){
+  if(listening){
+    if(recog){try{recog.stop();}catch(e){}}
+    if(window.PCBVoice&&PCBVoice.stop)PCBVoice.stop();
+    listening=false;micLabel();voiceMsg('');
+    return;
+  }
+  if(window.PCBVoice&&PCBVoice.start){
+    listening=true;micLabel();
+    voiceMsg('🎙️ Bolen… masla bol kar bataein. (Bol kar wala option internet mang sakta hai)');
+    PCBVoice.start();
+    return;
+  }
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){
+    voiceMsg('Is browser me bol kar wala option nahi chalta. Masla likh kar bata dein — hal waisa hi milega.');
+    return;
+  }
+  voiceTriedEn=false;
+  tryRecog('ur-PK');
+}
+function tryRecog(lang){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  recog=new SR();
+  recog.lang=lang;recog.interimResults=false;recog.maxAlternatives=1;
+  recog.onstart=function(){listening=true;micLabel();voiceMsg('🎙️ Bolen… masla bol kar bataein. (Bol kar wala option internet mang sakta hai)');};
+  recog.onresult=function(e){
+    var t=e.results[0][0].transcript;
+    voiceDone(t);
+  };
+  recog.onerror=function(e){
+    listening=false;micLabel();
+    var err=e.error||'';
+    if((err==='language-not-supported'||err==='service-not-allowed')&&lang==='ur-PK'&&!voiceTriedEn){
+      voiceTriedEn=true;tryRecog('en-US');return;
+    }
+    if(err==='not-allowed'||err==='service-not-allowed'){
+      voiceMsg('Mic ki ijazat nahi mili. Browser ki setting me mic allow karein, ya masla likh kar bata dein.');
+    }else if(err==='network'){
+      voiceMsg('Bol kar wala option internet mangta hai aur abhi net nahi mila. Masla likh kar bata dein — hal bager net ke bhi milega.');
+    }else if(err==='no-speech'||err==='aborted'){
+      voiceMsg('Awaz nahi ayi. Dobara bolen, ya masla likh kar bata dein.');
+    }else{
+      voiceMsg('Bol kar wala option abhi nahi chal raha. Masla likh kar bata dein.');
+    }
+  };
+  recog.onend=function(){if(listening){listening=false;micLabel();}};
+  try{recog.start();}
+  catch(e){listening=false;micLabel();voiceMsg('Bol kar wala option abhi nahi chal raha. Masla likh kar bata dein.');}
+}
+/* App (offline bundle) me download button chhupa do */
+if(location.protocol==='file:'||window.PCBVoice){
+  var dw=document.getElementById('dlWrap');if(dw)dw.style.display='none';
+}
+/* ===== Circuit Diagrams (offline SVG) ===== */
+function _w(x1,y1,x2,y2){return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="#22e58a" stroke-width="2.5"/>';}
+function _t(x,y,s,c){return '<text x="'+x+'" y="'+y+'" fill="'+(c||'#eafff3')+'" font-size="12" font-weight="700" text-anchor="middle" font-family="sans-serif">'+s+'</text>';}
+function _dot(x,y){return '<circle cx="'+x+'" cy="'+y+'" r="4" fill="#ffd23f"/>';}
+function _r(x,y,label){var p='M'+x+' '+y;for(var i=0;i<6;i++){p+=' l7 '+(i%2?-9:9);}p+=' l8 0';
+  return '<path d="'+p+'" fill="none" stroke="#ffd23f" stroke-width="2.5"/>'+_t(x+25,y-16,label,'#ffd23f');}
+function _c(x,y,label){return _w(x,y,x+14,y)+'<line x1="'+(x+14)+'" y1="'+(y-14)+'" x2="'+(x+14)+'" y2="'+(y+14)+'" stroke="#38bdf8" stroke-width="3"/>'
+  +'<line x1="'+(x+20)+'" y1="'+(y-14)+'" x2="'+(x+20)+'" y2="'+(y+14)+'" stroke="#38bdf8" stroke-width="3"/>'+_w(x+20,y,x+34,y)+_t(x+17,y-20,label,'#38bdf8');}
+function _d(x,y,label){return _w(x,y,x+8,y)+'<path d="M'+(x+8)+' '+(y-11)+' L'+(x+8)+' '+(y+11)+' L'+(x+26)+' '+y+' Z" fill="#ff5d5d"/>'
+  +'<line x1="'+(x+26)+'" y1="'+(y-11)+'" x2="'+(x+26)+'" y2="'+(y+11)+'" stroke="#ff5d5d" stroke-width="3"/>'+_w(x+26,y,x+36,y)+_t(x+17,y-18,label,'#ff9d9d');}
+function _box(x,y,w,h,label,sub){return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="10" fill="#0e2b1f" stroke="#ffd23f" stroke-width="2"/>'
+  +_t(x+w/2,y+h/2-2,label,'#ffd23f')+(sub?_t(x+w/2,y+h/2+15,sub,'#9fd8b8'):'');}
+function _gnd(x,y){return _w(x,y,x,y+12)+'<line x1="'+(x-13)+'" y1="'+(y+12)+'" x2="'+(x+13)+'" y2="'+(y+12)+'" stroke="#9fd8b8" stroke-width="2.5"/>'
+  +'<line x1="'+(x-8)+'" y1="'+(y+17)+'" x2="'+(x+8)+'" y2="'+(y+17)+'" stroke="#9fd8b8" stroke-width="2.5"/>'
+  +'<line x1="'+(x-3)+'" y1="'+(y+22)+'" x2="'+(x+3)+'" y2="'+(y+22)+'" stroke="#9fd8b8" stroke-width="2.5"/>';}
+function _svg(inner){return '<svg viewBox="0 0 360 220" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block;background:#04100b;border-radius:14px">'+inner+'</svg>';}
+function _flow(boxes,labels){
+  var s='',x=8,w=76;
+  boxes.forEach(function(b,i){
+    s+=_box(x,78,w,64,b[0],b[1]);
+    if(i<boxes.length-1){s+=_w(x+w,110,x+w+18,110)+'<path d="M'+(x+w+18)+' 110 l-8 -5 v10 Z" fill="#22e58a"/>'
+      +(labels&&labels[i]?_t(x+w+9,96,labels[i],'#9fd8b8'):'');}
+    x+=w+18;
+  });
+  return _svg(s+_t(180,36,'Signal / Power ka rasta →','#9fd8b8'));
+}
+var DIAGRAMS=[
+{n:'Bridge Rectifier',ic:'🔀',d:'AC ko DC banana',svg:_svg(
+  _t(46,52,'AC ~')+_w(46,60,110,60)+_w(46,160,110,160)
+  +_d(110,60,'D1')+_w(146,60,214,60)+_dot(180,60)
+  +_d(110,160,'D2')+_w(146,160,214,160)+_dot(180,160)
+  +_w(180,60,180,88)+_c(163,102,'C')+_w(180,116,180,160)
+  +_w(214,60,300,60)+_w(214,160,300,160)
+  +_t(306,64,'+ DC','#ffd23f')+_t(306,164,'− DC','#9fd8b8')+_gnd(250,160)
+  +_t(180,205,'4 diode wala bridge + capacitor = saaf DC','#9fd8b8')),
+ parts:[['Bridge (4 Diode)','AC ko DC me badalta hai, dono taraf ki lehar use hoti hai'],['Capacitor C','DC ko saaf (smooth) karta hai, ripple kam karta hai'],['+ / − DC','Yahan se board ko DC supply jati hai']],
+ note:'Capacitor ki polarity (+/−) ulti lagi to phat sakta hai.'},
+{n:'7805 Voltage Regulator',ic:'🎛️',d:'12V se 5V banana',svg:_svg(
+  _t(40,74,'12V IN')+_w(64,70,120,70)+_dot(96,70)+_w(96,70,96,96)+_c(79,110,'C1')+_w(96,124,96,160)
+  +_box(120,44,86,54,'7805','Regulator')+_w(163,98,163,160)+_t(163,120,'GND','#9fd8b8')
+  +_w(206,70,292,70)+_dot(248,70)+_w(248,70,248,96)+_c(231,110,'C2')+_w(248,124,248,160)
+  +_t(312,74,'5V OUT','#ffd23f')+_w(40,160,320,160)+_gnd(180,160)
+  +_t(180,205,'Input hamesha output se 2-3V zyada rakho','#9fd8b8')),
+ parts:[['7805 IC','12V ko theek 5V par rokta hai (7809=9V, 7812=12V)'],['C1 / C2 Capacitor','Supply saaf karte hain, IC ko hilne nahi dete'],['Heatsink','IC garam hoti hai, lohe ki plate lazmi lagao']],
+ note:'Pin ki tartib: IN — GND — OUT. Ulta lagaya to IC jal jayegi.'},
+{n:'SMPS / Charger',ic:'🔋',d:'220V se DC supply',svg:_flow(
+  [['220V AC','Mains'],['Bridge +','Capacitor'],['Switching','IC/MOSFET'],['Transformer','Chhota'],['DC OUT','5V/12V']],
+  ['DC','tez on/off','alag','saaf']),
+ parts:[['Bridge + Bara Capacitor','220V AC ko takreeban 310V DC banata hai — KHATRA, chhoona mat'],['Switching IC/MOSFET','Tez on/off kar ke transformer chalata hai'],['Transformer','Voltage kam karta hai aur bijli se alag (isolate) rakhta hai'],['Optocoupler','Output ki khabar wapas bhej kar voltage theek rakhta hai']],
+ note:'SMPS ke andar 310V DC hota hai. Band karne ke baad bhi capacitor me charge rehta hai.'},
+{n:'Inverter / UPS',ic:'⚡',d:'Battery se 220V banana',svg:_flow(
+  [['Battery','12V/24V'],['MOSFET','Driver'],['Transformer','Bara'],['Relay','Changeover'],['220V OUT','Ghar']],
+  ['DC','on/off','220V','bijli/battery','AC']),
+ parts:[['Battery','Taakat yahan se aati hai, backup isi par hai'],['MOSFET + Driver','DC ko AC jaisi lehar me badalte hain — fuse urne ki aam wajah yehi hai'],['Transformer','12V ko 220V tak barhata hai'],['Relay','Bijli aane par load ko mains par, jane par battery par karta hai']],
+ note:'MOSFET badlo to driver bhi check karo, warna naya bhi jalega.'},
+{n:'Fan Regulator (Triac)',ic:'🌀',d:'Fan ki speed control',svg:_svg(
+  _t(36,74,'220V')+_w(58,70,110,70)+_box(110,44,74,54,'TRIAC','BT136')+_w(184,70,250,70)
+  +_box(250,44,74,54,'FAN','Motor')+_w(287,98,287,160)+_w(36,160,287,160)+_t(36,178,'Neutral','#9fd8b8')
+  +_w(147,98,147,128)+_r(122,142,'VR')+_w(172,142,210,142)+_d(210,142,'Diac')+_w(246,142,246,70)+_dot(246,70)
+  +_t(180,205,'VR ghumao — speed kam zyada','#9fd8b8')),
+ parts:[['Triac','Bijli ko kaat kaat kar fan ko deta hai, speed isi se control hoti hai'],['VR (Variable Resistor)','Knob ghumane se speed set hoti hai'],['Diac','Triac ko sahi waqt par on karta hai']],
+ note:'Ye 220V par hai — khula regulator haath mat lagao.'},
+{n:'LED Bulb Driver',ic:'💡',d:'LED bulb ke andar',svg:_svg(
+  _t(36,74,'220V')+_w(58,70,100,70)+_box(100,44,70,54,'Bridge','Rectifier')+_w(170,70,210,70)
+  +_r(210,70,'R')+_w(260,70,300,70)+_dot(300,70)
+  +_w(300,70,300,104)+_t(300,122,'LED','#ffd23f')+_t(300,138,'LED','#ffd23f')+_t(300,154,'LED','#ffd23f')
+  +_w(300,162,300,178)+_w(36,178,300,178)+_w(135,98,135,178)+_dot(135,178)
+  +_t(180,208,'Ek LED kharab = poora bulb band (series)','#9fd8b8')),
+ parts:[['Bridge','220V AC ko DC banata hai'],['Resistor R','Current rokta hai, LED ko jalne se bachata hai'],['LED Series','Ek LED band ho to saari band — kharab LED dhoondh kar badlo ya jumper karo (ehtiyat se)']],
+ note:'Bulb khula ho to andar 220V hai. Band kar ke bhi capacitor charge rakhta hai.'},
+{n:'Battery Charger',ic:'🔌',d:'Transformer wala charger',svg:_flow(
+  [['220V AC','Mains'],['Transformer','12V AC'],['Bridge','DC'],['Ammeter','Current'],['Battery','12V']],
+  ['kam','DC','','charge']),
+ parts:[['Transformer','220V ko 12-15V AC kar deta hai'],['Bridge','AC ko DC banata hai battery ke liye'],['Ammeter','Kitna current ja raha hai, ye dikhata hai'],['Battery','+ se +, − se − lazmi milao']],
+ note:'Battery ke taar ulta lagaye to charger aur battery dono kharab honge.'},
+{n:'Relay Circuit',ic:'🔀',d:'Chhoti supply se bara load',svg:_svg(
+  _t(40,54,'12V')+_w(62,50,120,50)+_box(120,26,84,50,'RELAY','Coil')+_w(204,50,290,50)
+  +_box(290,26,62,50,'LOAD','220V')+_w(321,76,321,150)
+  +_w(162,76,162,104)+_d(140,118,'Diode')+_w(176,118,220,118)+_box(220,94,70,50,'Transistor','Switch')
+  +_w(255,144,255,178)+_w(40,178,321,178)+_gnd(120,178)
+  +_t(90,120,'Signal →','#9fd8b8')+_w(118,118,140,118)
+  +_t(180,208,'Diode coil ki ulta current se transistor bachata hai','#9fd8b8')),
+ parts:[['Relay Coil','Chhoti supply se magnet ban kar bara switch chalata hai'],['Transistor','Signal milne par relay ko on karta hai'],['Diode (1N4007)','Relay band hote waqt ki ulti current ko kha jata hai — ye na ho to transistor jalega'],['Load','220V wala hissa relay ke contact se chalta hai']],
+ note:'Relay ke contact ki ampere rating load se zyada rakho.'},
+{n:'Motor Controller (PWM)',ic:'⚙️',d:'DC motor speed control',svg:_flow(
+  [['12V DC','Supply'],['555 IC','PWM'],['MOSFET','Switch'],['DC Motor','Load'],['Speed','Knob']],
+  ['signal','taqat','','control']),
+ parts:[['555 IC','Tez on/off wala signal (PWM) banata hai'],['MOSFET','Motor ka bara current chalata hai, garam ho to heatsink lagao'],['Knob (VR)','On rehne ka waqt badal kar speed control karta hai'],['Diode','Motor ki ulti current se MOSFET bachata hai']],
+ note:'Motor ke sath hamesha ulta diode lagao, warna MOSFET jalega.'},
+{n:'Zener Regulator',ic:'🎛️',d:'Chhoti saaf supply',svg:_svg(
+  _t(40,74,'12V IN')+_w(64,70,110,70)+_r(110,70,'R')+_w(160,70,280,70)+_dot(220,70)
+  +_t(300,74,'5.1V OUT','#ffd23f')
+  +_w(220,70,220,100)+_d(198,114,'Zener')+_w(234,114,260,114)+_w(260,114,260,160)
+  +_w(40,160,300,160)+_gnd(150,160)
+  +_t(180,205,'Zener apne voltage par rok deta hai','#9fd8b8')),
+ parts:[['Resistor R','Current rokta hai, is ke bager zener jal jayega'],['Zener Diode','Ulta lagta hai aur apne likhe voltage (maslan 5.1V) par rok deta hai'],['Load','Kam current wale kaam ke liye hai, zyada load par garam hoga']],
+ note:'Zyada current chahiye to 7805 wala regulator behtar hai.'},
+{n:'Transistor Switch + LED',ic:'💡',d:'Signal se LED jalana',svg:_svg(
+  _t(44,54,'5V')+_w(66,50,120,50)+_r(120,50,'R')+_w(170,50,210,50)+_t(228,54,'LED','#ffd23f')
+  +_w(246,50,290,50)+_box(290,26,62,52,'Transistor','NPN')+_w(321,78,321,150)
+  +_t(120,124,'Signal →','#9fd8b8')+_r(150,120,'Rb')+_w(200,120,290,120)+_w(290,120,290,78)
+  +_w(44,150,321,150)+_gnd(160,150)
+  +_t(180,196,'Signal aye to LED jale — yehi har board ki bunyaad hai','#9fd8b8')),
+ parts:[['Resistor R','LED ka current rokta hai'],['Transistor (NPN)','Chhote signal se LED ka current chalata hai'],['Rb','Base ka current rokta hai, ye na ho to transistor jalega']],
+ note:'Transistor ki pin (B-C-E) datasheet se confirm kar ke lagao.'},
+{n:'Solar System',ic:'☀️',d:'Panel se ghar tak',svg:_flow(
+  [['Solar Panel','Dhoop'],['Controller','Charge'],['Battery','Store'],['Inverter','220V'],['Ghar','Load']],
+  ['DC','control','taqat','AC','']),
+ parts:[['Solar Panel','Dhoop se DC bijli banata hai'],['Charge Controller','Battery ko zyada charge hone se bachata hai'],['Battery','Raat ke liye taqat jama karti hai'],['Inverter','Battery ki DC ko ghar wali 220V AC banata hai']],
+ note:'Panel ki taar din me hamesha live hoti hai — jorte waqt ehtiyat karo.'}
+];
+var diagZoom=1;
+var dGrid=document.getElementById('diagGrid');
+DIAGRAMS.forEach(function(dg,i){
+  var b=document.createElement('button');b.className='gitem';
+  b.innerHTML='<span class="ic">'+dg.ic+'</span><b>'+dg.n+'</b><span>'+dg.d+'</span>';
+  b.onclick=function(){showDiagram(i);};
+  dGrid.appendChild(b);
+});
+function showDiagram(i){
+  var dg=DIAGRAMS[i];diagZoom=1;
+  var d=document.getElementById('diagDetail');
+  d.innerHTML='<h4>'+dg.ic+' '+dg.n+' — Diagram</h4>'
+    +'<div style="overflow:auto;border-radius:14px;margin-top:10px"><div id="diagSvg" style="transform-origin:top left">'+dg.svg+'</div></div>'
+    +'<div class="btns"><button class="ghost" onclick="zoomDiag(0.25)">🔍 Bara Karo</button>'
+    +'<button class="ghost" onclick="zoomDiag(-0.25)">Chhota Karo</button>'
+    +'<button class="ghost" onclick="zoomDiag(0)">Reset</button></div>'
+    +'<p style="margin-top:12px"><b style="color:var(--acc2)">Parts aur un ka kaam:</b></p><ul>'
+    +dg.parts.map(function(p){return '<li><b style="color:var(--txt)">'+p[0]+':</b> '+p[1]+'</li>';}).join('')
+    +'</ul><div class="warn">⚠️ '+dg.note+'</div>';
+  d.style.display='block';d.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function zoomDiag(step){
+  diagZoom=step===0?1:Math.min(3,Math.max(0.6,diagZoom+step));
+  var e=document.getElementById('diagSvg');
+  if(e){e.style.transform='scale('+diagZoom+')';e.style.width=(diagZoom*100)+'%';}
+}
+/* AI diagram samjhao (photo) */
+var diagImgData=null;
+function onDiagPhoto(e){
+  var f=e.target.files[0];if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){
+    diagImgData=r.result;
+    var im=document.getElementById('diagPhoto');
+    im.src=r.result;im.style.display='block';
+    document.getElementById('diagAiStatus').textContent='Photo lag gayi. Ab "AI Se Diagram Samjhao" dabao.';
+  };
+  r.readAsDataURL(f);e.target.value='';
+}
+document.getElementById('diagFileCamera').addEventListener('change',onDiagPhoto);
+document.getElementById('diagFileGallery').addEventListener('change',onDiagPhoto);
+function aiDiagram(){
+  var r=document.getElementById('diagAiResult'),st=document.getElementById('diagAiStatus');
+  if(!diagImgData){st.textContent='Pehle diagram/board ki photo lagao.';return;}
+  if(!geminiKey()){st.textContent='AI key nahi lagi. Upar "Masla Likho" wale hisse me free key lagane ki guide hai. Bager key ke upar wale offline diagram dekho.';return;}
+  if(!navigator.onLine){st.textContent='Internet nahi hai — AI nahi chalega. Upar wale offline diagram bager net ke chalte hain.';return;}
+  if(!confirm('Ye photo Google Gemini AI ko bheji jayegi taake wo diagram samjha sake. Photo bhejun?')){
+    st.textContent='Photo nahi bheji gayi.';return;
+  }
+  st.textContent='🤖 AI diagram parh raha hai…';
+  var im=new Image();
+  im.onload=function(){
+    var max=1024,sc=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight));
+    var c=document.createElement('canvas');
+    c.width=Math.round(im.naturalWidth*sc);c.height=Math.round(im.naturalHeight*sc);
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    var b64=c.toDataURL('image/jpeg',0.85).split(',')[1];
+    var prompt='Ye ek circuit diagram ya circuit board ki photo hai. Jawab SIRF Roman Urdu me dein, asaan alfaaz me, is tartib se:\n'
+      +'**Ye Kya Hai:** diagram/board kis cheez ka hai\n'
+      +'**Parts:** har bara part, us ka naam aur kaam number laga kar\n'
+      +'**Kaam Kaise Karta Hai:** bijli/signal ka rasta asaan alfaaz me\n'
+      +'**Safety:** lazmi warning\n'
+      +'Photo saaf na ho ya diagram na ho to saaf likhein. Pakka dawa na karein, ye andaza hai.';
+    geminiCall([{text:prompt},{inline_data:{mime_type:'image/jpeg',data:b64}}]).then(function(t){
+      st.textContent='';r.innerHTML=aiRender(t);r.style.display='block';
+      r.scrollIntoView({behavior:'smooth',block:'nearest'});
+    }).catch(function(e){
+      st.textContent='AI jawab nahi aya ('+e.message+'). Key aur internet check karein.';
+    });
+  };
+  im.src=diagImgData;
+}
+
+/* ===== Calculators (sab offline) ===== */
+function fmtOhm(v){
+  if(!isFinite(v))return '—';
+  if(v>=1e6)return (v/1e6).toFixed(2).replace(/\.?0+$/,'')+' MΩ';
+  if(v>=1e3)return (v/1e3).toFixed(2).replace(/\.?0+$/,'')+' kΩ';
+  return (Math.round(v*100)/100)+' Ω';
+}
+function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?null:v;}
+function setOut(id,t){document.getElementById(id).textContent=t;}
+function calcSMD(){
+  var s=document.getElementById('smdCode').value.trim().toUpperCase(),out='—';
+  if(/^\d{3}$/.test(s))out=fmtOhm(parseInt(s.slice(0,2))*Math.pow(10,parseInt(s[2])));
+  else if(/^\d{4}$/.test(s))out=fmtOhm(parseInt(s.slice(0,3))*Math.pow(10,parseInt(s[3])));
+  else if(/^\d+R\d$/.test(s))out=fmtOhm(parseFloat(s.replace('R','.')));
+  else if(s)out='Code samajh nahi aya (maslan 103, 472, 4R7)';
+  setOut('smdOut',out);
+}
+function calcCapCode(){
+  var s=document.getElementById('capCode').value.trim(),out='—';
+  if(/^\d{3}$/.test(s)){
+    var pf=parseInt(s.slice(0,2))*Math.pow(10,parseInt(s[2]));
+    out=pf>=1e6?(pf/1e6)+' µF':pf>=1e3?(pf/1e3)+' nF':pf+' pF';
+    out+='  ('+pf.toLocaleString()+' pF)';
+  }else if(s)out='Code samajh nahi aya (maslan 104 = 0.1 µF)';
+  setOut('capOut',out);
+}
+function calcOhm(){
+  var V=num('ohmV'),I=num('ohmI'),R=num('ohmR'),out='Koi 2 value likho';
+  if(V!==null&&R!==null&&R!==0){I=V/R;out='Current I = '+I.toFixed(3)+' A · Power P = '+(V*I).toFixed(2)+' W';}
+  else if(V!==null&&I!==null&&I!==0){R=V/I;out='Resistance R = '+fmtOhm(R)+' · Power P = '+(V*I).toFixed(2)+' W';}
+  else if(I!==null&&R!==null){V=I*R;out='Voltage V = '+V.toFixed(2)+' V · Power P = '+(V*I).toFixed(2)+' W';}
+  setOut('ohmOut',out);
+}
+function calcLED(){
+  var vs=num('ledVs'),vf=num('ledVf'),ma=num('ledMa');
+  if(vs===null||vf===null||ma===null||ma<=0||vs<=vf){setOut('ledOut','Supply voltage LED se zyada rakho');return;}
+  var r=(vs-vf)/(ma/1000),w=(vs-vf)*(ma/1000);
+  var std=[10,22,33,47,68,100,150,220,330,470,680,1000,1500,2200,3300,4700,6800,10000];
+  var near=std.reduce(function(a,b){return Math.abs(b-r)<Math.abs(a-r)?b:a;});
+  setOut('ledOut','Resistor = '+fmtOhm(r)+' (qareebi standard '+fmtOhm(near)+') · Power '+(w*2).toFixed(2)+'W wala lagao');
+}
+function calcDivider(){
+  var vin=num('divVin'),r1=num('divR1'),r2=num('divR2');
+  if(vin===null||r1===null||r2===null||(r1+r2)===0){setOut('divOut','—');return;}
+  setOut('divOut','Vout = '+(vin*r2/(r1+r2)).toFixed(2)+' V');
+}
+function parseList(id){
+  return document.getElementById(id).value.split(/[,\s]+/).map(parseFloat).filter(function(x){return !isNaN(x)&&x>0;});
+}
+function calcResSP(){
+  var a=parseList('resList');
+  if(a.length<2){setOut('resSPOut','Kam az kam 2 value likho, maslan 100, 220, 470');return;}
+  var ser=a.reduce(function(s,x){return s+x;},0);
+  var par=1/a.reduce(function(s,x){return s+1/x;},0);
+  setOut('resSPOut','Series = '+fmtOhm(ser)+' · Parallel = '+fmtOhm(par));
+}
+function calcCapSP(){
+  var a=parseList('capList');
+  if(a.length<2){setOut('capSPOut','Kam az kam 2 value µF me likho, maslan 10, 22, 47');return;}
+  var par=a.reduce(function(s,x){return s+x;},0);
+  var ser=1/a.reduce(function(s,x){return s+1/x;},0);
+  setOut('capSPOut','Parallel = '+par.toFixed(2)+' µF · Series = '+ser.toFixed(2)+' µF');
+}
+function calcTransformer(){
+  var vp=num('trVp'),np=num('trNp'),ns=num('trNs');
+  if(vp===null||np===null||ns===null||np===0){setOut('trOut','—');return;}
+  setOut('trOut','Secondary voltage = '+(vp*ns/np).toFixed(1)+' V AC');
+}
+function calcWire(){
+  var w=num('wireW'),v=num('wireV');
+  if(w===null||v===null||v===0){setOut('wireOut','—');return;}
+  var i=w/v,size;
+  if(i<=5)size='1 mm²';else if(i<=10)size='1.5 mm²';else if(i<=16)size='2.5 mm²';
+  else if(i<=25)size='4 mm²';else if(i<=32)size='6 mm²';else if(i<=45)size='10 mm²';else size='16 mm² ya zyada (electrician se poochho)';
+  setOut('wireOut','Current = '+i.toFixed(1)+' A · Taar kam az kam '+size+' (taanba/copper)');
+}
+function calcBackup(){
+  var ah=num('batAh'),v=num('batV'),w=num('batW'),dod=parseFloat(document.getElementById('batType').value);
+  if(ah===null||v===null||w===null||w===0){setOut('batOut','—');return;}
+  var hours=ah*v*dod*0.85/w;
+  setOut('batOut','Backup takreeban '+hours.toFixed(1)+' ghante (asal battery ki sehat par hai)');
+}
+function calcFuse(){
+  var w=num('fuseW'),v=num('fuseV');
+  if(w===null||v===null||v===0){setOut('fuseOut','—');return;}
+  var i=w/v,need=i*1.25;
+  var std=[1,2,3,5,7,10,13,16,20,25,32,40,50,63];
+  var f=std.filter(function(x){return x>=need;})[0]||'63 se bara (electrician)';
+  setOut('fuseOut','Current = '+i.toFixed(1)+' A · Fuse/Breaker = '+f+' A');
+}
+['i1','i2','i3'].forEach(function(id){
+  var s=document.getElementById(id);
+  COLORS.forEach(function(c){var o=document.createElement('option');o.value=c[1];o.textContent=c[0];s.appendChild(o);});
+  s.onchange=calcInd;
+});
+document.getElementById('i1').value=1;document.getElementById('i2').value=0;document.getElementById('i3').value=1;
+function calcInd(){
+  var v=(+document.getElementById('i1').value*10+ +document.getElementById('i2').value)*Math.pow(10,+document.getElementById('i3').value);
+  setOut('indOut',v>=1000?(v/1000)+' mH':v+' µH');
+}
+calcInd();calcLED();
+
+function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.style.display='block';setTimeout(function(){t.style.display='none';},2600);}
+document.querySelectorAll('nav a').forEach(function(a){
+  a.addEventListener('click',function(){
+    document.querySelectorAll('nav a').forEach(function(x){x.classList.remove('on');});
+    a.classList.add('on');
+  });
+});
+</script>
+</body>
+</html>
