@@ -764,8 +764,9 @@ function aiHal(){
   aiStatus('🤖 AI soch raha hai…');
   var prompt='Aap ek tajurba-kaar Pakistani electronics technician hain. User ka masla Roman Urdu/Urdu me hai: "'+raw+'"\n'
     +'Jawab SIRF Roman Urdu me dein, asaan alfaaz me, is tartib se:\n'
-    +'**Mumkinah Wajah:** 2-3 sab se aam wajahen\n'
-    +'**Hal — Step by Step:** number laga kar 4-6 asaan step, pehle wo jo bager khole ho sakta hai\n'
+    +'**Mumkin Sabab:** 2-4 sab se aam wajahen, har ek ke sath ek line me kyun ye ho sakta hai\n'
+    +'**Check List — Is Tartib Se Check Karo:** number laga kar, har step me likhein kya check karna hai aur result ka matlab kya hoga (maslan: ye theek nikla to agli cheez, ye kharab nikla to yehi mujrim hai)\n'
+    +'**Hal:** check list me jo cheez kharab nikle, us ka hal asaan alfaaz me. Sirf test karo kehna kaafi nahi — mumkin sabab aur check ki tartib lazmi dein.\n'
     +'**Safety:** bijli/board wala kaam ho to lazmi warning\n'
     +'Jhoota pakka dawa na karein, ye andaza hai. Multimeter test jahan zaroori ho wahan likhein. Jawab mukhtasar rakhein.';
   geminiCall([{text:prompt}]).then(function(t){
@@ -801,8 +802,10 @@ function aiScan(){
   var b64=c.toDataURL('image/jpeg',0.85).split(',')[1];
   var prompt='Ye ek circuit board ki photo hai. Jawab SIRF Roman Urdu me dein, asaan alfaaz me, is tartib se:\n'
     +'**Board Kis Cheez Ka Hai:** qisam aur wajah\n'
-    +'**Shak Wali Jagah/Part:** photo me jala, phula, toota ya leak part dikhe to jagah bataein (upar/neeche, bayein/dayein). Na dikhe to saaf likhein ke photo me jala hua nahi dikha.\n'
-    +'**Pehla Test:** multimeter se pehle 3-4 test number laga kar\n'
+    +'**Jo Photo Me Nazar Aya:** khaas taur par dekhein aur bataein — fan ya heatsink gayab/toota hai, mitti jami hai, capacitor phoola hai, jala nishan hai, safed corrosion/leak hai, connector dheela/toota hai, koi part gayab hai. Jo dikhe us ki jagah bataein (upar/neeche, bayein/dayein). Kuch na dikhe to saaf likhein ke photo me jala/phoola nahi dikha.\n'
+    +'**Mumkin Sabab:** photo dekh kar fault ki mumkin wajahen, har ek ke sath kyun\n'
+    +'**Check List — Is Tartib Se Check Karo:** number laga kar multimeter/aankh se check, har step me result ka matlab bhi\n'
+    +
     +'**Safety:** lazmi warning\n'
     +'Photo board ki na ho to saaf likhein ye circuit board nahi hai. Pakka dawa na karein, ye andaza hai.';
   geminiCall([{text:prompt},{inline_data:{mime_type:'image/jpeg',data:b64}}]).then(function(t){
