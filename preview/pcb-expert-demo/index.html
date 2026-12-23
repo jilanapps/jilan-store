@@ -83,7 +83,7 @@ nav a.on{background:#14532d;color:#fff}
 <div class="grid">
 <section class="card wide" id="scanner">
   <h3>📷 Board Scanner</h3>
-  <p class="hint">Board ki saaf photo lo ya gallery se chuno. Scan ke baad shak wali jagah par khud bhi tap kar ke nishan laga sakte ho.</p>
+  <p class="hint">Board ki saaf photo lo ya gallery se chuno. Agar photo board ki na ho to app report nahi degi, mana kar degi. Scan ke baad shak wali jagah par khud bhi tap kar ke nishan laga sakte ho.</p>
   <div class="scanbox" id="scanbox">
     <div id="placeholder"><div style="font-size:54px">🟩</div><b>Board ki photo yahan ayegi</b><p class="hint">Upar se seedhi, roshni me photo lo<br>taake part saaf dikhen</p></div>
     <img id="boardImg" alt="Circuit board photo">
@@ -157,7 +157,7 @@ var img=document.getElementById('boardImg'),box=document.getElementById('scanbox
 document.getElementById('file').addEventListener('change',function(e){
   var f=e.target.files[0];if(!f)return;
   var r=new FileReader();
-  r.onload=function(){img.src=r.result;img.style.display='block';document.getElementById('placeholder').style.display='none';hasPhoto=true;toast('Photo lag gayi, ab Scan Karo dabao');};
+  r.onload=function(){img.src=r.result;img.style.display='block';document.getElementById('placeholder').style.display='none';hasPhoto=true;document.getElementById('scanResult').style.display='none';document.querySelectorAll('.marker').forEach(function(m){m.remove();});marks=0;toast('Photo lag gayi, ab Scan Karo dabao');};
   r.readAsDataURL(f);
 });
 box.addEventListener('click',function(e){
@@ -169,17 +169,50 @@ box.addEventListener('click',function(e){
   m.onclick=function(ev){ev.stopPropagation();toast('Nishan '+m.dataset.n+': is part ko multimeter se test karo');};
   box.appendChild(m);toast('Nishan lag gaya — is part ko test karo');
 });
+function looksLikeBoard(){
+  try{
+    var c=document.createElement('canvas');c.width=140;c.height=140;
+    var x=c.getContext('2d');x.drawImage(img,0,0,140,140);
+    var d=x.getImageData(0,0,140,140).data,n=140*140;
+    var board=0,white=0,dark=0,edge=0,gray=[];
+    for(var i=0;i<d.length;i+=4){
+      var r=d[i],g=d[i+1],b=d[i+2];
+      gray.push((r+g+b)/3);
+      if((g>r+15&&g>b+8)||(b>r+20&&b>g+10)||(r>g+35&&r>b+35&&r<190))board++;
+      if(r>200&&g>200&&b>200)white++;
+      if(r<70&&g<70&&b<70)dark++;
+    }
+    for(var y=0;y<140;y++)for(var xx=1;xx<140;xx++){
+      if(Math.abs(gray[y*140+xx]-gray[y*140+xx-1])>35)edge++;
+    }
+    var br=board/n,wr=white/n,dr=dark/n,er=edge/n;
+    if(wr>0.45)return false;
+    if(br>0.10)return true;
+    if(er>0.16&&dr>0.12&&wr<0.35)return true;
+    return false;
+  }catch(e){return true;}
+}
 function runScan(){
   if(!hasPhoto){toast('Pehle board ki photo lo');document.getElementById('file').click();return;}
   box.classList.add('scanning');
   document.getElementById('scanBtn').textContent='⏳ Scan ho raha hai…';
+  document.getElementById('scanResult').style.display='none';
   setTimeout(function(){
     box.classList.remove('scanning');
     document.getElementById('scanBtn').textContent='🔍 Dobara Scan';
+    if(!looksLikeBoard()){
+      var r=document.getElementById('scanResult');
+      r.innerHTML='<div class="finding" style="border-left-color:var(--danger)"><b>❌ Ye circuit board nahi lag raha</b><p>Is photo par fault report nahi banegi. Board ki saaf photo lo — inverter, UPS, mobile, TV ya SMPS board upar se seedha, roshni me, taake chip aur part saaf dikhen.</p></div>';
+      r.style.display='block';
+      toast('Board nahi mila — board ki photo lo');
+      return;
+    }
+    document.getElementById('scanResult').innerHTML=window._reportHTML;
     document.getElementById('scanResult').style.display='block';
     toast('Scan mukammal — neeche report dekho');
   },2200);
 }
+window._reportHTML=document.getElementById('scanResult').innerHTML;
 var WIZ={
  dead:{t:'Power section se shuru karo',c:'Fuse, input diode, regulator IC ya dry solder sab se pehle shak me hain.',s:['<b>Fuse</b> continuity check karo','Input par <b>voltage</b> aa raha hai ya nahi','Regulator ki <b>output pin</b> par voltage napo','Garam ya jala part dekho, phir short check karo']},
  fuse:{t:'Short circuit hai, fuse masoom hai',c:'MOSFET, bridge rectifier ya capacitor short hone se fuse urta hai.',s:['Power <b>band</b> kar ke short check karo','<b>MOSFET</b> drain-source diode mode par napo','<b>Bridge rectifier</b> ke charon diode check karo','Short mile baghair naya fuse <b>mat</b> lagao']},
