@@ -828,7 +828,7 @@ function imgUrl(u){
   return u;
 }
 function render(d){
-  if(!d||d.active===false||!d.image||(d.until&&pktToday()>d.until)){e.style.display='none';cur=null;return;}
+  if(!d||d.active===false||!d.image||(d.untilTs&&Date.now()>d.untilTs)||(!d.untilTs&&d.until&&pktToday()>d.until)){e.style.display='none';cur=null;return;}
   cur=d;
   document.getElementById('fnTitle').textContent=d.title||'';
   document.getElementById('fnSub').textContent=d.subtitle||'';
