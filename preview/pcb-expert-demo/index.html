@@ -83,7 +83,7 @@ nav a.on{background:#14532d;color:#fff}
 <div class="grid">
 <section class="card wide" id="scanner">
   <h3>📷 Board Scanner</h3>
-  <p class="hint">Board ki saaf photo lo ya gallery se chuno. Agar photo board ki na ho to app report nahi degi, mana kar degi. Scan ke baad shak wali jagah par khud bhi tap kar ke nishan laga sakte ho.</p>
+  <p class="hint">Board ki saaf photo lo ya gallery se chuno. App photo parh kar <b>board ki qisam</b> aur <b>shak wali jaghen</b> nishan laga kar har board ki alag report degi. Photo board ki na ho to report nahi degi, mana kar degi.</p>
   <div class="scanbox" id="scanbox">
     <div id="placeholder"><div style="font-size:54px">🟩</div><b>Board ki photo yahan ayegi</b><p class="hint">Upar se seedhi, roshni me photo lo<br>taake part saaf dikhen</p></div>
     <img id="boardImg" alt="Circuit board photo">
@@ -96,12 +96,16 @@ nav a.on{background:#14532d;color:#fff}
     <button class="ghost" onclick="document.getElementById('fileGallery').click()">🖼️ Gallery se Chuno</button>
     <button class="ghost" id="scanBtn" style="flex:1 1 100%" onclick="runScan()">🔍 Scan Karo</button>
   </div>
-  <div class="result" id="scanResult">
-    <div class="finding"><b>1 · Capacitor check karo</b><p>Phula hua ya leak capacitor sab se aam fault hai. Upar wala hissa utha ho to badal do, value aur voltage wahi rakho.</p></div>
-    <div class="finding"><b>2 · MOSFET / Transistor</b><p>Jala nishan, crack ya garam hona short ki nishani hai. Multimeter diode mode par drain-source check karo.</p></div>
-    <div class="finding"><b>3 · Fuse aur track</b><p>Fuse ura ho to pehle short dhoondo, sirf fuse badalne se dobara ur jayega. Jala hua track bhi dekho.</p></div>
-    <div class="warn">⚠️ <b>Safety:</b> Scan sirf andaza hai. Power on karne se pehle short check karo. Mains voltage par kaam sirf trained technician kare.</div>
-  </div>
+  <select id="boardKind">
+    <option value="auto">🤖 Board kis ka hai? — Auto pehchano</option>
+    <option value="computer">🖥️ Computer Motherboard</option>
+    <option value="laptop">💻 Laptop Board</option>
+    <option value="mobile">📱 Mobile Board</option>
+    <option value="inverter">⚡ Inverter / UPS Board</option>
+    <option value="tv">📺 TV Board</option>
+    <option value="smps">🔋 SMPS / Charger Board</option>
+  </select>
+  <div class="result" id="scanResult"></div>
 </section>
 
 <section class="card" id="wizard">
@@ -174,50 +178,141 @@ box.addEventListener('click',function(e){
   m.onclick=function(ev){ev.stopPropagation();toast('Nishan '+m.dataset.n+': is part ko multimeter se test karo');};
   box.appendChild(m);toast('Nishan lag gaya — is part ko test karo');
 });
-function looksLikeBoard(){
-  try{
-    var c=document.createElement('canvas');c.width=140;c.height=140;
-    var x=c.getContext('2d');x.drawImage(img,0,0,140,140);
-    var d=x.getImageData(0,0,140,140).data,n=140*140;
-    var board=0,white=0,dark=0,edge=0,gray=[];
-    for(var i=0;i<d.length;i+=4){
-      var r=d[i],g=d[i+1],b=d[i+2];
-      gray.push((r+g+b)/3);
-      if((g>r+15&&g>b+8)||(b>r+20&&b>g+10)||(r>g+35&&r>b+35&&r<190))board++;
-      if(r>200&&g>200&&b>200)white++;
-      if(r<70&&g<70&&b<70)dark++;
+function analyzePhoto(){
+  var W=220,H=Math.max(80,Math.round(220*img.naturalHeight/Math.max(1,img.naturalWidth)));
+  if(H>300){H=300;W=Math.round(300*img.naturalWidth/Math.max(1,img.naturalHeight));}
+  var c=document.createElement('canvas');c.width=W;c.height=H;
+  var x=c.getContext('2d');x.drawImage(img,0,0,W,H);
+  var d=x.getImageData(0,0,W,H).data,n=W*H;
+  var cnt={green:0,blue:0,red:0,dark:0,white:0,silver:0,copper:0,yellow:0,brown:0,edge:0};
+  var gray=new Float32Array(n),cls=new Uint8Array(n); //1 brown 2 dark 3 white
+  for(var i=0;i<n;i++){
+    var r=d[i*4],g=d[i*4+1],b=d[i*4+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b);
+    gray[i]=(r+g+b)/3;
+    if(g>r+12&&g>b+4&&g>45){cnt.green++;cls[i]=4;}
+    if(b>r+28&&b>g+14&&b>70){cnt.blue++;cls[i]=4;}
+    if(r>g+38&&r>b+38&&r>70&&r<205){cnt.red++;cls[i]=4;}
+    if(mx<52){cnt.dark++;cls[i]=2;}
+    if(mn>198){cnt.white++;cls[i]=3;}
+    if(mx-mn<26&&mx>105&&mx<215)cnt.silver++;
+    if(r>135&&g>62&&g<158&&b<95&&r>g+48)cnt.copper++;
+    if(r>158&&g>128&&b<112&&r>b+70)cnt.yellow++;
+    if(r>=34&&r<122&&r>g+14&&g>=b&&g<95){cnt.brown++;cls[i]=1;}
+  }
+  for(var yy=0;yy<H;yy++)for(var xx=1;xx<W;xx++)
+    if(Math.abs(gray[yy*W+xx]-gray[yy*W+xx-1])>34)cnt.edge++;
+  var f={};for(var k in cnt)f[k]=cnt[k]/n;
+  // board hai ya nahi
+  var isBoard = f.white<0.45 && (f.green>0.09||f.blue>0.05||f.red>0.09||(f.edge>0.15&&f.dark>0.10&&f.white<0.35));
+  // shak wali jaghen: 10x10 grid, har cell ka score
+  var COLS=10,ROWS=10,cells=[];
+  for(var cy=0;cy<ROWS;cy++)for(var cx=0;cx<COLS;cx++){
+    var x0=Math.floor(cx*W/COLS),x1=Math.floor((cx+1)*W/COLS),y0=Math.floor(cy*H/ROWS),y1=Math.floor((cy+1)*H/ROWS);
+    var br=0,dk=0,wh=0,gr=0,tot=0;
+    for(var py=y0;py<y1;py++)for(var px=x0;px<x1;px++){
+      var cl=cls[py*W+px];tot++;
+      if(cl===1)br++;else if(cl===2)dk++;else if(cl===3)wh++;else if(cl===4)gr++;
     }
-    for(var y=0;y<140;y++)for(var xx=1;xx<140;xx++){
-      if(Math.abs(gray[y*140+xx]-gray[y*140+xx-1])>35)edge++;
-    }
-    var br=board/n,wr=white/n,dr=dark/n,er=edge/n;
-    if(wr>0.45)return false;
-    if(br>0.10)return true;
-    if(er>0.16&&dr>0.12&&wr<0.35)return true;
-    return false;
-  }catch(e){return true;}
+    cells.push({cx:cx,cy:cy,brown:br/tot,dark:dk/tot,white:wh/tot,green:gr/tot,
+      score:(br/tot)*2.2+Math.max(0,(dk/tot)-0.45)*1.4+Math.max(0,(wh/tot)-0.5)*1.2});
+  }
+  // table/lakdi/keyboard wala hissa fault na bane: aas paas board (hara) hona chahiye
+  cells.forEach(function(cell){
+    var sum=0,cnt2=0;
+    cells.forEach(function(o){
+      if(Math.abs(o.cx-cell.cx)<=1&&Math.abs(o.cy-cell.cy)<=1){sum+=o.green;cnt2++;}
+    });
+    var neigh=sum/Math.max(1,cnt2);
+    if(cell.green<0.06||neigh<0.16)cell.score*=0.22;
+  });
+  cells.sort(function(a,b){return b.score-a.score;});
+  var spots=[];
+  for(var si=0;si<cells.length&&spots.length<3;si++){
+    var cell=cells[si];
+    if(cell.score<0.85)break;
+    var near=spots.some(function(sp){return Math.abs(sp.cx-cell.cx)<=2&&Math.abs(sp.cy-cell.cy)<=2;});
+    if(near)continue;
+    var kind=cell.brown>=0.20?'burnt':(cell.white>0.55?'leak':'darkpart');
+    spots.push({cx:cell.cx,cy:cell.cy,kind:kind,
+      x:(cell.cx+0.5)/COLS,y:(cell.cy+0.5)/ROWS,
+      brown:Math.round(cell.brown*100),dark:Math.round(cell.dark*100)});
+  }
+  // board ki qisam (photo ke rang/part se andaza)
+  var kind='generic',why='board ke rang aur part se pakki qisam saaf nahi hui';
+  if(f.yellow>0.015||f.copper>0.030){kind='smps';why='transformer/coil aur bare capacitor wali power board lagi';}
+  else if(f.blue>0.008&&f.green>0.07){kind='computer';why='neele RAM slot aur bara hara board dikha';}
+  else if(f.dark>0.34&&f.green<0.12&&f.silver>0.05){kind='mobile';why='chhota kala ghana board, chhote part aur shield dikhe';}
+  else if(f.red>0.11){kind='generic';why='lal rang ki PCB dikhi';}
+  else if(f.green>0.16&&f.silver>0.10){kind='tv';why='hara board, bare heatsink aur connector dikhe';}
+  else if(f.green>0.13){kind='generic';why='hara circuit board dikha';}
+  return {isBoard:isBoard,f:f,spots:spots,kind:kind,why:why};
+}
+var KIND={
+ computer:{n:'🖥️ Computer Motherboard',tests:['<b>24-pin aur CPU 4/8-pin</b> connector par voltage check karo (3.3V, 5V, 12V)','CPU ke aas paas ke <b>capacitor</b> phule to nahi — ye sab se aam fault hai','<b>RAM slot</b> saaf karo, RAM badal kar dekho, beep code suno','<b>CMOS battery</b> 3V hai ya nahi napo','Board par <b>short</b> check karo, khaas kar USB aur front panel hisse me']},
+ laptop:{n:'💻 Laptop Board',tests:['<b>Charging port</b> par 19V aa raha hai ya nahi napo','<b>3V/5V regulator</b> ki output check karo — dead laptop ki aam wajah','Battery connector aur <b>charging IC</b> ke aas paas short dekho','RAM saaf kar ke dobara lagao','Jala hua <b>MOSFET</b> diode mode par check karo']},
+ mobile:{n:'📱 Mobile Board',tests:['<b>Battery connector</b> par short check karo (multimeter beep)','<b>Charging IC</b> aur charging port ke pin dekho','Power button dabane par <b>current</b> kitna leta hai dekho','Pani gaya ho to <b>corrosion</b> saaf karo, khaas kar connector ke neeche','Garam hone wala <b>IC</b> hi aksar mujrim hota hai']},
+ inverter:{n:'⚡ Inverter / UPS Board',tests:['<b>MOSFET</b> drain-source diode mode par check karo — fuse urne ki sab se bari wajah','<b>Relay</b> ki click aur contact check karo','Battery par <b>12V/24V</b> aur charging voltage napo','<b>Transformer</b> ki winding continuity dekho','Bare <b>capacitor</b> phule ya leak to nahi']},
+ tv:{n:'📺 TV Board',tests:['Power board par <b>standby 5V</b> aa raha hai ya nahi napo','<b>Backlight driver</b> aur LED strip check karo — awaz hai, tasveer nahi to yehi hai','Power board ke <b>capacitor</b> phule to nahi dekho','Main board par <b>regulator IC</b> ki voltage napo','Fuse ura ho to pehle <b>short</b> dhoondo']},
+ smps:{n:'🔋 SMPS / Charger Board',tests:['<b>Fuse aur bridge rectifier</b> check karo','Bara <b>capacitor</b> (400V wala) phula ya sookha to nahi','<b>Switching IC/MOSFET</b> short check karo','<b>Optocoupler</b> aur feedback resistor dekho','Output par <b>short</b> ho to supply band ho jati hai']},
+ generic:{n:'🟩 Circuit Board',tests:['<b>Fuse</b> continuity check karo','Input par <b>voltage</b> aa raha hai ya nahi napo','<b>Capacitor</b> phule ya leak to nahi dekho','Jala ya garam <b>part</b> dhoondo, phir us ka short check karo','<b>Dry solder</b> joint dobara garam karo']}
+};
+function jagah(x,y){
+  var v=y<0.34?'upar':(y>0.67?'neeche':'darmiyan me');
+  var h=x<0.34?'bayein taraf':(x>0.67?'dayein taraf':'beech me');
+  return v+' '+h;
 }
 function runScan(){
   if(!hasPhoto){toast('Pehle camera ya gallery se board ki photo lagao');return;}
   box.classList.add('scanning');
-  document.getElementById('scanBtn').textContent='⏳ Scan ho raha hai…';
+  document.getElementById('scanBtn').textContent='⏳ Photo parhi ja rahi hai…';
   document.getElementById('scanResult').style.display='none';
+  document.querySelectorAll('.marker').forEach(function(m){m.remove();});marks=0;
   setTimeout(function(){
     box.classList.remove('scanning');
     document.getElementById('scanBtn').textContent='🔍 Dobara Scan';
-    if(!looksLikeBoard()){
-      var r=document.getElementById('scanResult');
-      r.innerHTML='<div class="finding" style="border-left-color:var(--danger)"><b>❌ Ye circuit board nahi lag raha</b><p>Is photo par fault report nahi banegi. Board ki saaf photo lo — inverter, UPS, mobile, TV ya SMPS board upar se seedha, roshni me, taake chip aur part saaf dikhen.</p></div>';
+    var a;
+    try{a=analyzePhoto();}catch(e){a=null;}
+    var r=document.getElementById('scanResult');
+    if(!a||!a.isBoard){
+      r.innerHTML='<div class="finding" style="border-left-color:var(--danger)"><b>❌ Ye circuit board nahi lag raha</b><p>Is photo par fault report nahi banegi. Board ki saaf photo lo — computer, laptop, mobile, inverter, TV ya SMPS board upar se seedha, roshni me, taake chip aur part saaf dikhen.</p></div>';
       r.style.display='block';
       toast('Board nahi mila — board ki photo lo');
       return;
     }
-    document.getElementById('scanResult').innerHTML=window._reportHTML;
-    document.getElementById('scanResult').style.display='block';
-    toast('Scan mukammal — neeche report dekho');
-  },2200);
+    var sel=document.getElementById('boardKind').value;
+    var kind=sel==='auto'?a.kind:sel;
+    var K=KIND[kind];
+    var html='<div class="finding" style="border-left-color:var(--acc)"><b>🔍 Board ki qisam: '+K.n+'</b><p>'+(sel==='auto'?'Photo se andaza: '+a.why+'. Galat lage to upar se qisam khud chun kar dobara scan karo.':'Aap ne khud chuna hai.')+'</p></div>';
+    if(a.spots.length){
+      html+='<div class="finding"><b>⚠️ Shak wali jaghen: '+a.spots.length+'</b><p>Photo par laal nishan wahi jaghen hain jahan rang badla / jala hua lag raha hai. Har nishan ko qareeb se dekho aur test karo.</p></div>';
+      a.spots.forEach(function(sp,i){
+        var t,p;
+        if(sp.kind==='burnt'){t='Jala / garam hua hissa lag raha hai';p='Is jagah ka rang bhura-kala ho gaya hai — zyada garam hone ya jalne ki nishani. Yahan ke part (MOSFET, resistor, IC) ko diode mode par check karo, track bhi dekho.';}
+        else if(sp.kind==='leak'){t='Safed nishan — leakage / corrosion shak';p='Safed jama hua nishan capacitor leak ya pani ki corrosion ho sakta hai. Saaf kar ke neeche ka track aur part check karo.';}
+        else{t='Kala part — jala ho sakta hai';p='Ye hissa bohat kala hai. Agar ye IC/MOSFET hai aur upar crack ya jala nishan hai to short check karo. Sirf rang se pakka nahi, test lazmi hai.';}
+        html+='<div class="finding"><b>'+(i+1)+' · '+t+'</b><p>Jagah: <b>'+jagah(sp.x,sp.y)+'</b>. '+p+'</p></div>';
+      });
+    }else{
+      html+='<div class="finding"><b>✅ Photo me jala hua saaf nahi dikha</b><p>Koi jala, bhura ya leak wala hissa photo me nazar nahi aya. Fault andar ho sakta hai — chip ya part andar se kharab photo se nahi dikhta. Neeche wale test kar ke confirm karo.</p></div>';
+    }
+    html+='<div class="finding"><b>🩺 Is board ke pehle test</b></div><ol class="steps">';
+    K.tests.forEach(function(t){html+='<li>'+t+'</li>';});
+    html+='</ol><div class="warn">⚠️ <b>Safety:</b> Ye report isi photo ko parh kar bani hai, andaza hai — pakka fault multimeter test se confirm hota hai. Power on karne se pehle short check karo. Mains voltage par kaam sirf trained technician kare.</div>';
+    r.innerHTML=html;r.style.display='block';
+    // nishan photo ke asal hisse par lagao
+    var br=box.getBoundingClientRect(),ir=img.getBoundingClientRect();
+    a.spots.forEach(function(sp,i){
+      var m=document.createElement('div');m.className='marker';m.dataset.n=i+1;marks=i+1;
+      m.style.left=(ir.left-br.left+sp.x*ir.width)+'px';
+      m.style.top=(ir.top-br.top+sp.y*ir.height)+'px';
+      m.title='Shak wali jagah '+(i+1);
+      m.onclick=function(ev){ev.stopPropagation();toast('Nishan '+(i+1)+': '+jagah(sp.x,sp.y)+' — is part ko test karo');};
+      box.appendChild(m);
+    });
+    r.scrollIntoView({behavior:'smooth',block:'nearest'});
+    toast('Scan mukammal — '+K.n.replace(/^[^ ]+ /,'')+' ki report tayyar');
+  },1600);
 }
-window._reportHTML=document.getElementById('scanResult').innerHTML;
 var WIZ={
  dead:{t:'Power section se shuru karo',c:'Fuse, input diode, regulator IC ya dry solder sab se pehle shak me hain.',s:['<b>Fuse</b> continuity check karo','Input par <b>voltage</b> aa raha hai ya nahi','Regulator ki <b>output pin</b> par voltage napo','Garam ya jala part dekho, phir short check karo']},
  fuse:{t:'Short circuit hai, fuse masoom hai',c:'MOSFET, bridge rectifier ya capacitor short hone se fuse urta hai.',s:['Power <b>band</b> kar ke short check karo','<b>MOSFET</b> drain-source diode mode par napo','<b>Bridge rectifier</b> ke charon diode check karo','Short mile baghair naya fuse <b>mat</b> lagao']},
