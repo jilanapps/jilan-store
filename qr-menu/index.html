@@ -5,20 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Jilan QR Menu — QR Scan Kar Ke Menu Dekhein</title>
 <meta name="description" content="Restaurant aur dukaan ke liye digital menu QR system. Rate kabhi bhi badlo, dobara print nahi karna parega.">
-<meta name="theme-color" content="#12100c">
+<meta name="theme-color" content="#fffaf2">
 <link rel="icon" href="icon-192.png">
 <style>
 :root{
-  --bg:#12100c; --bg2:#1a1712; --card:#211d16; --card2:#29241b;
-  --line:#3a3325; --text:#f5eedd; --muted:#b8ab8d; --faint:#8a7d63;
-  --amber:#f5a623; --amber2:#ffcf6b; --green:#2fbf71; --red:#e5534b;
-  --radius:18px; --shadow:0 10px 30px rgba(0,0,0,.45);
+  --bg:#fffaf2; --bg2:#fffdf8; --card:#ffffff; --card2:#fff3df;
+  --line:#f0e2c8; --text:#2b2113; --muted:#7a6a4f; --faint:#a08a64;
+  --amber:#e8890c; --amber2:#c96f02; --green:#1f9d57; --red:#d6453d;
+  --radius:18px; --shadow:0 8px 24px rgba(160,110,30,.12);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
 body{
   background:
-    radial-gradient(900px 420px at 85% -80px, rgba(245,166,35,.16), transparent 60%),
+    radial-gradient(900px 420px at 85% -80px, rgba(245,166,35,.20), transparent 60%),
     radial-gradient(700px 380px at -10% 30%, rgba(47,191,113,.08), transparent 60%),
     var(--bg);
   color:var(--text);
@@ -28,7 +28,7 @@ body{
 .wrap{max-width:560px;margin:0 auto;padding:0 14px 110px}
 header.top{
   position:sticky;top:0;z-index:30;margin:0 -14px;padding:12px 16px 10px;
-  background:rgba(18,16,12,.88);backdrop-filter:blur(12px);
+  background:rgba(255,250,242,.92);backdrop-filter:blur(12px);
   border-bottom:1px solid var(--line);
   display:flex;align-items:center;gap:12px;
 }
@@ -45,18 +45,18 @@ header.top{
   padding:4px 9px;border-radius:99px;background:var(--card);white-space:nowrap}
 .hero{
   margin-top:16px;border-radius:22px;padding:20px 18px;position:relative;overflow:hidden;
-  background:linear-gradient(150deg,#2b2110,#1d1810 55%,#16211a);
+  background:linear-gradient(150deg,#fff3da,#ffffff 55%,#eaf7ee);
   border:1px solid var(--line);box-shadow:var(--shadow);
 }
 .hero h2{margin:0 0 6px;font-size:24px;line-height:1.25}
 .hero h2 .hl{color:var(--amber2)}
 .hero p{margin:0;color:var(--muted);font-size:14px;line-height:1.55}
 .hero .points{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.point{font-size:12px;background:rgba(255,255,255,.06);border:1px solid var(--line);
+.point{font-size:12px;background:rgba(255,255,255,.75);border:1px solid var(--line);
   padding:6px 10px;border-radius:99px;color:var(--text)}
 .demo-banner{
   margin-top:14px;border:1px dashed var(--amber);color:var(--amber2);
-  background:rgba(245,166,35,.08);border-radius:14px;padding:11px 14px;font-size:13px;line-height:1.5;
+  background:#fff6e3;border-radius:14px;padding:11px 14px;font-size:13px;line-height:1.5;
 }
 section.view{display:none}
 section.view.active{display:block;animation:fade .25s ease}
@@ -81,12 +81,12 @@ textarea{resize:vertical;min-height:64px}
   transition:transform .08s ease, filter .15s ease;width:100%;
 }
 .btn:active{transform:scale(.98)}
-.btn-amber{background:linear-gradient(145deg,var(--amber2),var(--amber));color:#241a05;
+.btn-amber{background:linear-gradient(145deg,#ffb03a,var(--amber));color:#ffffff;
   box-shadow:0 8px 22px rgba(245,166,35,.30)}
-.btn-green{background:linear-gradient(145deg,#35d17f,#1f9d57);color:#04150b;
+.btn-green{background:linear-gradient(145deg,#2fbf71,#1f9d57);color:#ffffff;
   box-shadow:0 8px 22px rgba(47,191,113,.28)}
 .btn-ghost{background:var(--card2);color:var(--text);border:1px solid var(--line)}
-.btn-red{background:rgba(229,83,75,.14);color:#ff9a93;border:1px solid rgba(229,83,75,.45)}
+.btn-red{background:#fdeceb;color:#c0392b;border:1px solid rgba(229,83,75,.45)}
 .btn-sm{padding:9px 12px;font-size:13px;border-radius:11px;width:auto}
 .btn[disabled]{opacity:.5;pointer-events:none}
 .mt{margin-top:14px}.mt8{margin-top:8px}
@@ -94,7 +94,7 @@ textarea{resize:vertical;min-height:64px}
 .pills::-webkit-scrollbar{display:none}
 .pill{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:var(--muted);
   padding:8px 14px;border-radius:99px;font-size:13px;cursor:pointer;font-family:inherit}
-.pill.on{background:var(--amber);color:#241a05;border-color:var(--amber);font-weight:700}
+.pill.on{background:var(--amber);color:#ffffff;border-color:var(--amber);font-weight:700}
 .search{margin-top:14px;position:relative}
 .search input{padding-left:42px;border-radius:99px}
 .search span{position:absolute;left:15px;top:50%;transform:translateY(-50%);opacity:.7}
@@ -102,11 +102,11 @@ textarea{resize:vertical;min-height:64px}
 @media(max-width:360px){.menu-grid{grid-template-columns:1fr}}
 .item{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
   overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column}
-.item .ph{height:104px;background:linear-gradient(145deg,#33291a,#211c13);
+.item .ph{height:104px;background:linear-gradient(145deg,#fff1d6,#ffe7bd);
   display:flex;align-items:center;justify-content:center;font-size:52px;position:relative}
 .item .ph img{width:100%;height:100%;object-fit:cover}
 .item .cat-tag{position:absolute;top:8px;left:8px;font-size:10px;font-weight:700;
-  background:rgba(0,0,0,.55);color:var(--amber2);padding:3px 8px;border-radius:99px}
+  background:rgba(255,255,255,.9);color:var(--amber2);padding:3px 8px;border-radius:99px}
 .item .body{padding:11px 12px 12px;display:flex;flex-direction:column;gap:3px;flex:1}
 .item .name{font-weight:700;font-size:15px;line-height:1.3}
 .item .desc{font-size:12px;color:var(--muted);line-height:1.45;flex:1}
@@ -117,24 +117,24 @@ textarea{resize:vertical;min-height:64px}
   border-radius:99px;padding:2px}
 .qty button{width:28px;height:28px;border-radius:50%;border:none;cursor:pointer;
   background:var(--card2);color:var(--text);font-size:16px;font-weight:700;line-height:1}
-.qty button.plus{background:var(--amber);color:#241a05}
+.qty button.plus{background:var(--amber);color:#ffffff}
 .qty b{min-width:20px;text-align:center;font-size:14px}
 .item.out{opacity:.55}
-.out-tag{font-size:11px;color:#ff9a93;font-weight:700}
+.out-tag{font-size:11px;color:#c0392b;font-weight:700}
 .empty{text-align:center;color:var(--muted);padding:34px 16px;font-size:14px;line-height:1.6}
 .cartbar{
   position:fixed;left:50%;transform:translateX(-50%);bottom:86px;z-index:40;
   width:calc(100% - 28px);max-width:532px;display:none;
 }
 .cartbar.show{display:block}
-.cartbar .inner{background:linear-gradient(145deg,#35d17f,#1f9d57);color:#04150b;
+.cartbar .inner{background:linear-gradient(145deg,#2fbf71,#1f9d57);color:#ffffff;
   border-radius:16px;padding:13px 16px;display:flex;align-items:center;gap:10px;
-  box-shadow:0 14px 34px rgba(0,0,0,.5);cursor:pointer;border:none;width:100%;
+  box-shadow:0 14px 34px rgba(31,157,87,.35);cursor:pointer;border:none;width:100%;
   font-family:inherit;font-size:15px;font-weight:800;text-align:left}
 .cartbar .tot{margin-left:auto;font-size:17px}
 nav.tabs{
   position:fixed;left:0;right:0;bottom:0;z-index:50;
-  background:rgba(20,17,12,.94);backdrop-filter:blur(14px);
+  background:rgba(255,255,255,.95);backdrop-filter:blur(14px);
   border-top:1px solid var(--line);padding:8px 6px calc(8px + env(safe-area-inset-bottom));
 }
 nav.tabs .in{max-width:560px;margin:0 auto;display:flex}
@@ -144,14 +144,14 @@ nav.tabs button{
   display:flex;flex-direction:column;align-items:center;gap:3px;
 }
 nav.tabs button .ic{font-size:20px;line-height:1}
-nav.tabs button.on{color:var(--amber2);background:rgba(245,166,35,.10)}
+nav.tabs button.on{color:var(--amber2);background:#fff1d6}
 body.customer nav.tabs{display:none}
 body.customer .wrap{padding-bottom:120px}
 body.customer .cartbar{bottom:18px}
 .manage-row{display:flex;gap:12px;align-items:center;background:var(--card);
   border:1px solid var(--line);border-radius:16px;padding:11px 12px;margin-bottom:10px}
 .manage-row .thumb{width:52px;height:52px;border-radius:12px;flex:0 0 auto;overflow:hidden;
-  background:linear-gradient(145deg,#33291a,#211c13);display:flex;align-items:center;
+  background:linear-gradient(145deg,#fff1d6,#ffe7bd);display:flex;align-items:center;
   justify-content:center;font-size:28px}
 .manage-row .thumb img{width:100%;height:100%;object-fit:cover}
 .manage-row .info{flex:1;min-width:0}
@@ -165,11 +165,11 @@ body.customer .cartbar{bottom:18px}
 .qr-box .qr-foot{font-size:12px;color:#6b5f45;margin-top:12px;line-height:1.5}
 .note{font-size:13px;color:var(--muted);line-height:1.6}
 .note b{color:var(--text)}
-.warn{border:1px solid rgba(229,83,75,.5);background:rgba(229,83,75,.10);color:#ffb3ad;
+.warn{border:1px solid rgba(214,69,61,.45);background:#fdeceb;color:#a93226;
   border-radius:14px;padding:11px 14px;font-size:13px;line-height:1.55;margin-top:12px;display:none}
 .toast{
   position:fixed;left:50%;bottom:170px;transform:translateX(-50%) translateY(20px);
-  background:#2e2a20;color:var(--text);border:1px solid var(--line);
+  background:#2b2113;color:#ffffff;border:1px solid var(--line);
   padding:11px 18px;border-radius:99px;font-size:14px;font-weight:600;z-index:80;
   opacity:0;pointer-events:none;transition:.25s;box-shadow:var(--shadow);
   max-width:calc(100% - 40px);text-align:center;
@@ -203,7 +203,7 @@ footer.copy b{color:var(--muted)}
       <h1 id="topTitle">Jilan QR Menu</h1>
       <div class="sub" id="topSub">QR scan karo, menu dekho, order karo</div>
     </div>
-    <span class="ver">v1.0</span>
+    <span class="ver">v1.1</span>
   </header>
 
   <!-- ============ CUSTOMER / MENU VIEW ============ -->
@@ -775,19 +775,19 @@ $("downloadPosterBtn").onclick=function(){
   c.width=W;c.height=H;
   var x=c.getContext("2d");
   var g=x.createLinearGradient(0,0,0,H);
-  g.addColorStop(0,"#1d1810"); g.addColorStop(1,"#12100c");
+  g.addColorStop(0,"#fff6e3"); g.addColorStop(1,"#ffffff");
   x.fillStyle=g; x.fillRect(0,0,W,H);
-  x.strokeStyle="#f5a623"; x.lineWidth=6;
+  x.strokeStyle="#e8890c"; x.lineWidth=6;
   x.strokeRect(36,36,W-72,H-72);
   x.textAlign="center";
-  x.fillStyle="#f5eedd";
+  x.fillStyle="#2b2113";
   x.font="800 64px 'Segoe UI',sans-serif";
   wrapText(x,state.shop.name,W/2,150,W-160,74,2);
-  x.fillStyle="#ffcf6b";
+  x.fillStyle="#c96f02";
   x.font="700 44px 'Segoe UI',sans-serif";
   x.fillText("📱 Scan Kar Ke Menu Dekhein",W/2,330);
   x.font="400 34px 'Segoe UI',sans-serif";
-  x.fillStyle="#b8ab8d";
+  x.fillStyle="#7a6a4f";
   x.fillText("Rate aur menu aap ke phone par",W/2,385);
   var qrC=drawQrCanvas(currentQr,760,36);
   var qx=(W-qrC.width)/2;
@@ -795,13 +795,13 @@ $("downloadPosterBtn").onclick=function(){
   roundRect(x,qx-24,430,qrC.width+48,qrC.height+48,28); x.fill();
   x.drawImage(qrC,qx,454);
   var y=454+qrC.height+110;
-  x.fillStyle="#f5eedd"; x.font="700 38px 'Segoe UI',sans-serif";
+  x.fillStyle="#2b2113"; x.font="700 38px 'Segoe UI',sans-serif";
   x.fillText("WhatsApp par order bhi bhej sakte hain",W/2,y);
   if(state.shop.phone){
-    x.fillStyle="#ffcf6b"; x.font="800 44px 'Segoe UI',sans-serif";
+    x.fillStyle="#c96f02"; x.font="800 44px 'Segoe UI',sans-serif";
     x.fillText("📞 "+state.shop.phone,W/2,y+64);
   }
-  x.fillStyle="#8a7d63"; x.font="400 28px 'Segoe UI',sans-serif";
+  x.fillStyle="#a08a64"; x.font="400 28px 'Segoe UI',sans-serif";
   x.fillText("Jilan QR Menu · Jilan Apps Official",W/2,H-70);
   downloadCanvas(c,"jilan-qr-menu-poster.png");
   toast("Poster download ho gaya, print kar lo 🖨️");
