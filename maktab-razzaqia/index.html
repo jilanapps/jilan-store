@@ -76,11 +76,11 @@ footer{text-align:center;color:var(--muted);font-size:11.5px;margin-top:24px;lin
  <div class="card loginbox" id="loginCard">
   <button class="btn" onclick="showLogin()">🔐 Admin Login</button>
   <div id="loginForm" class="hide" style="text-align:left">
-   <label>Admin Gmail</label><input id="loginEmail" type="email" value="jilanappsofficial@gmail.com" autocomplete="username">
+   <label>Admin Number</label><input id="loginNumber" type="tel" inputmode="tel" autocomplete="tel" placeholder="Apna mobile number likhein">
    <label>Admin Password</label><input id="loginPin" type="password" autocomplete="current-password" placeholder="Password likhein">
    <button class="btn" id="loginBtn" onclick="doLogin()">Login Karein</button>
    <button class="btn ghost" onclick="doReset()">Pehli Dafa Password Banayein / Bhool Gaye?</button>
-   <p class="muted" id="loginHint">Admin account band hai, naya admin nahi ban sakta. Pehli dafa password banane ke liye upar wala button dabayein, link Gmail par ayega.</p>
+   <p class="muted" id="loginHint">Apna number aur Admin password likh kar Login karein.</p>
   </div>
  </div>
  <div class="card hide" id="sessionCard"><h3 id="sessionTitle"></h3><p class="muted" id="sessionText"></p>
@@ -156,7 +156,7 @@ footer{text-align:center;color:var(--muted);font-size:11.5px;margin-top:24px;lin
   <label class="btn ghost" style="text-align:center;margin-top:14px;cursor:pointer">⬆️ Import Data<input type="file" accept=".json" class="hide" onchange="importData(this)"></label></div>
   <button class="btn red" id="resetBtn" onclick="resetDemo()">Sab Data Khatam Karein</button>
   <p class="muted">Data online save hota hai. Admin jis phone par login kare, wohi record milega.</p></div>
- <div class="card"><h3>ℹ️ About</h3> <div class="kv"><span>Mojooda Version</span><b id="curVersion">2.2</b></div>
+ <div class="card"><h3>ℹ️ About</h3> <div class="kv"><span>Mojooda Version</span><b id="curVersion">2.3</b></div>
  <div class="kv"><span>Update</span><b id="updateStatus">Check karne ke liye button dabayein</b></div>
  <button class="btn ghost" id="checkUpdateBtn" onclick="checkUpdate(true)">🔄 Update Check Karein</button>
  <a class="btn gold hide" id="updateBtn" href="https://jilanapps.github.io/jilan-store/maktab-razzaqia/maktab-razzaqia.apk" download="maktab-razzaqia.apk" target="_blank" rel="noopener" onclick="toast('⬇️ Naya version download ho raha hai')" style="text-align:center;text-decoration:none">⬇️ Naya Version Update Karein</a></div>
@@ -210,27 +210,26 @@ const ADMIN_EMAIL='jilanappsofficial@gmail.com';
 const FS='https://firestore.googleapis.com/v1/projects/jilan-chat/databases/(default)/documents';
 let authTok=localStorage.getItem('mr_tok')||'', authRef=localStorage.getItem('mr_ref')||'';
 let onlineTimer=null;
-function showLogin(){$('loginForm').classList.toggle('hide')}
+function showLogin(){$('loginForm').classList.toggle('hide');let n=localStorage.getItem('mr_admin_number');if(n)$('loginNumber').value=n}
 async function authCall(path,body){
  let r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:'+path+'?key='+FB_KEY,
   {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
  let d=await r.json(); if(!r.ok)throw new Error((d.error&&d.error.message)||'error'); return d}
 function authErr(e){let m=String(e.message||e);
  if(m.includes('EMAIL_EXISTS'))return 'Account pehle se bana hai, Login karein';
- if(m.includes('INVALID_LOGIN_CREDENTIALS')||m.includes('INVALID_PASSWORD')||m.includes('EMAIL_NOT_FOUND'))return 'Gmail ya password ghalat hai';
+ if(m.includes('INVALID_LOGIN_CREDENTIALS')||m.includes('INVALID_PASSWORD')||m.includes('EMAIL_NOT_FOUND'))return 'Password ghalat hai';
  if(m.includes('WEAK_PASSWORD'))return 'Password kam az kam 6 harf ka rakhein';
  if(m.includes('TOO_MANY_ATTEMPTS'))return 'Bohat koshishein ho gayi hain, kuch dair baad koshish karein';
  return 'Masla aa gaya, internet check kar ke dobara koshish karein'}
-async function doSignup(){let em=$('loginEmail').value.trim().toLowerCase(),pw=$('loginPin').value;
- if(em!==ADMIN_EMAIL)return toast('❌ Admin account sirf '+ADMIN_EMAIL+' se banega');
+async function doSignup(){let em=ADMIN_EMAIL,pw=$('loginPin').value;
  if(pw.length<6)return toast('❌ Password kam az kam 6 harf ka rakhein');
  try{let d=await authCall('signUp',{email:em,password:pw,returnSecureToken:true});
   await authCall('sendOobCode',{requestType:'VERIFY_EMAIL',idToken:d.idToken});
-  toast('📧 Gmail par tasdeeqi link bheja hai');alert('Admin account ban gaya hai.\n\n'+em+' par tasdeeqi link bheja hai. Gmail khol kar link dabayein, phir yahan Login karein.');
+  toast('📧 Tasdeeqi link bheja hai');alert('Admin account ban gaya hai.\n\nTasdeeqi link dabaa kar phir yahan Login karein.');
  }catch(e){toast('❌ '+authErr(e))}}
-async function doReset(){let em=$('loginEmail').value.trim().toLowerCase();
+async function doReset(){let em=ADMIN_EMAIL;
  try{await authCall('sendOobCode',{requestType:'PASSWORD_RESET',email:em});
-  toast('📧 Password badalne ka link Gmail par bheja hai')}catch(e){toast('❌ '+authErr(e))}}
+  toast('📧 Password badalne ka link bheja hai')}catch(e){toast('❌ '+authErr(e))}}
 async function refreshToken(){
  if(!authRef)return false;
  try{let r=await fetch('https://securetoken.googleapis.com/v1/token?key='+FB_KEY,{method:'POST',
@@ -262,8 +261,11 @@ async function pushOnline(){
  return r.ok}
 function queueOnlineSave(){if(role!=='admin')return;
  clearTimeout(onlineTimer);onlineTimer=setTimeout(()=>{pushOnline()},800)}
-async function doLogin(){let em=$('loginEmail').value.trim().toLowerCase(),pw=$('loginPin').value;
- if(em!==ADMIN_EMAIL)return toast('❌ Sirf Admin Gmail se login hoga');
+async function doLogin(){let em=ADMIN_EMAIL,pw=$('loginPin').value;
+ let num=String($('loginNumber').value||'').replace(/\D/g,'');
+ if(num.startsWith('92'))num='0'+num.slice(2);
+ if(!/^03\d{9}$/.test(num))return toast('❌ Apna sahi mobile number likhein');
+ localStorage.setItem('mr_admin_number',num);
  $('loginBtn').textContent='Login ho raha hai...';
  try{let d=await authCall('signInWithPassword',{email:em,password:pw,returnSecureToken:true});
   authTok=d.idToken;authRef=d.refreshToken;
@@ -271,7 +273,7 @@ async function doLogin(){let em=$('loginEmail').value.trim().toLowerCase(),pw=$(
   let me=await authCall('lookup',{idToken:authTok});
   let verified=me.users&&me.users[0]&&me.users[0].emailVerified;
   if(!verified){await authCall('sendOobCode',{requestType:'VERIFY_EMAIL',idToken:authTok}).catch(()=>{});
-   toast('📧 Pehle Gmail tasdeeq karein');alert('Gmail ki tasdeeq baqi hai.\n\n'+em+' par tasdeeqi link dobara bheja hai. Link dabaa kar phir Login karein.');
+   toast('📧 Pehle tasdeeq karein');alert('Tasdeeq baqi hai.\n\nTasdeeqi link dobara bheja hai. Link dabaa kar phir Login karein.');
    $('loginBtn').textContent='Login Karein';return}
   role='admin';
   let ok=await loadOnline();
@@ -506,7 +508,7 @@ function saveSettings(){if(role!=='admin')return toast('Sirf Admin settings bada
  save();renderAll();toast('✅ Settings save ho gayi')}
 function resetDemo(){if(role!=='admin')return;if(!confirm('Sab bachay aur attendance khatam kar dein? Online record bhi khali ho jayega.'))return;
  DB.students=[];DB.attendance={};save();renderAll();toast('Sab data khatam ho gaya')}
-const APP_VERSION_CODE=9, APP_VERSION_NAME='2.2';
+const APP_VERSION_CODE=10, APP_VERSION_NAME='2.3';
 function checkUpdate(manual){
  let st=$('updateStatus'),btn=$('updateBtn'),chk=$('checkUpdateBtn');
  if(st)st.textContent='Check ho raha hai...';
