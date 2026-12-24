@@ -2118,7 +2118,7 @@ html:not(.light) .pg-d:not(.pg-cap) .pg-ref{color:#BBF7D0}
 <button class="sheet-btn" onclick="show('help')">💬 &nbsp;Madad Box</button>
 <button class="sheet-btn" onclick="show('donation')">💰 &nbsp;Donation</button>
 <button class="sheet-btn" onclick="openShare()">📣 &nbsp;Share App</button>
-<a class="sheet-btn" href="https://jilanapps.github.io/jilan-store/bdbs/" target="_blank" rel="noopener">🌐 &nbsp;Website</a>
+<a class="sheet-btn" href="https://jilanapps.github.io/jilan-store/blood-donors/" target="_blank" rel="noopener">🌐 &nbsp;Website</a>
 <button class="sheet-btn" onclick="openOtherApps()">📱 &nbsp;Our Other Apps</button>
 <button class="sheet-btn" onclick="show('psca')">🩸 &nbsp;PSCA Blood Bank</button>
 <button class="sheet-btn" onclick="show('sops')">📋 &nbsp;Donor Guidelines (SOPs)</button>
@@ -3152,7 +3152,7 @@ else { document.addEventListener("DOMContentLoaded", __i18nInit); }
 </script>
 <script>
 /* ================= BDBS app ================= */
-var SITE_BASE = 'https://jilanapps.github.io/jilan-store/bdbs/';
+var SITE_BASE = 'https://jilanapps.github.io/jilan-store/blood-donors/';
 var CFG = (window.BDBS_FIREBASE_CONFIG || {});
 var CONFIGURED = !!(CFG.apiKey && CFG.apiKey.indexOf('PASTE') !== 0);
 var FB_OK = false, db = null, auth = null;
@@ -4226,7 +4226,7 @@ function reqProgress(st){
 function shareRequest(id){
   var r = (window._reqById || {})[id];
   if (!r) return;
-  var txt = '\uD83E\uDE78 Blood ki zaroorat hai \u2014 ' + (r.group||'') + ' (' + (r.units||1) + ' unit(s))\nHospital: ' + (r.hospital||'') + '\nPatient: ' + (r.name||r.firstName||'Patient') + '\nPhone: ' + (r.phone||'') + (v69ReqDate(r) ? '\nDate: ' + v69ReqDate(r) : '') + '\nRequest No.: ' + (r.reqNo||'') + '\nApp: https://jilanapps.github.io/jilan-store/bdbs/' + '\n\u2014 Basti Dawa Blood Society';
+  var txt = '\uD83E\uDE78 Blood ki zaroorat hai \u2014 ' + (r.group||'') + ' (' + (r.units||1) + ' unit(s))\nHospital: ' + (r.hospital||'') + '\nPatient: ' + (r.name||r.firstName||'Patient') + '\nPhone: ' + (r.phone||'') + (v69ReqDate(r) ? '\nDate: ' + v69ReqDate(r) : '') + '\nRequest No.: ' + (r.reqNo||'') + '\nApp: https://jilanapps.github.io/jilan-store/blood-donors/' + '\n\u2014 Basti Dawa Blood Society';
   if (navigator.share) { navigator.share({text: txt}).catch(function(){}); return; }
   try { window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank'); }
   catch(e) {
@@ -7814,7 +7814,7 @@ function v69ReqDate(r){ /* v69: request date for poster/share — '20 Nov 2026';
   return d.getDate() + ' ' + months[d.getMonth()] + ' ' + d.getFullYear();
 }
 function posterText(r){ /* v57-D: share text for a request poster — never includes CNIC */
-  return '🩸 Blood needed — ' + (r.group||'') + ' (' + (r.units||1) + ' unit(s))\nHospital: ' + (r.hospital||'') + '\nPatient: ' + (r.name||r.firstName||'Patient') + '\nPhone: ' + (r.phone||'') + (v69ReqDate(r) ? '\nDate: ' + v69ReqDate(r) : '') + '\nRequest No.: ' + (r.reqNo||'') + '\nApp: https://jilanapps.github.io/jilan-store/bdbs/' + '\n— Basti Dawa Blood Society';
+  return '🩸 Blood needed — ' + (r.group||'') + ' (' + (r.units||1) + ' unit(s))\nHospital: ' + (r.hospital||'') + '\nPatient: ' + (r.name||r.firstName||'Patient') + '\nPhone: ' + (r.phone||'') + (v69ReqDate(r) ? '\nDate: ' + v69ReqDate(r) : '') + '\nRequest No.: ' + (r.reqNo||'') + '\nApp: https://jilanapps.github.io/jilan-store/blood-donors/' + '\n— Basti Dawa Blood Society';
 }
 function shareRequestPoster(id){ /* v57-D: poster IMAGE (not text) — same html2canvas approach as the certificate */
   var r = (window._reqById || {})[id];
@@ -7833,7 +7833,7 @@ function shareRequestPoster(id){ /* v57-D: poster IMAGE (not text) — same html
     + '<div style="font-size:20px">' + esc(r.units||1) + ' unit(s)</div>'
     + '<div style="font-size:18px;margin-top:16px;line-height:1.7;overflow-wrap:anywhere">Patient: ' + esc(r.name||r.firstName||'Patient') + '<br>Hospital: ' + esc(r.hospital||'') + '<br>City: ' + esc(r.city||'') + '<br>Phone: ' + esc(r.phone||'') + '<br>Request No.: ' + esc(r.reqNo||'') + (v69ReqDate(r) ? '<br>Date: ' + esc(v69ReqDate(r)) : '') + '</div>'
     + '<div style="font-size:22px;font-weight:800;color:#F5C518;margin-top:22px">Donate Blood • Receive Blood • Save Lives</div>'
-    + '<div style="font-size:13px;margin-top:16px;color:#9FB3D1">App: jilanapps.github.io/jilan-store/bdbs</div>';
+    + '<div style="font-size:13px;margin-top:16px;color:#9FB3D1">App: jilanapps.github.io/jilan-store/blood-donors</div>';
   document.body.appendChild(d);
   window.html2canvas(d, {scale:2, backgroundColor:'#0F172A', useCORS:true}).then(function(canvas){
     try { d.remove(); } catch(e){}
@@ -7890,7 +7890,7 @@ var DAILY_POSTER_BANK = [
   {t:'Aik atiya, kai zindagiyan', x:'Aap ka aik atiya kai zindagiyan bacha sakta hai. Aaj atiya dein — kal kisi ko aap ki zaroorat par sakti hai.'},
   {t:'Khoon atiya — naik kaam', x:'Khoon atiya karna aik naik kaam hai — is se kisi ki zindagi bachti hai aur dil ko sukoon milta hai. Aaj hi atiya dein.'}
 ];
-var DAILY_APP_LINK = 'https://jilanapps.github.io/jilan-store/bdbs/';
+var DAILY_APP_LINK = 'https://jilanapps.github.io/jilan-store/blood-donors/';
 function dailyPosterToday(){
   var now = new Date();
   var start = new Date(now.getFullYear(), 0, 0);
@@ -8047,7 +8047,7 @@ function renderDailyPoster(){
     + '<div class="pg-ref"><span dir="ltr">' + esc(p.ref) + '</span><span class="pg-ref-ur" dir="rtl">' + pgRefUrHtml(p.refUr) + '</span></div>'
     + '<div class="pg-blood"><div class="pg-blabel">' + drop + ' Blood donation \u00b7 <span class="pg-u">خون کا عطیہ</span></div>'
     + '<div class="pg-ben" dir="ltr">' + esc(bl.en) + '</div><div class="pg-bur" dir="rtl" lang="ur">' + esc(bl.ur) + '</div></div>'
-    + '<div class="pg-foot">Basti Dawa Blood Society \u00b7 jilanapps.github.io/jilan-store/bdbs</div>'
+    + '<div class="pg-foot">Basti Dawa Blood Society \u00b7 jilanapps.github.io/jilan-store/blood-donors</div>'
     + '</div></div>'
     + '<div class="pg-actions"><button class="btn" onclick="shareDailyPoster()">Share</button><button class="btn ghost" onclick="shareDailyPoster(\'save\')">Save image</button></div>'
     + '<div id="dailyPosterMsg" class="mut small" style="text-align:center"></div>'
@@ -8147,7 +8147,7 @@ function thanksPosterShareText(){
   if ((t.units||0) > 0) s += ' ne ' + t.units + ' unit khoon ka atiya diya';
   else s += ' ne khoon ka atiya diya';
   if (t.dateStr) s += ' (' + fmtD(t.dateStr) + ')';
-  s += '.\nBasti Dawa Blood Society aap ki shukrguzaar hai.\nDonate Blood • Receive Blood • Save Lives.\nApp: https://jilanapps.github.io/jilan-store/bdbs/';
+  s += '.\nBasti Dawa Blood Society aap ki shukrguzaar hai.\nDonate Blood • Receive Blood • Save Lives.\nApp: https://jilanapps.github.io/jilan-store/blood-donors/';
   return s;
 }
 function shareThanksPoster(){
@@ -8165,7 +8165,7 @@ function shareThanksPoster(){
     + '<div style="font-size:22px;font-weight:700;margin-top:14px">' + esc(t.name||'') + '</div>'
     + '<div style="font-size:19px;line-height:1.8;margin-top:10px;color:#D7DEEB">' + ((t.units||0) > 0 ? esc(t.units) + ' unit khoon ka atiya' : 'Khoon ka atiya') + '<br>' + esc(t.dateStr ? fmtD(t.dateStr) : '') + '</div>'
     + '<div style="font-size:22px;font-weight:800;color:#F5C518;margin-top:22px">Donate Blood • Receive Blood • Save Lives</div>'
-    + '<div style="font-size:13px;margin-top:16px;color:#9FB3D1">App: jilanapps.github.io/jilan-store/bdbs</div>';
+    + '<div style="font-size:13px;margin-top:16px;color:#9FB3D1">App: jilanapps.github.io/jilan-store/blood-donors</div>';
   document.body.appendChild(d);
   window.html2canvas(d, {scale:2, backgroundColor:'#0F172A', useCORS:true}).then(function(canvas){
     try { d.remove(); } catch(e){}
