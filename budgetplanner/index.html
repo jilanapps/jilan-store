@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Jilan Budget Planner — Mahina Budget Asaan</title>
+<meta name="description" content="Salary dalo, budget khud bant jaye. Roz ka kharch, category warning, bachat goal aur kiraya bill ki yaad dahani. Data sirf aap ke phone par.">
+<link rel="icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--bg:#f4f7f4;--card:#fff;--ink:#14231a;--mut:#5c6f63;--grn:#0e7a4d;--grn2:#0a5c3a;--gold:#c9a227;--yel:#e8a100;--red:#d43a2f;--line:#e2eae3;--rad:18px}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);max-width:560px;margin:0 auto;padding-bottom:96px}
+header{background:linear-gradient(150deg,#0a5c3a,#0e7a4d 60%,#12995f);color:#fff;padding:22px 18px 26px;border-radius:0 0 26px 26px;position:relative;overflow:hidden}
+header:after{content:"";position:absolute;right:-50px;top:-50px;width:170px;height:170px;border-radius:50%;background:rgba(255,255,255,.08)}
+header h1{font-size:24px;letter-spacing:.2px}
+header p{opacity:.88;font-size:13.5px;margin-top:3px}
+.demoTag{display:inline-block;background:var(--gold);color:#231a00;font-weight:700;font-size:12px;padding:3px 10px;border-radius:20px;margin-top:10px}
+main{padding:16px 14px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--rad);padding:16px;margin-bottom:14px;box-shadow:0 2px 10px rgba(10,60,40,.05)}
+.card h2{font-size:16.5px;margin-bottom:10px}
+.mut{color:var(--mut);font-size:13px}
+.big{font-size:40px;font-weight:800;color:var(--grn2);line-height:1.1}
+.row{display:flex;gap:10px;align-items:center}
+.row>*{min-width:0}
+.grow{flex:1}
+input,select,textarea{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:12px;font-size:15.5px;background:#fbfdfb;color:var(--ink);font-family:inherit}
+input:focus,select:focus{outline:2px solid #9fd8bb;border-color:var(--grn)}
+label{font-size:13px;color:var(--mut);display:block;margin:10px 0 5px;font-weight:600}
+button{font-family:inherit;cursor:pointer;border:none;border-radius:12px;font-weight:700}
+.btn{background:var(--grn);color:#fff;padding:13px 18px;font-size:15.5px;width:100%}
+.btn:active{background:var(--grn2)}
+.btn2{background:#e8f3ec;color:var(--grn2);padding:11px 14px;font-size:14px}
+.btnGold{background:var(--gold);color:#231a00;padding:13px 18px;font-size:15.5px;width:100%}
+.btnDanger{background:#fdeceb;color:var(--red);padding:8px 12px;font-size:13px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;text-align:center}
+.grid3 .n{font-size:18px;font-weight:800}
+.grid3 .l{font-size:11.5px;color:var(--mut);margin-top:2px}
+.cat{padding:12px 0;border-bottom:1px solid var(--line)}
+.cat:last-child{border-bottom:none}
+.bar{height:10px;background:#e9f0ea;border-radius:6px;overflow:hidden;margin-top:7px}
+.bar i{display:block;height:100%;border-radius:6px;background:var(--grn);transition:width .4s}
+.bar i.warn{background:var(--yel)} .bar i.over{background:var(--red)}
+.pill{font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:14px;background:#e8f3ec;color:var(--grn2);white-space:nowrap}
+.pill.warn{background:#fff3d6;color:#8a5d00}.pill.over{background:#fdeceb;color:var(--red)}
+.exp{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+.exp:last-child{border-bottom:none}
+.exp .amt{font-weight:800;white-space:nowrap}
+.icon{width:40px;height:40px;border-radius:12px;background:#e8f3ec;display:flex;align-items:center;justify-content:center;font-size:19px;flex:none}
+.bill{display:flex;gap:10px;align-items:center;background:#fff8e6;border:1px solid #f0dfae;border-radius:14px;padding:12px;margin-bottom:10px}
+.bill.soon{background:#fdeceb;border-color:#f3c2bd}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;max-width:560px;margin:0 auto;z-index:20;padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{flex:1;background:none;padding:9px 2px 8px;font-size:11.5px;color:var(--mut);border-radius:0}
+nav.tabs button b{display:block;font-size:20px;margin-bottom:1px}
+nav.tabs button.on{color:var(--grn2)}
+.view{display:none}.view.on{display:block}
+footer{text-align:center;color:var(--mut);font-size:12px;padding:18px 16px 6px;line-height:1.7}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:92px;background:#14231a;color:#fff;padding:11px 18px;border-radius:24px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .3s;z-index:50;max-width:92%;text-align:center}
+.toast.show{opacity:1}
+.chartRow{display:flex;align-items:center;gap:9px;margin:9px 0;font-size:13px}
+.chartRow .nm{width:104px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chartRow .bar{flex:1;margin:0}
+.chartRow .vl{width:82px;text-align:right;font-weight:700;flex:none}
+h3.sec{font-size:15px;margin:4px 2px 10px}
+.del{background:none;color:var(--red);font-size:17px;padding:4px 6px;flex:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>💰 Jilan Budget Planner</h1>
+  <p>Salary dalo, budget khud bant jaye. Mahina asaan guzre.</p>
+  <span class="demoTag" id="demoTag" style="display:none">DEMO DATA — samajhne ke liye</span>
+</header>
+<main>
+
+<!-- GHAR -->
+<section class="view on" id="v-home">
+  <div id="billAlerts"></div>
+  <div class="card" style="text-align:center">
+    <div class="mut" style="font-weight:700">AAJ KITNA KHARCH KAR SAKTE HAIN</div>
+    <div class="big" id="todayLimit">Rs 0</div>
+    <div class="mut" id="todayNote"></div>
+  </div>
+  <div class="card"><div class="grid3">
+    <div><div class="n" id="sumIncome">0</div><div class="l">Mahina Aamdani</div></div>
+    <div><div class="n" id="sumSpent">0</div><div class="l">Ab Tak Kharch</div></div>
+    <div><div class="n" id="sumLeft" style="color:var(--grn2)">0</div><div class="l">Bachi Rakam</div></div>
+  </div></div>
+  <div class="card">
+    <h2>➕ Aaj ka kharch likhein</h2>
+    <div class="row"><input id="qAmt" type="number" inputmode="numeric" placeholder="Rakam Rs" class="grow">
+    <select id="qCat" class="grow"></select></div>
+    <label>Note (ikhtiyari)</label>
+    <input id="qNote" placeholder="maslan: doodh, sabzi, petrol">
+    <div style="height:12px"></div>
+    <button class="btn" onclick="quickAdd()">Kharch Save Karein</button>
+  </div>
+  <h3 class="sec">Category halat</h3>
+  <div class="card" id="homeCats"></div>
+  <div class="card" id="demoCard" style="display:none">
+    <h2>Apna budget shuru karein</h2>
+    <p class="mut" style="margin-bottom:12px">Ye demo data hai. Apni asal salary aur kharch dalne ke liye demo saaf kar dein.</p>
+    <button class="btnGold" onclick="startOwn()">Apna Budget Shuru Karein</button>
+  </div>
+</section>
+
+<!-- KHARCH -->
+<section class="view" id="v-exp">
+  <div class="card">
+    <h2>➕ Kharch add karein</h2>
+    <label>Rakam (Rs)</label><input id="eAmt" type="number" inputmode="numeric" placeholder="maslan 500">
+    <label>Category</label><select id="eCat"></select>
+    <label>Tareekh</label><input id="eDate" type="date">
+    <label>Note</label><input id="eNote" placeholder="kis cheez par kharch hua">
+    <div style="height:12px"></div>
+    <button class="btn" onclick="addExpense()">Save Karein</button>
+  </div>
+  <h3 class="sec">Is mahine ke kharch</h3>
+  <div class="card" id="expList"></div>
+</section>
+
+<!-- BUDGET -->
+<section class="view" id="v-budget">
+  <div class="card">
+    <h2>💼 Mahina aamdani / salary</h2>
+    <label>Kul aamdani (Rs)</label>
+    <input id="income" type="number" inputmode="numeric" placeholder="maslan 35000">
+    <div style="height:12px"></div>
+    <button class="btn" onclick="setIncome(true)">Budget Khud Bant Dein</button>
+    <p class="mut" style="margin-top:9px">App kiraya, rashan, bill, ana jana, khana, chai, mobile aur bachat me khud bant degi. Baad me har category ka rate aap badal sakte hain.</p>
+  </div>
+  <h3 class="sec">Categories aur un ka budget</h3>
+  <div class="card" id="catEdit"></div>
+  <div class="card">
+    <h2>➕ Nayi category</h2>
+    <div class="row"><input id="newCatName" placeholder="Naam, maslan: Dawai" class="grow">
+    <input id="newCatAmt" type="number" inputmode="numeric" placeholder="Rs" style="width:110px;flex:none"></div>
+    <div style="height:12px"></div>
+    <button class="btn2" style="width:100%" onclick="addCategory()">Category Add Karein</button>
+  </div>
+  <div class="card">
+    <h2>🔔 Aane wali adaigi (kiraya / bill)</h2>
+    <div id="billList"></div>
+    <label>Naam</label><input id="bName" placeholder="maslan: Ghar ka kiraya">
+    <div class="row"><div class="grow"><label>Rakam Rs</label><input id="bAmt" type="number" inputmode="numeric"></div>
+    <div class="grow"><label>Har mahine ki tareekh (1–31)</label><input id="bDay" type="number" min="1" max="31"></div></div>
+    <div style="height:12px"></div>
+    <button class="btn2" style="width:100%" onclick="addBill()">Adaigi Add Karein</button>
+  </div>
+  <div class="card">
+    <h2>📲 Roz ki yaad dahani</h2>
+    <p class="mut" id="notifNote" style="margin-bottom:12px"></p>
+    <button class="btn" onclick="enableNotif()">Yaad Dahani ON Karein</button>
+  </div>
+  <div class="card">
+    <h2>💾 Backup</h2>
+    <p class="mut" style="margin-bottom:12px">Data sirf is phone par save hai, koi account nahi, koi server nahi. Doosre phone par le jane ke liye backup file bana lein.</p>
+    <div class="row"><button class="btn2 grow" onclick="exportData()">Backup Download</button>
+    <button class="btn2 grow" onclick="document.getElementById('impFile').click()">Backup Wapas Laein</button></div>
+    <input type="file" id="impFile" accept=".json,application/json" style="display:none" onchange="importData(this)">
+  </div>
+</section>
+
+<!-- BACHAT -->
+<section class="view" id="v-goal">
+  <div id="goalList"></div>
+  <div class="card">
+    <h2>🎯 Naya bachat goal</h2>
+    <label>Kis cheez ke liye bachat hai?</label><input id="gName" placeholder="maslan: Bike, Mobile, Bachon ki fees">
+    <label>Kul rakam chahiye (Rs)</label><input id="gTarget" type="number" inputmode="numeric">
+    <label>Har mahine kitni bachat karein ge (Rs)</label><input id="gMonthly" type="number" inputmode="numeric">
+    <label>Ab tak jama (Rs, ikhtiyari)</label><input id="gSaved" type="number" inputmode="numeric">
+    <div style="height:12px"></div>
+    <button class="btn" onclick="addGoal()">Goal Banayein</button>
+  </div>
+</section>
+
+<!-- REPORT -->
+<section class="view" id="v-report">
+  <div class="card"><h2>📊 Mahina report — <span id="repMonth"></span></h2>
+    <div class="grid3">
+      <div><div class="n" id="repIncome">0</div><div class="l">Kul Aamdani</div></div>
+      <div><div class="n" id="repSpent">0</div><div class="l">Kul Kharch</div></div>
+      <div><div class="n" id="repLeft" style="color:var(--grn2)">0</div><div class="l">Bachi Rakam</div></div>
+    </div>
+    <p class="mut" id="repNote" style="margin-top:12px;text-align:center"></p>
+  </div>
+  <h3 class="sec">Category war kharch</h3>
+  <div class="card" id="repChart"></div>
+  <div class="card">
+    <h2>App ke baare me</h2>
+    <p class="mut">Jilan Budget Planner v2.0 — salary ko budget me bante, roz ka kharch limit bataye, category khatam honay se pehle warning de, bachat goal aur kiraya bill ki yaad dilaye. Data sirf aap ke phone par rehta hai.</p>
+    <div style="height:12px"></div>
+    <a href="budgetplanner.apk" style="text-decoration:none"><button class="btn2" style="width:100%">📱 Android App Download Karein</button></a>
+  </div>
+</section>
+</main>
+<footer>© 2026 Jilan Apps Official. All Rights Reserved.<br>Design &amp; Developed by Dr Asif</footer>
+<nav class="tabs">
+  <button data-v="home" class="on" onclick="go('home',this)"><b>🏠</b>Ghar</button>
+  <button data-v="exp" onclick="go('exp',this)"><b>🧾</b>Kharch</button>
+  <button data-v="budget" onclick="go('budget',this)"><b>💼</b>Budget</button>
+  <button data-v="goal" onclick="go('goal',this)"><b>🎯</b>Bachat</button>
+  <button data-v="report" onclick="go('report',this)"><b>📊</b>Report</button>
+</nav>
+<div class="toast" id="toast"></div>
+<script>
+var KEY='jilan_budget_v2';
+var DEF_CATS=[
+ {name:'Kiraya',icon:'🏠',pct:25},{name:'Ghar Kharch / Rashan',icon:'🛒',pct:25},
+ {name:'Bijli Gas Bill',icon:'💡',pct:10},{name:'Ana Jana',icon:'🚌',pct:8},
+ {name:'Bahar ka Khana',icon:'🍔',pct:6},{name:'Chai Nashta',icon:'☕',pct:4},
+ {name:'Mobile Recharge',icon:'📱',pct:3},{name:'Bachat',icon:'🐖',pct:14},
+ {name:'Deegar',icon:'📦',pct:5}];
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function todayStr(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function fmt(n){return 'Rs '+Math.round(n).toLocaleString('en-PK')}
+function demoData(){
+ var now=new Date(),y=now.getFullYear(),m=now.getMonth();
+ function ds(day){return todayStr(new Date(y,m,Math.min(day,now.getDate())))}
+ var cats=DEF_CATS.map(function(c){return{id:uid(),name:c.name,icon:c.icon,amount:Math.round(35000*c.pct/100)}});
+ function cid(n){return cats.filter(function(c){return c.name.indexOf(n)>=0})[0].id}
+ return{demo:true,income:35000,categories:cats,
+  expenses:[
+   {id:uid(),amount:6000,catId:cid('Kiraya'),note:'Ghar ka kiraya',date:ds(1)},
+   {id:uid(),amount:4200,catId:cid('Rashan'),note:'Mahine ka rashan',date:ds(2)},
+   {id:uid(),amount:1850,catId:cid('Bijli'),note:'Bijli ka bill',date:ds(3)},
+   {id:uid(),amount:350,catId:cid('Ana'),note:'Petrol',date:ds(4)},
+   {id:uid(),amount:180,catId:cid('Bahar'),note:'Biryani',date:ds(5)},
+   {id:uid(),amount:120,catId:cid('Chai'),note:'Chai nashta',date:ds(6)},
+   {id:uid(),amount:300,catId:cid('Mobile'),note:'Mobile package',date:ds(7)}],
+  goals:[{id:uid(),name:'Bike ke liye bachat',target:180000,monthly:6000,saved:42000}],
+  bills:[{id:uid(),name:'Ghar ka kiraya',amount:6000,day:1},{id:uid(),name:'Bijli ka bill',amount:2000,day:Math.min(28,now.getDate()+2)}]};
+}
+var S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
+if(!S||!S.categories){S=demoData();save()}
+function save(){localStorage.setItem(KEY,JSON.stringify(S));syncReminder()}
+function toast(t){var el=document.getElementById('toast');el.textContent=t;el.classList.add('show');setTimeout(function(){el.classList.remove('show')},2600)}
+function go(v,btn){document.querySelectorAll('.view').forEach(function(x){x.classList.remove('on')});
+ document.getElementById('v-'+v).classList.add('on');
+ document.querySelectorAll('nav.tabs button').forEach(function(x){x.classList.remove('on')});
+ btn.classList.add('on');window.scrollTo(0,0);render()}
+function monthKey(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+function monthExpenses(){var k=monthKey();return S.expenses.filter(function(e){return e.date&&e.date.indexOf(k)===0})}
+function spentByCat(){var m={};monthExpenses().forEach(function(e){m[e.catId]=(m[e.catId]||0)+(+e.amount||0)});return m}
+function totalSpent(){return monthExpenses().reduce(function(a,e){return a+(+e.amount||0)},0)}
+function catName(id){var c=S.categories.filter(function(x){return x.id===id})[0];return c?c.name:'Deegar'}
+function catIcon(id){var c=S.categories.filter(function(x){return x.id===id})[0];return c?c.icon:'📦'}
+function daysLeft(){var d=new Date();var last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();return last-d.getDate()+1}
+function todayLimit(){var left=S.income-totalSpent();return Math.max(0,Math.floor(left/daysLeft()))}
+function billNext(b){var now=new Date();var y=now.getFullYear(),m=now.getMonth();
+ function mk(yy,mm){var last=new Date(yy,mm+1,0).getDate();return new Date(yy,mm,Math.min(b.day,last))}
+ var d=mk(y,m);var t=new Date(y,m,now.getDate());
+ if(d<t)d=mk(y,m+1);
+ return{date:d,days:Math.round((d-t)/86400000)}}
+function render(){
+ var spent=totalSpent(),left=S.income-spent,byCat=spentByCat();
+ document.getElementById('demoTag').style.display=S.demo?'inline-block':'none';
+ document.getElementById('demoCard').style.display=S.demo?'block':'none';
+ document.getElementById('todayLimit').textContent=fmt(todayLimit());
+ document.getElementById('todayNote').textContent=left>0?('Mahine ke '+daysLeft()+' din bache hain, '+fmt(left)+' baqi hai'):'Is mahine ka budget khatam ho gaya hai, ehtiyat karein';
+ document.getElementById('sumIncome').textContent=fmt(S.income);
+ document.getElementById('sumSpent').textContent=fmt(spent);
+ var sl=document.getElementById('sumLeft');sl.textContent=fmt(left);sl.style.color=left<0?'var(--red)':'var(--grn2)';
+ // bill alerts
+ var alerts=S.bills.map(function(b){return{b:b,n:billNext(b)}}).filter(function(x){return x.n.days<=7})
+  .sort(function(a,b){return a.n.days-b.n.days});
+ document.getElementById('billAlerts').innerHTML=alerts.map(function(x){
+  var when=x.n.days===0?'AAJ dena hai':x.n.days===1?'KAL dena hai':x.n.days===2?'PARSON dena hai':x.n.days+' din baad dena hai';
+  return '<div class="bill'+(x.n.days<=1?' soon':'')+'"><div class="icon">🔔</div><div class="grow"><b>'+esc(x.b.name)+'</b><div class="mut">'+when+' — '+x.n.date.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+'</div></div><b>'+fmt(x.b.amount)+'</b></div>'}).join('');
+ // category selects
+ var opts=S.categories.map(function(c){return '<option value="'+c.id+'">'+c.icon+' '+esc(c.name)+'</option>'}).join('');
+ ['qCat','eCat'].forEach(function(id){var el=document.getElementById(id);var v=el.value;el.innerHTML=opts;if(v)el.value=v});
+ // home cats
+ document.getElementById('homeCats').innerHTML=S.categories.map(function(c){
+  var s=byCat[c.id]||0,pct=c.amount>0?Math.round(s/c.amount*100):0;
+  var cls=pct>100?'over':pct>=80?'warn':'';
+  var tag=pct>100?'<span class="pill over">Budget khatam! '+pct+'%</span>':pct>=80?'<span class="pill warn">Khatam honay wala hai '+pct+'%</span>':'<span class="pill">'+pct+'%</span>';
+  return '<div class="cat"><div class="row"><div class="icon">'+c.icon+'</div><div class="grow"><b>'+esc(c.name)+'</b><div class="mut">'+fmt(s)+' / '+fmt(c.amount)+'</div></div>'+tag+'</div><div class="bar"><i class="'+cls+'" style="width:'+Math.min(100,pct)+'%"></i></div></div>'}).join('')||'<p class="mut">Koi category nahi. Budget tab se banayein.</p>';
+ // expenses list
+ var ex=monthExpenses().slice().sort(function(a,b){return b.date<a.date?-1:1});
+ document.getElementById('expList').innerHTML=ex.length?ex.map(function(e){
+  return '<div class="exp"><div class="icon">'+catIcon(e.catId)+'</div><div class="grow"><b>'+esc(e.note||catName(e.catId))+'</b><div class="mut">'+esc(catName(e.catId))+' • '+e.date+'</div></div><span class="amt">'+fmt(e.amount)+'</span><button class="del" onclick="delExpense(\''+e.id+'\')" title="Delete">🗑</button></div>'}).join('')
+  :'<p class="mut">Is mahine abhi koi kharch nahi likha.</p>';
+ // budget edit
+ document.getElementById('income').value=S.income||'';
+ document.getElementById('catEdit').innerHTML=S.categories.map(function(c){
+  return '<div class="cat"><div class="row"><div class="icon">'+c.icon+'</div><b class="grow">'+esc(c.name)+'</b><input type="number" inputmode="numeric" value="'+c.amount+'" style="width:118px;flex:none;text-align:right" onchange="setCatAmt(\''+c.id+'\',this.value)"><button class="del" onclick="delCategory(\''+c.id+'\')">🗑</button></div></div>'}).join('');
+ var tot=S.categories.reduce(function(a,c){return a+(+c.amount||0)},0);
+ document.getElementById('catEdit').innerHTML+='<p class="mut" style="padding-top:10px">Kul budget: <b>'+fmt(tot)+'</b> — aamdani '+fmt(S.income)+(tot>S.income?' <span style="color:var(--red);font-weight:700">(aamdani se zyada hai)</span>':'')+'</p>';
+ // bills
+ document.getElementById('billList').innerHTML=S.bills.length?S.bills.map(function(b){var n=billNext(b);
+  return '<div class="exp"><div class="icon">🔔</div><div class="grow"><b>'+esc(b.name)+'</b><div class="mut">Har mahine '+b.day+' tareekh • agli: '+n.date.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+' ('+(n.days===0?'aaj':n.days+' din baad')+')</div></div><span class="amt">'+fmt(b.amount)+'</span><button class="del" onclick="delBill(\''+b.id+'\')">🗑</button></div>'}).join('')
+  :'<p class="mut" style="margin-bottom:6px">Abhi koi adaigi nahi lagayi.</p>';
+ // goals
+ document.getElementById('goalList').innerHTML=S.goals.length?S.goals.map(function(g){
+  var remain=Math.max(0,g.target-g.saved);
+  var months=g.monthly>0?Math.ceil(remain/g.monthly):0;
+  var pct=g.target>0?Math.min(100,Math.round(g.saved/g.target*100)):0;
+  return '<div class="card"><div class="row"><div class="icon">🎯</div><b class="grow">'+esc(g.name)+'</b><button class="del" onclick="delGoal(\''+g.id+'\')">🗑</button></div>'
+  +'<div class="bar" style="margin:12px 0"><i style="width:'+pct+'%"></i></div>'
+  +'<p class="mut">'+fmt(g.saved)+' jama / '+fmt(g.target)+' kul ('+pct+'%)<br>Har mahine '+fmt(g.monthly)+' bachat se <b style="color:var(--grn2)">'+(remain===0?'goal pura ho gaya! 🎉':months+' mahine aur lagein ge')+'</b></p>'
+  +'<div class="row" style="margin-top:12px"><input type="number" inputmode="numeric" placeholder="Is mahine jama Rs" id="add-'+g.id+'" class="grow"><button class="btn2" onclick="addToGoal(\''+g.id+'\')">Jama Karein</button></div></div>'}).join('')
+  :'<div class="card"><p class="mut">Abhi koi bachat goal nahi. Neeche pehla goal banayein.</p></div>';
+ // report
+ var months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+ document.getElementById('repMonth').textContent=months[new Date().getMonth()]+' '+new Date().getFullYear();
+ document.getElementById('repIncome').textContent=fmt(S.income);
+ document.getElementById('repSpent').textContent=fmt(spent);
+ var rl=document.getElementById('repLeft');rl.textContent=fmt(left);rl.style.color=left<0?'var(--red)':'var(--grn2)';
+ document.getElementById('repNote').textContent=S.income>0?('Aamdani ka '+Math.round(spent/S.income*100)+'% kharch ho chuka hai, '+daysLeft()+' din bache hain.'):'';
+ var max=Math.max(1,Math.max.apply(null,S.categories.map(function(c){return byCat[c.id]||0})));
+ document.getElementById('repChart').innerHTML=S.categories.map(function(c){var s=byCat[c.id]||0;
+  var pct=c.amount>0?s/c.amount*100:0;var cls=pct>100?'over':pct>=80?'warn':'';
+  return '<div class="chartRow"><span class="nm">'+c.icon+' '+esc(c.name)+'</span><div class="bar"><i class="'+cls+'" style="width:'+Math.round(s/max*100)+'%"></i></div><span class="vl">'+fmt(s)+'</span></div>'}).join('');
+ document.getElementById('notifNote').textContent=window.AndroidBridge
+  ?'Android app me roz subah 9 baje notification aayegi: aaj ka kharch limit aur qareeb aane wali adaigi. Pehli dafa permission deni hogi.'
+  :'Web par yaad dahani app kholne par upar dikhti hai. Roz ki notification ke liye Android app download kar ke wahan ON karein — wahan roz subah 9 baje notification aayegi.';
+}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function quickAdd(){var a=+document.getElementById('qAmt').value;
+ if(!a||a<=0){toast('Pehle rakam likhein');return}
+ S.expenses.push({id:uid(),amount:a,catId:document.getElementById('qCat').value,note:document.getElementById('qNote').value.trim(),date:todayStr()});
+ document.getElementById('qAmt').value='';document.getElementById('qNote').value='';
+ save();render();toast('Kharch save ho gaya ✔')}
+function addExpense(){var a=+document.getElementById('eAmt').value;
+ if(!a||a<=0){toast('Pehle rakam likhein');return}
+ S.expenses.push({id:uid(),amount:a,catId:document.getElementById('eCat').value,note:document.getElementById('eNote').value.trim(),date:document.getElementById('eDate').value||todayStr()});
+ document.getElementById('eAmt').value='';document.getElementById('eNote').value='';
+ save();render();toast('Kharch save ho gaya ✔')}
+function delExpense(id){S.expenses=S.expenses.filter(function(e){return e.id!==id});save();render();toast('Kharch delete ho gaya')}
+function setIncome(split){var v=+document.getElementById('income').value;
+ if(!v||v<=0){toast('Pehle aamdani likhein');return}
+ S.income=v;
+ if(split){var names={};S.categories.forEach(function(c){names[c.name]=c});
+  S.categories=DEF_CATS.map(function(c){var old=names[c.name];
+   return{id:old?old.id:uid(),name:c.name,icon:c.icon,amount:Math.round(v*c.pct/100)}});
+  toast('Budget bant gaya ✔ Har category ka rate badal sakte hain')}
+ save();render()}
+function setCatAmt(id,v){var c=S.categories.filter(function(x){return x.id===id})[0];if(c)c.amount=Math.max(0,+v||0);save();render()}
+function addCategory(){var n=document.getElementById('newCatName').value.trim();var a=+document.getElementById('newCatAmt').value||0;
+ if(!n){toast('Category ka naam likhein');return}
+ S.categories.push({id:uid(),name:n,icon:'📦',amount:a});
+ document.getElementById('newCatName').value='';document.getElementById('newCatAmt').value='';
+ save();render();toast('Category add ho gayi ✔')}
+function delCategory(id){if(!confirm('Ye category delete kar dein? Is ke kharch report me Deegar me dikhen ge.'))return;
+ S.categories=S.categories.filter(function(c){return c.id!==id});save();render()}
+function addBill(){var n=document.getElementById('bName').value.trim();var a=+document.getElementById('bAmt').value||0;var d=+document.getElementById('bDay').value;
+ if(!n||!d||d<1||d>31){toast('Naam aur tareekh (1–31) likhein');return}
+ S.bills.push({id:uid(),name:n,amount:a,day:d});
+ document.getElementById('bName').value='';document.getElementById('bAmt').value='';document.getElementById('bDay').value='';
+ save();render();toast('Adaigi add ho gayi, yaad dilayein ge 🔔')}
+function delBill(id){S.bills=S.bills.filter(function(b){return b.id!==id});save();render()}
+function addGoal(){var n=document.getElementById('gName').value.trim();var t=+document.getElementById('gTarget').value;var m=+document.getElementById('gMonthly').value;var sv=+document.getElementById('gSaved').value||0;
+ if(!n||!t||!m){toast('Naam, kul rakam aur mahina bachat likhein');return}
+ S.goals.push({id:uid(),name:n,target:t,monthly:m,saved:sv});
+ ['gName','gTarget','gMonthly','gSaved'].forEach(function(id){document.getElementById(id).value=''});
+ save();render();toast('Bachat goal ban gaya 🎯')}
+function addToGoal(id){var g=S.goals.filter(function(x){return x.id===id})[0];var v=+document.getElementById('add-'+id).value;
+ if(!g||!v||v<=0){toast('Rakam likhein');return}
+ g.saved+=v;save();render();toast('Bachat jama ho gayi ✔')}
+function delGoal(id){if(!confirm('Ye goal delete kar dein?'))return;S.goals=S.goals.filter(function(g){return g.id!==id});save();render()}
+function startOwn(){if(!confirm('Demo data saaf kar ke apna budget shuru karein?'))return;
+ S={demo:false,income:0,categories:DEF_CATS.map(function(c){return{id:uid(),name:c.name,icon:c.icon,amount:0}}),expenses:[],goals:[],bills:[]};
+ save();render();go('budget',document.querySelector('nav.tabs button[data-v="budget"]'));
+ toast('Ab apni salary likh kar budget bant dein')}
+function reminderText(){
+ var t='Aaj ka kharch limit: '+fmt(todayLimit())+'. Mahine ke '+daysLeft()+' din bache, '+fmt(Math.max(0,S.income-totalSpent()))+' baqi.';
+ var soon=S.bills.map(function(b){return{b:b,n:billNext(b)}}).filter(function(x){return x.n.days<=2}).sort(function(a,b){return a.n.days-b.n.days});
+ if(soon.length){var x=soon[0];t+=' '+(x.n.days===0?'Aaj':x.n.days===1?'Kal':'Parson')+' '+x.b.name+' '+fmt(x.b.amount)+' dena hai.'}
+ return t}
+function syncReminder(){try{if(window.AndroidBridge&&AndroidBridge.setReminder)AndroidBridge.setReminder(reminderText())}catch(e){}}
+function enableNotif(){
+ if(window.AndroidBridge&&AndroidBridge.enableReminder){AndroidBridge.enableReminder(reminderText());toast('Yaad dahani ON ho gayi — roz subah 9 baje notification aayegi 🔔');return}
+ if('Notification' in window){Notification.requestPermission().then(function(p){
+   if(p==='granted'){new Notification('Jilan Budget Planner',{body:reminderText()});toast('Notification permission mil gayi. Web par app kholne par yaad dahani dikhegi, roz wali ke liye Android app use karein.')}
+   else toast('Permission nahi mili. Yaad dahani app kholne par upar dikhegi.');});return}
+ toast('Is browser me notification nahi chalti. Yaad dahani app kholne par upar dikhegi.')}
+function exportData(){var blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});
+ var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='jilan-budget-backup.json';a.click();
+ setTimeout(function(){URL.revokeObjectURL(a.href)},2000);toast('Backup download ho gaya ✔')}
+function importData(inp){var f=inp.files[0];if(!f)return;var r=new FileReader();
+ r.onload=function(){try{var d=JSON.parse(r.result);if(!d.categories)throw 0;S=d;save();render();toast('Backup wapas aa gaya ✔')}
+ catch(e){toast('Ye backup file sahi nahi hai')}};
+ r.readAsText(f);inp.value=''}
+document.getElementById('eDate').value=todayStr();
+render();syncReminder();
+</script>
+</body>
+</html>
