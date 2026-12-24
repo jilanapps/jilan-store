@@ -186,13 +186,44 @@ nav a.on{background:linear-gradient(135deg,#065f46,#022c22)}
 .retrybtn{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#451a03;flex:1}
 
 </style>
+<style>
+nav{overflow:hidden}
+nav a{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden}
+@media(max-width:520px){nav{width:96vw;padding:6px 4px}nav a{font-size:9px;padding:7px 0}nav a b{font-size:16px}}
+</style>
+<style>
+/* v1.2 premium polish */
+body{letter-spacing:.1px}
+.wrap{max-width:640px;padding:18px 14px 120px}
+header{gap:14px;padding:16px 4px 18px;align-items:center}
+.logo{width:58px;height:58px;font-size:30px;border-radius:18px;background:linear-gradient(145deg,#065f46,#022c22);border:1px solid #34d39955;box-shadow:0 12px 30px #000a,inset 0 1px 0 #ffffff33;display:flex;align-items:center;justify-content:center;flex:none}
+h1{font-size:30px;letter-spacing:-.5px}
+.badge{background:linear-gradient(135deg,#f59e0b,#b45309);color:#fff;border:0;box-shadow:0 8px 20px #f59e0b33;padding:7px 12px;border-radius:999px;font-weight:900;white-space:nowrap}
+.card,.hero{background:linear-gradient(165deg,#0f172acc,#020617e6);border:1px solid #33415588;border-radius:24px;padding:20px;margin:16px 0;box-shadow:0 20px 45px #0009,inset 0 1px 0 #ffffff14}
+.hero h2{font-size:27px;line-height:1.25;letter-spacing:-.3px}
+.card h3{font-size:19px;margin-bottom:8px}
+.hint{line-height:1.65;color:#a8bdd3}
+button{border-radius:16px;padding:15px 16px;font-weight:800;box-shadow:0 10px 24px #0007,inset 0 1px 0 #ffffff2a;transition:transform .12s}
+button:active{transform:scale(.98)}
+input,textarea,select{border-radius:16px;padding:15px;border:1px solid #334155;background:#020617cc;box-shadow:inset 0 2px 8px #0008}
+input:focus,textarea:focus,select:focus{outline:2px solid #10b98188;border-color:#10b981}
+.chip{background:#0f172a;border:1px solid #334155;border-radius:999px;padding:8px 12px;box-shadow:inset 0 1px 0 #ffffff14}
+.stat{background:#0f172a;border:1px solid #33415566;border-radius:18px;padding:14px 8px}
+nav{background:#020617e8;border:1px solid #334155;border-radius:24px;box-shadow:0 24px 55px #000d,inset 0 1px 0 #ffffff1f}
+nav a{border-radius:18px}
+.finding,.result>div{border-radius:18px}
+details{border-radius:18px!important}
+img,video{max-width:100%}
+*{box-sizing:border-box}
+html,body{overflow-x:hidden}
+</style>
 </head>
 <body>
 <div class="wrap">
 <header>
   <div class="logo">🔌</div>
   <div><h1>PCB <span>Expert</span></h1><div class="sub">Board Fault Scanner &amp; Repair Guide</div></div>
-  <div class="badge">LIVE v1.1</div>
+  <div class="badge">LIVE v1.2</div>
 </header>
 
 <section class="hero">
@@ -267,8 +298,9 @@ nav a.on{background:linear-gradient(135deg,#065f46,#022c22)}
   <details style="margin-top:14px;background:#04100b;border:1px solid var(--line);border-radius:16px;padding:14px">
     <summary style="cursor:pointer;font-weight:800">🤖 AI Key Lagao (Free) — Har Maslay Ka Jawab</summary>
     <p class="hint" id="keyState" style="margin-top:10px"></p>
-    <p class="hint" style="margin-top:8px"><b>Free key lene ka tareeqa:</b><br>1. Browser me <b>aistudio.google.com/apikey</b> kholo<br>2. Apni Gmail se sign in karo<br>3. <b>Create API key</b> par tap karo<br>4. Key copy kar ke neeche paste karo aur <b>Key Save Karo</b> dabao<br><br>Key <b>sirf isi phone/browser me save</b> hoti hai, Google ke siwa kahin nahi jati. AI jawab aur AI scan ke liye internet chahiye. Key na ho to bhi offline 100+ maslon ke hal aur offline scan chalte hain.</p>
+    <p class="hint" style="margin-top:8px"><b>Free key lene ka tareeqa:</b><br>1. Browser me <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:#38bdf8;font-weight:800">aistudio.google.com/apikey</a> kholo<br>2. Apni Gmail se sign in karo<br>3. <b>Create API key</b> par tap karo<br>4. Key copy kar ke neeche paste karo aur <b>Key Save Karo</b> dabao<br><br>Key <b>sirf isi phone/browser me save</b> hoti hai, Google ke siwa kahin nahi jati. AI jawab aur AI scan ke liye internet chahiye. Key na ho to bhi offline 100+ maslon ke hal aur offline scan chalte hain.</p>
     <input type="password" id="geminiKey" placeholder="Apni Gemini API key yahan paste karo" autocomplete="off">
+    <div class="btns"><button class="ghost" onclick="pasteKey()">📋 Paste Karo</button></div>
     <div class="btns"><button class="primary" onclick="saveKey()">🔑 Key Save Karo</button><button class="ghost" onclick="deleteKey()">Key Hatao</button></div>
   </details>
   <div class="result" id="halResult"></div>
@@ -583,7 +615,7 @@ nav a.on{background:linear-gradient(135deg,#065f46,#022c22)}
 </section>
 </div>
 
-<footer>PCB Expert v1.1<br>Design &amp; Developed by <b>Dr Asif</b> · Jilan Apps Official<br>Scan aur hal andaza hai — pakka fault multimeter test se confirm hota hai.<br>Android app me scan, guide, masla-hal aur calculator bager internet ke chalte hain. Bol kar wala option internet mang sakta hai.</footer>
+<footer>PCB Expert v1.2<br>Design &amp; Developed by <b>Dr Asif</b> · Jilan Apps Official<br>Scan aur hal andaza hai — pakka fault multimeter test se confirm hota hai.<br>Android app me scan, guide, masla-hal aur calculator bager internet ke chalte hain. Bol kar wala option internet mang sakta hai.</footer>
 </div>
 
 <nav>
@@ -988,12 +1020,23 @@ function refreshKeyUI(){
   if(b)b.textContent=k?'✅ AI key lagi hui hai — AI jawab aur AI scan chalega (net chahiye).':'AI key nahi lagi — offline jawab milega. Key lagao to har maslay ka AI jawab milega.';
 }
 function saveKey(){
-  var v=document.getElementById('geminiKey').value.trim();
+  var v=document.getElementById('geminiKey').value.replace(/\s+/g,'');
   if(v.length<20){aiStatus('Key sahi nahi lag rahi. Poori key copy kar ke yahan paste karein.');return;}
   try{localStorage.setItem('pcb_gemini_key',v);}catch(e){}
   document.getElementById('geminiKey').value='';
   aiStatus('✅ Key save ho gayi. Key sirf isi phone/browser me rehti hai, Google ke siwa kahin nahi jati.');
   refreshKeyUI();
+}
+function pasteKey(){
+  if(navigator.clipboard&&navigator.clipboard.readText){
+    navigator.clipboard.readText().then(function(t){
+      t=(t||'').replace(/\s+/g,'');
+      if(t){document.getElementById('geminiKey').value=t;aiStatus('Key paste ho gayi. Ab Key Save Karo dabayein.');}
+      else aiStatus('Clipboard khali hai. Pehle key copy karein, phir Paste Karo dabayein.');
+    }).catch(function(){aiStatus('Paste ki ijazat nahi mili. Upar wale box par dair tak dabayein aur Paste chunein.');});
+  }else{
+    aiStatus('Upar wale box par dair tak dabayein aur Paste chunein.');
+  }
 }
 function deleteKey(){
   try{localStorage.removeItem('pcb_gemini_key');}catch(e){}
