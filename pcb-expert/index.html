@@ -223,7 +223,7 @@ html,body{overflow-x:hidden}
 <header>
   <div class="logo">🔌</div>
   <div><h1>PCB <span>Expert</span></h1><div class="sub">Board Fault Scanner &amp; Repair Guide</div></div>
-  <div class="badge">LIVE v1.2</div>
+  <div class="badge">LIVE v1.3</div>
 </header>
 
 <section class="hero">
@@ -615,7 +615,7 @@ html,body{overflow-x:hidden}
 </section>
 </div>
 
-<footer>PCB Expert v1.2<br>Design &amp; Developed by <b>Dr Asif</b> · Jilan Apps Official<br>Scan aur hal andaza hai — pakka fault multimeter test se confirm hota hai.<br>Android app me scan, guide, masla-hal aur calculator bager internet ke chalte hain. Bol kar wala option internet mang sakta hai.</footer>
+<footer>PCB Expert v1.3<br>© 2026 Jilan Apps Official. All Rights Reserved.<br>Design &amp; Developed by <b>Dr Asif</b><br>Scan aur hal andaza hai — pakka fault multimeter test se confirm hota hai.<br>Android app me scan, guide, masla-hal aur calculator bager internet ke chalte hain. Bol kar wala option internet mang sakta hai.</footer>
 </div>
 
 <nav>
@@ -2501,5 +2501,27 @@ aiFollowUp=function(){
 };
 
 </script>
-</body>
+<style>.tabhide{display:none!important}footer{padding-bottom:110px}</style><script>
+/* v1.3 tab pages: har tab par sirf usi ka section */
+(function(){
+ var MAP={scanner:['.hero','#scanner','#history'],hal:['#hal','#wizard','#guide'],search:['#search'],diagrams:['#diagrams','#pinouts','#reference'],loom:['#loom'],calc:['#calc']};
+ // AI key box Scanner tab me le jao
+ var keyBox=document.querySelector('#hal details');
+ var scanSec=document.getElementById('scanner');
+ if(keyBox&&scanSec){keyBox.style.marginTop='16px';scanSec.appendChild(keyBox);}
+ var all=[];
+ Object.keys(MAP).forEach(function(t){MAP[t].forEach(function(sel){var el=document.querySelector(sel);if(el){el.dataset.tabpage=t;all.push(el);}});});
+ window.showTab=function(t){
+   if(!MAP[t])t='scanner';
+   all.forEach(function(el){el.classList.toggle('tabhide',el.dataset.tabpage!==t);});
+   document.querySelectorAll('nav a').forEach(function(a){a.classList.toggle('on',a.getAttribute('href')==='#'+t);});
+   window.scrollTo(0,0);
+ };
+ document.querySelectorAll('nav a').forEach(function(a){
+   a.addEventListener('click',function(e){e.preventDefault();var t=a.getAttribute('href').slice(1);history.replaceState(null,'','#'+t);showTab(t);});
+ });
+ var start=(location.hash||'').slice(1);
+ showTab(MAP[start]?start:'scanner');
+})();
+</script></body>
 </html>
