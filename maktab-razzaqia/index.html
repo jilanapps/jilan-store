@@ -85,7 +85,10 @@ footer{text-align:center;color:var(--muted);font-size:11.5px;margin-top:24px;lin
  </div>
  <div class="card hide" id="sessionCard"><h3 id="sessionTitle"></h3><p class="muted" id="sessionText"></p>
   <button class="btn ghost" onclick="logout()">Logout</button></div>
- <div class="card hide" id="noticeHomeCard"><h3>📌 Notice Board</h3><div id="noticeHome"></div></div>
+ <div class="card hide" id="noticeHomeCard"><h3>📢 Elan / Notice Board</h3><div id="noticeHome"></div></div>
+ <div class="card hide" id="dashCard"><h3>📊 Dashboard — Aaj ka Hal</h3><div id="dashBox"></div></div>
+ <div class="card hide" id="bayanCard"><h3>🎧 Bayan Audio</h3><p class="muted" id="bayanTitle"></p><audio id="bayanAudio" controls style="width:100%"></audio></div>
+ <div class="card"><h3>🤲 Chanda / Zakat</h3><p class="muted">Chanda aur Zakat sirf Tehreek Ittiba-e-Sunnat Pakistan ke <b>official accounts</b> me dein. Kisi personal number par paisay na bhejein.</p><a class="btn gold" style="display:block;text-align:center;text-decoration:none" href="https://tehreek.jilanapps.com" target="_blank">Tehreek Official Accounts Dekhein</a></div>
  <div class="card"><h3>📋 Dakhla ki Sharaait — شرائط</h3><div id="condHome"></div>
   <button class="btn gold" onclick="go('admission')">✍️ Admission Form Bharein</button></div>
 </section>
@@ -94,7 +97,7 @@ footer{text-align:center;color:var(--muted);font-size:11.5px;margin-top:24px;lin
 <section class="view" id="v-students">
  <div class="search"><input id="q" placeholder="🔍 Bache ka naam / walid / phone" oninput="renderStudents()">
  <select id="fGender" onchange="renderStudents()"><option value="">Sab</option><option value="boy">Larkay</option><option value="girl">Larkiyan</option></select>
- <select id="fCourse" onchange="renderStudents()"><option value="">Course</option><option>Qaida</option><option>Nazra</option><option>Hifz</option></select></div>
+ <select id="fCourse" onchange="renderStudents()"><option value="">Course</option><option>Qaida</option><option>Nazra</option><option>Hifz</option><option>Dars-e-Nizami</option></select></div>
  <div id="studentList"></div>
  <div class="card hide" id="studentDetail"></div>
 </section>
@@ -105,7 +108,7 @@ footer{text-align:center;color:var(--muted);font-size:11.5px;margin-top:24px;lin
  <label>Tareekh</label><input type="date" id="attDate" onchange="renderAttendance()">
  <p class="muted">Hazir / Ghair Hazir (baghair bataye — Rs 10 jurmana) / Chhutti (bata kar)</p>
  <div id="attList"></div>
- <button class="btn" id="attSaveBtn" onclick="saveAttendance()">Attendance Save Karein</button></div>
+ <button class="btn" id="attSaveBtn" onclick="saveAttendance()">Attendance Save Karein</button><div id="absentWA"></div></div>
 </section>
 
 <!-- ADMISSION -->
@@ -116,14 +119,14 @@ footer{text-align:center;color:var(--muted);font-size:11.5px;margin-top:24px;lin
  <div><label>Walid Phone / WhatsApp *</label><input id="aPhone" inputmode="tel" placeholder="03xx-xxxxxxx"></div></div>
  <div class="row"><div><label>Umar (saal) * — 5 se upar</label><input id="aAge" type="number" min="1" max="30"></div>
  <div><label>Larka / Larki</label><select id="aGender"><option value="boy">Larka</option><option value="girl">Larki</option></select></div></div>
- <div class="row"><div><label>Course</label><select id="aCourse"><option>Qaida</option><option>Nazra</option><option>Hifz</option></select></div>
+ <div class="row"><div><label>Course</label><select id="aCourse"><option>Qaida</option><option>Nazra</option><option>Hifz</option><option>Dars-e-Nizami</option></select></div>
  <div><label>Mahina Fees (Rs)</label><input id="aFee" type="number" value="0"></div></div>
  <label>Address / Mohalla</label><input id="aAddress">
  <h3 style="margin-top:18px">Sharaait par tick karein — والدین کا جواب منظور ہے</h3>
  <div id="condForm"></div>
  <label>Walid ka Naam (dastakhat ki jagah) *</label><input id="aSign">
  <button class="btn gold" onclick="submitAdmission()">Admission Save Karein</button>
- <p class="muted">Form jama ho jayega. Admin manzoor karega to bache ka record ban jayega.</p></div>
+ <p class="muted">Nazra: larkay aur larkiyan dono. Dars-e-Nizami: sirf bachiyon ke liye.</p><p class="muted">Form jama ho jayega. Admin manzoor karega to bache ka record ban jayega.</p></div>
 </section>
 
 <!-- ADMIN / MORE -->
@@ -132,10 +135,10 @@ footer{text-align:center;color:var(--muted);font-size:11.5px;margin-top:24px;lin
  <div class="card"><h3>📊 Report</h3><div id="reportBox"></div>
   <div class="row"><button class="btn ghost" onclick="exportCSV()">⬇️ Report CSV</button>
   <button class="btn ghost" onclick="window.print()">🖨️ Print</button></div></div>
- <div class="card" id="extraCard"><h3>📌 Notice Board</h3><div id="noticeList"></div>
+ <div class="card" id="extraCard"><h3>📢 Elan / Notice Board</h3><div id="noticeList"></div>
   <label>Naya Notice</label><textarea id="nText" rows="2" placeholder="Kal chhutti hai / Exam ki tareekh"></textarea>
   <button class="btn small" onclick="addNotice()">Notice Lagayein</button>
-  <h3 style="margin-top:20px">👨‍🏫 Teacher Record</h3><div id="teacherList"></div>
+  <h3 style="margin-top:20px">🏫 Class List</h3><div id="classList"></div><button class="btn small ghost" onclick="printClassList()">🖨️ Class List Print</button><h3 style="margin-top:20px">👨‍🏫 Teacher Record</h3><div id="teacherList"></div>
   <div class="row"><div><label>Teacher Naam</label><input id="tName"></div><div><label>Phone</label><input id="tPhone"></div></div>
   <div class="row"><div><label>Class / Course</label><input id="tClass" placeholder="Hifz / Nazra / Qaida"></div><div><label>Tankhwah Rs</label><input id="tSalary" type="number"></div></div>
   <button class="btn small" onclick="addTeacher()">Teacher Add Karein</button>
@@ -150,13 +153,13 @@ footer{text-align:center;color:var(--muted);font-size:11.5px;margin-top:24px;lin
   <label>Madrasa ka Naam</label><input id="sName">
   <label>Logo Picture</label><input type="file" accept="image/*" onchange="uploadImg(this,'logo')">
   <label>Madrasa Picture</label><input type="file" accept="image/*" onchange="uploadImg(this,'pic')">
-  <button class="btn" onclick="saveSettings()">Settings Save Karein</button></div>
+  <label>Bayan Audio Title</label><input id="sBayanTitle" placeholder="Juma Bayan"><label>Bayan Audio Link (mp3)</label><input id="sBayanUrl" placeholder="https://.../bayan.mp3"><button class="btn" onclick="saveSettings()">Settings Save Karein</button></div>
  <div class="card"><h3>💾 Backup</h3>
   <div class="row"><button class="btn ghost" onclick="exportData()">⬇️ Export Data</button>
   <label class="btn ghost" style="text-align:center;margin-top:14px;cursor:pointer">⬆️ Import Data<input type="file" accept=".json" class="hide" onchange="importData(this)"></label></div>
   <button class="btn red" id="resetBtn" onclick="resetDemo()">Sab Data Khatam Karein</button>
   <p class="muted">Data online save hota hai. Admin jis phone par login kare, wohi record milega.</p></div>
- <div class="card"><h3>ℹ️ About</h3> <div class="kv"><span>Mojooda Version</span><b id="curVersion">2.4</b></div>
+ <div class="card"><h3>ℹ️ About</h3> <div class="kv"><span>Mojooda Version</span><b id="curVersion">2.5</b></div>
  <div class="kv"><span>Update</span><b id="updateStatus">Check karne ke liye button dabayein</b></div>
  <button class="btn ghost" id="checkUpdateBtn" onclick="checkUpdate(true)">🔄 Update Check Karein</button>
  <button class="btn gold hide" id="updateBtn" onclick="startAppUpdate()" style="padding:19px;font-size:17px;border-radius:20px">⬇️ Naya Version Download + Install Karein</button>
@@ -194,7 +197,7 @@ const KEY='maktab_razzaqia_v1';
 let DB=load();
 function hashPin(pin){let h1=0xdeadbeef^pin.length,h2=0x41c6ce57^pin.length;for(let i=0;i<pin.length;i++){let ch=pin.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return (h2>>>0).toString(16).padStart(8,'0')+(h1>>>0).toString(16).padStart(8,'0')}
 function seed(){return {settings:{name:'Maktab Razzaqia Anwar-ul-Azeem',logo:'',pic:''},students:[],attendance:{},teachers:[],notices:[],timetable:[],leaves:[]}}
-function migrate(d){d.teachers=d.teachers||[];d.notices=d.notices||[];d.timetable=d.timetable||[];d.leaves=d.leaves||[];d.attendance=d.attendance||{};d.students.forEach(x=>{x.diary=x.diary||[];x.marks=x.marks||[];x.payments=x.payments||[]});return d}
+function migrate(d){d.teachers=d.teachers||[];d.notices=d.notices||[];d.timetable=d.timetable||[];d.leaves=d.leaves||[];d.attendance=d.attendance||{};d.students.forEach(x=>{x.diary=x.diary||[];x.marks=x.marks||[];x.payments=x.payments||[];x.mamoolat=x.mamoolat||{}});return d}
 function load(){if(!localStorage.getItem('mr_ref'))return seed();try{let d=JSON.parse(localStorage.getItem(KEY));if(d&&d.students){d.settings=d.settings||{};delete d.settings.adminPin;delete d.settings.adminPinHash;return migrate(d)}}catch(e){} return seed()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){} queueOnlineSave()}
 let role='guest';
@@ -346,7 +349,7 @@ function renderAll(){
  $('condHome').innerHTML=condHTML(false);$('condForm').innerHTML=condHTML(true);
  $('settingsCard').style.display=role==='admin'?'':'none';$('extraCard').style.display=role==='admin'?'':'none';
  $('resetBtn').style.display=role==='admin'?'':'none';
- renderStudents();renderAttendance();renderReport();renderExtra();}
+ renderStudents();renderAttendance();renderReport();renderExtra();renderDash();}
 function renderStudents(){let q=($('q').value||'').toLowerCase(),g=$('fGender').value,c=$('fCourse').value;
  if(role==='guest'){$('studentList').innerHTML='<div class="card"><h3>🔐 Pehle Login Karein</h3><p class="muted">Record sirf Admin dekhega.</p><button class="btn" onclick="go(\'home\')">Login Par Jayein</button></div>';return}
  let list=visibleStudents().filter(s=>(!g||s.gender===g)&&(!c||s.course===c)&&(!q||(s.name+s.father+s.phone).toLowerCase().includes(q)));
@@ -365,7 +368,12 @@ function openStudent(id){selectedId=id;let s=DB.students.find(x=>x.id===id);if(!
  <div class="kv"><span>Walid</span><b>${esc(s.father)}</b></div>
  <div class="kv"><span>Phone / WhatsApp</span><b>${esc(s.phone)}</b></div>
  <div class="kv"><span>Umar / Admission</span><b>${s.age} saal / ${esc(s.admission||'')}</b></div>
- <div class="kv"><span>Sabak Progress</span><b>${esc(s.progress||'-')}</b></div>
+ <div class="kv"><span>Sabaq (naya)</span><b>${esc(s.progress||'-')}</b></div>
+ <div class="kv"><span>Sabqi (pichhla)</span><b>${esc(s.sabqi||'-')}</b></div>
+ <div class="kv"><span>Manzil (dohraai)</span><b>${esc(s.manzil||'-')}</b></div>
+ <div class="kv"><span>Hifz Tracker</span><b>${s.hifzPara||0} / 30 Paray</b></div>
+ <div style="height:12px;background:#e7efe9;border-radius:99px;overflow:hidden;margin:6px 0 10px"><div style="height:100%;width:${Math.round((s.hifzPara||0)/30*100)}%;background:linear-gradient(90deg,#12805c,#e3c04a)"></div></div>
+ <h3 style="margin-top:14px">✅ Aaj ke Mamoolat</h3><div id="mamoolatBox">${mamoolatHTML(s)}</div>
  <div class="kv"><span>Attendance</span><b>Hazir ${st.p} • Ghair ${st.a} • Chhutti ${st.l} (${st.pct}%)</b></div>
  <div class="kv"><span>Marks Average</span><b>${avg}%</b></div>
  <div class="kv"><span>Fees Mahina / Jama</span><b>Rs ${s.fee||0} / Rs ${paid}</b></div>
@@ -381,13 +389,16 @@ function openStudent(id){selectedId=id;let s=DB.students.find(x=>x.id===id);if(!
  <button class="btn small ghost" onclick="waReport()">💬 Walid ko WhatsApp Report</button></div>
  ${admin?`<div class="row"><div><label>Aaj ka Sabak</label><input id="dSabak" placeholder="Para 5, Surah Al-Kahf"></div>
  <div><label>Diary Note</label><input id="dNote" placeholder="Acha sunaya / dohraai kare"></div></div>
- <button class="btn small" onclick="addDiary()">Diary Add Karein</button>
+ <div class="row"><div><label>Sabqi (pichhla sabak)</label><input id="dSabqi" placeholder="Kal wala sabak"></div>
+ <div><label>Manzil (dohraai)</label><input id="dManzil" placeholder="Para 1-3 dohraai"></div></div>
+ <label>Hifz Paray Mukammal (0-30)</label><input id="dHifz" type="number" min="0" max="30" value="${s.hifzPara||0}">
+ <button class="btn small" onclick="addDiary()">Sabaq Report Save Karein</button>
  <div class="row"><div><label>Chhutti Tareekh</label><input id="lvDate" type="date"></div>
  <div><label>Chhutti Wajah</label><input id="lvReason" placeholder="Bemar hai"></div></div>
  <button class="btn small ghost" onclick="addLeave()">Chhutti Application Likhein</button>
  <h3 style="margin-top:18px">🔐 Admin — Update Karein</h3>
  <label>Sabak Progress (Hifz para/surah ya Nazra)</label><input id="eProgress" value="${esc(s.progress||'')}">
- <div class="row"><div><label>Course</label><select id="eCourse"><option ${s.course==='Qaida'?'selected':''}>Qaida</option><option ${s.course==='Nazra'?'selected':''}>Nazra</option><option ${s.course==='Hifz'?'selected':''}>Hifz</option></select></div>
+ <div class="row"><div><label>Course</label><select id="eCourse"><option ${s.course==='Qaida'?'selected':''}>Qaida</option><option ${s.course==='Nazra'?'selected':''}>Nazra</option><option ${s.course==='Hifz'?'selected':''}>Hifz</option><option ${s.course==='Dars-e-Nizami'?'selected':''}>Dars-e-Nizami</option></select></div>
  <div><label>Mahina Fees Rs</label><input id="eFee" type="number" value="${s.fee||0}"></div></div>
  <button class="btn small" onclick="saveProgress()">Progress Save</button>
  <div class="row"><div><label>Test ka Naam</label><input id="mSubject" placeholder="Sabak Test"></div>
@@ -428,11 +439,11 @@ function resultCard(){let s=cur();if(!s)return;let st=attStats(s);
  let grade=avg>=90?'A+':avg>=80?'A':avg>=70?'B':avg>=60?'C':avg>=50?'D':'Mehnat ki zarurat';
  printHTML('Result Card','<h2 style="text-align:center">Result Card</h2><p>Bacha: <b>'+esc(s.name)+'</b> &nbsp; Walid: '+esc(s.father)+'<br>Course: '+esc(s.course)+' &nbsp; Sabak: '+esc(s.progress||'-')+'<br>Hazri: '+st.pct+'% &nbsp; Average: '+avg+'% &nbsp; Grade: <b>'+grade+'</b></p><table><tr><th>Tareekh</th><th>Test</th><th>Number</th></tr>'+(s.marks||[]).map(m=>'<tr><td>'+esc(m.date)+'</td><td>'+esc(m.subject)+'</td><td>'+m.got+'/'+m.total+'</td></tr>').join('')+'</table>')}
 function waReport(){let s=cur();if(!s)return;let st=attStats(s);let paid=(s.payments||[]).reduce((a,p)=>a+ +p.amount,0);
- let msg='Assalam o Alaikum. '+DB.settings.name+' se report.\nBacha: '+s.name+'\nCourse: '+s.course+'\nSabak: '+(s.progress||'-')+'\nHazri: '+st.pct+'% (Hazir '+st.p+', Ghair '+st.a+', Chhutti '+st.l+')\nFees Jama: Rs '+paid+'\nJurmana Baqi: Rs '+fineOf(s)+'\nJazakAllah.';
+ let msg='Assalam o Alaikum. '+DB.settings.name+' se report.\nBacha: '+s.name+'\nCourse: '+s.course+'\nSabaq: '+(s.progress||'-')+'\nSabqi: '+(s.sabqi||'-')+'\nManzil: '+(s.manzil||'-')+'\nHifz: '+(s.hifzPara||0)+'/30 Paray'+'\nHazri: '+st.pct+'% (Hazir '+st.p+', Ghair '+st.a+', Chhutti '+st.l+')\nFees Jama: Rs '+paid+'\nJurmana Baqi: Rs '+fineOf(s)+'\nJazakAllah.';
  window.open('https://wa.me/'+waNum(s.phone)+'?text='+encodeURIComponent(msg),'_blank')}
 function addDiary(){let s=cur();if(!$('dSabak').value.trim())return toast('❌ Sabak likhein');
  s.diary=s.diary||[];s.diary.push({date:today(),sabak:$('dSabak').value.trim(),note:$('dNote').value.trim()});
- s.progress=$('dSabak').value.trim();save();toast('✅ Diary save ho gayi');renderAll();openStudent(s.id)}
+ s.progress=$('dSabak').value.trim();s.sabqi=$('dSabqi').value.trim();s.manzil=$('dManzil').value.trim();s.hifzPara=Math.min(30,Math.max(0,+$('dHifz').value||0));save();toast('✅ Sabaq report save ho gayi');renderAll();openStudent(s.id)}
 function addLeave(){let s=cur();if(!$('lvDate').value)return toast('❌ Chhutti ki tareekh likhein');
  DB.leaves=DB.leaves||[];DB.leaves.push({id:'lv'+Date.now(),student:s.name,date:$('lvDate').value,reason:$('lvReason').value.trim(),status:'Pending'});
  save();toast('✅ Chhutti application likh di gayi');renderAll();openStudent(s.id)}
@@ -453,6 +464,42 @@ function addTT(){if(!$('ttTime').value.trim()||!$('ttClass').value.trim())return
  DB.timetable.push({day:$('ttDay').value,time:$('ttTime').value.trim(),cls:$('ttClass').value.trim(),teacher:$('ttTeacher').value.trim()});save();renderAll();toast('✅ Timetable add ho gaya')}
 function delTT(i){DB.timetable.splice(i,1);save();renderAll()}
 function leaveStatus(i,st){DB.leaves[i].status=st;save();renderAll();toast('✅ Chhutti '+st)}
+
+const MAMOOLAT=['Namaz ki pabandi','Tilawat','Sabaq dohraai','Sabqi sunaya','Manzil dohraai','Ustad ka adab'];
+function mamoolatHTML(s){let m=(s.mamoolat||{})[today()]||{};
+ return MAMOOLAT.map((t,i)=>`<label style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #eee"><input type="checkbox" style="width:22px;height:22px" ${m[i]?'checked':''} ${role!=='admin'?'disabled':''} onchange="tickMamool(${i},this.checked)"><span>${t}</span></label>`).join('')}
+function tickMamool(i,v){let s=cur();if(!s||role!=='admin')return;s.mamoolat=s.mamoolat||{};s.mamoolat[today()]=s.mamoolat[today()]||{};s.mamoolat[today()][i]=v;save();toast(v?'✅ Mamool tick ho gaya':'Tick hata diya')}
+function renderDash(){let dc=$('dashCard');if(dc)dc.classList.toggle('hide',role!=='admin');
+ let bc=$('bayanCard');if(bc){let u=DB.settings.bayanUrl||'';bc.classList.toggle('hide',!u);
+  if(u){$('bayanTitle').textContent=DB.settings.bayanTitle||'Bayan';if($('bayanAudio').src!==u)$('bayanAudio').src=u}}
+ if($('sBayanTitle')){$('sBayanTitle').value=DB.settings.bayanTitle||'';$('sBayanUrl').value=DB.settings.bayanUrl||''}
+ if(role!=='admin')return;
+ let td=DB.attendance[today()]||{},vis=visibleStudents();
+ let fees=vis.reduce((a,s)=>a+(s.payments||[]).reduce((x,p)=>x+ +p.amount,0),0);
+ let pendLeave=(DB.leaves||[]).filter(l=>l.status==='Pending').length;
+ $('dashBox').innerHTML=
+  `<div class="kv"><span>Aaj Hazir / Ghair / Chhutti</span><b>${vis.filter(s=>td[s.id]==='P').length} / ${vis.filter(s=>td[s.id]==='A').length} / ${vis.filter(s=>td[s.id]==='L').length}</b></div>
+   <div class="kv"><span>Nazra (larkay+larkiyan)</span><b>${vis.filter(s=>s.course==='Nazra').length}</b></div>
+   <div class="kv"><span>Dars-e-Nizami (bachiyan)</span><b>${vis.filter(s=>s.course==='Dars-e-Nizami').length}</b></div>
+   <div class="kv"><span>Hifz / Qaida</span><b>${vis.filter(s=>s.course==='Hifz').length} / ${vis.filter(s=>s.course==='Qaida').length}</b></div>
+   <div class="kv"><span>Fees Jama Kul</span><b>Rs ${fees}</b></div>
+   <div class="kv"><span>Pending Chhutti Applications</span><b>${pendLeave}</b></div>`;
+ let cl=$('classList');if(cl){cl.innerHTML=['Qaida','Nazra','Hifz','Dars-e-Nizami'].map(c=>{
+   let l=vis.filter(s=>s.course===c);if(!l.length)return '';
+   return `<h4 style="margin:12px 0 4px">${c} — ${l.length} (Larkay ${l.filter(s=>s.gender==='boy').length} / Larkiyan ${l.filter(s=>s.gender==='girl').length})</h4>`+
+    l.map((s,i)=>`<div class="kv"><span>${i+1}. ${esc(s.name)}</span><b>${s.gender==='girl'?'Larki':'Larka'} • ${esc(s.progress||'-')}</b></div>`).join('')}).join('')||'<p class="muted">Koi bacha nahi.</p>'}}
+function printClassList(){let vis=visibleStudents();
+ printHTML('Class List','<h2 style="text-align:center">Class List</h2>'+['Qaida','Nazra','Hifz','Dars-e-Nizami'].map(c=>{
+  let l=vis.filter(s=>s.course===c);if(!l.length)return '';
+  return '<h3>'+c+' ('+l.length+')</h3><table><tr><th>#</th><th>Naam</th><th>Walid</th><th>Larka/Larki</th><th>Sabaq</th></tr>'+
+   l.map((s,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(s.name)+'</td><td>'+esc(s.father)+'</td><td>'+(s.gender==='girl'?'Larki':'Larka')+'</td><td>'+esc(s.progress||'-')+'</td></tr>').join('')+'</table>'}).join(''))}
+function renderAbsentWA(){let box=$('absentWA');if(!box||role!=='admin')return;
+ let d=$('attDate').value||today(),td=DB.attendance[d]||{};
+ let abs=visibleStudents().filter(s=>td[s.id]==='A');
+ box.innerHTML=abs.length?'<h3 style="margin-top:16px">📱 Ghair Hazir — Walid ko WhatsApp</h3>'+abs.map(s=>{
+  let msg='Assalam o Alaikum. '+DB.settings.name+' se ittila hai ke aaj '+s.name+' madrasa nahi aaya/aayi. Baghair bataye ghair hazri par Rs 10 jurmana hai. Wajah bata dein. JazakAllah.';
+  return `<div class="kv"><span><b>${esc(s.name)}</b> — Walid ${esc(s.father)}</span><a class="btn small" style="text-decoration:none" target="_blank" href="https://wa.me/${waNum(s.phone)}?text=${encodeURIComponent(msg)}">WhatsApp</a></div>`}).join('')
+  :''}
 function renderAttendance(){if(!$('attDate').value)$('attDate').value=today();
  let d=$('attDate').value;attDraft={...(DB.attendance[d]||{})};
  if(role==='guest'){$('attList').innerHTML='<p class="muted">🔐 Attendance dekhne ke liye login karein. Hazri sirf Admin lagayega aur dekhega.</p>';$('attSaveBtn').style.display='none';return}
@@ -467,13 +514,14 @@ function renderAttendanceKeep(){let d=$('attDate').value;let keep={...attDraft};
  document.querySelectorAll('#attList .student').forEach((el,i)=>{let s=visibleStudents()[i];if(!s)return;
   el.querySelectorAll('.att button').forEach((b,j)=>{let v=['P','A','L'][j];b.className=attDraft[s.id]===v?'on-'+v.toLowerCase():''})})}
 function saveAttendance(){if(role!=='admin')return toast('Sirf Admin hazri laga sakta hai');
- DB.attendance[$('attDate').value]={...attDraft};save();toast('✅ Attendance save ho gayi');renderAll()}
+ DB.attendance[$('attDate').value]={...attDraft};save();toast('✅ Attendance save ho gayi');renderAll();renderAbsentWA()}
 async function submitAdmission(){let name=$('aName').value.trim(),father=$('aFather').value.trim(),phone=$('aPhone').value.trim(),age=+$('aAge').value;
  if(!name||!father||!phone)return toast('❌ Naam, walid aur phone lazmi hai');
  if(!age||age<=5)return toast('❌ Shart 1: Bache ki umar 5 saal se upar honi chahiye');
  let checks=[...document.querySelectorAll('.condCheck')];
  if(checks.some(c=>!c.checked))return toast('❌ Tamam 9 sharaait par tick karein');
  if(!$('aSign').value.trim())return toast('❌ Walid ka naam dastakhat ki jagah likhein');
+ if($('aCourse').value==='Dars-e-Nizami'&&$('aGender').value!=='girl')return toast('❌ Dars-e-Nizami sirf bachiyon ke liye hai');
  let stu={name,father,phone,age,gender:$('aGender').value,course:$('aCourse').value,
   fee:+$('aFee').value||0,address:$('aAddress').value,sign:$('aSign').value.trim()};
  if(role==='admin'){
@@ -509,11 +557,11 @@ function uploadImg(inp,kind){let f=inp.files[0];if(!f)return;let r=new FileReade
  r.onload=()=>{let img=new Image();img.onload=()=>{let c=document.createElement('canvas');let w=Math.min(900,img.width);c.width=w;c.height=img.height*w/img.width;
   c.getContext('2d').drawImage(img,0,0,c.width,c.height);DB.settings[kind]=c.toDataURL('image/jpeg',.82);save();renderAll();toast('✅ Picture lag gayi')};img.src=r.result};r.readAsDataURL(f)}
 function saveSettings(){if(role!=='admin')return toast('Sirf Admin settings badal sakta hai');
- DB.settings.name=$('sName').value.trim()||DB.settings.name;
+ DB.settings.name=$('sName').value.trim()||DB.settings.name;DB.settings.bayanTitle=$('sBayanTitle').value.trim();DB.settings.bayanUrl=$('sBayanUrl').value.trim();
  save();renderAll();toast('✅ Settings save ho gayi')}
 function resetDemo(){if(role!=='admin')return;if(!confirm('Sab bachay aur attendance khatam kar dein? Online record bhi khali ho jayega.'))return;
  DB.students=[];DB.attendance={};save();renderAll();toast('Sab data khatam ho gaya')}
-const APP_VERSION_CODE=11, APP_VERSION_NAME='2.4';
+const APP_VERSION_CODE=12, APP_VERSION_NAME='2.5';
 let UPDATE_APK_URL='https://jilanapps.github.io/jilan-store/maktab-razzaqia/maktab-razzaqia.apk';
 function startAppUpdate(){
  if(window.AndroidUpdater&&AndroidUpdater.startUpdate){
