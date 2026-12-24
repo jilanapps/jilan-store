@@ -3,73 +3,201 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Jilan CCTV Viewer - Watch Your Hikvision DVR on Your Phone</title>
+<title>Jilan CCTV Viewer — Har Camera Aik App Me</title>
+<link rel="icon" href="icon-192.png">
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{font-family:'Segoe UI',Arial,sans-serif;background:#0b1120;color:#fff;min-height:100vh;display:flex;flex-direction:column}
-header{text-align:center;padding:48px 20px 24px}
-.logo{width:96px;height:96px;margin:0 auto 16px;display:block}
-h1{color:#e8b93c;font-size:32px;margin-bottom:8px}
-.tag{color:#9aa3b2;font-size:17px}
-main{flex:1;max-width:640px;margin:0 auto;padding:12px 20px 40px;width:100%}
-.card{background:#16213a;border-radius:12px;padding:20px;margin-bottom:16px}
-.card h2{color:#e8b93c;font-size:19px;margin-bottom:12px}
-.card ul{list-style:none}
-.card li{padding:7px 0;border-bottom:1px solid #0b1120;font-size:15px;color:#d7dce5}
-.card li:last-child{border:none}
-.card li b{color:#e8b93c}
-.btn{display:block;text-align:center;background:#e8b93c;color:#0b1120;font-weight:bold;font-size:18px;padding:15px;border-radius:10px;text-decoration:none;margin:8px 0}
-.note{font-size:13px;color:#9aa3b2;text-align:center;margin-top:12px}
-.steps{counter-reset:step}
-.steps li{counter-increment:step;padding-left:0}
-.steps li::before{content:counter(step) ". ";color:#e8b93c;font-weight:bold}
-code{color:#e8b93c;font-size:13px;word-break:break-all;overflow-wrap:anywhere}
-footer{text-align:center;padding:20px;color:#6b7280;font-size:12px}
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',system-ui,Arial,sans-serif}
+body{background:linear-gradient(180deg,#eef6ff,#f7fbff 40%,#fff);color:#12263a;min-height:100vh;padding-bottom:86px}
+header{padding:22px 18px 8px;text-align:center}
+.logo{width:84px;height:84px;border-radius:22px;box-shadow:0 10px 28px rgba(10,90,160,.25)}
+h1{font-size:27px;margin:10px 0 4px;color:#0a4d8c}
+.tag{color:#5a7186;font-size:15px}
+.wrap{max-width:680px;margin:0 auto;padding:14px 16px}
+.card{background:#fff;border:1px solid #dcebf7;border-radius:18px;padding:18px;margin-bottom:14px;box-shadow:0 6px 20px rgba(10,80,140,.07)}
+.card h2{font-size:18px;color:#0a4d8c;margin-bottom:10px}
+.note{background:#fff7e0;border:1px solid #f2d98a;border-radius:14px;padding:13px 15px;font-size:14px;line-height:1.55;color:#6b5510;margin-bottom:14px}
+.btn{display:block;width:100%;text-align:center;background:linear-gradient(135deg,#0a7bd6,#075a9e);color:#fff;font-weight:700;font-size:16px;padding:14px;border:none;border-radius:13px;cursor:pointer;margin:8px 0;text-decoration:none}
+.btn.gold{background:linear-gradient(135deg,#f2b705,#d99a00);color:#3a2c00}
+.btn.light{background:#eaf4fd;color:#0a4d8c;border:1px solid #bcdcf5}
+.btn.small{padding:10px;font-size:14px}
+label{font-size:13px;font-weight:700;color:#3d5a73;display:block;margin:12px 0 5px}
+input,select,textarea{width:100%;padding:12px;border:1.5px solid #c9dfef;border-radius:11px;font-size:15px;background:#fbfdff;color:#12263a}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.cam{border:1.5px solid #dcebf7;border-radius:15px;padding:14px;margin-bottom:11px;background:#fbfdff}
+.cam b{font-size:16px;color:#0a4d8c}
+.cam .u{font-size:12px;color:#7a90a5;word-break:break-all;margin:4px 0 9px}
+.cam .acts{display:flex;gap:8px}.cam .acts button{flex:1}
+video,img.live{width:100%;border-radius:14px;background:#0b1c2c;aspect-ratio:16/9;object-fit:contain}
+.empty{text-align:center;color:#7a90a5;padding:18px 6px;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+td{padding:8px 4px;border-bottom:1px solid #e6f0f8;vertical-align:top}
+td:first-child{font-weight:700;color:#0a4d8c;width:34%}
+code{background:#eef6ff;padding:2px 6px;border-radius:6px;font-size:12px;word-break:break-all}
+footer{text-align:center;color:#8aa2b5;font-size:12px;padding:16px}
+nav{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:#0a4d8c;border-radius:20px;display:flex;padding:7px;gap:4px;box-shadow:0 12px 30px rgba(10,77,140,.35);z-index:9}
+nav button{background:none;border:none;color:#cfe7fa;font-size:13px;font-weight:700;padding:9px 15px;border-radius:14px;cursor:pointer}
+nav button.on{background:#fff;color:#0a4d8c}
+section{display:none}section.on{display:block}
+#toast{position:fixed;bottom:92px;left:50%;transform:translateX(-50%);background:#12263a;color:#fff;padding:11px 18px;border-radius:12px;font-size:14px;display:none;z-index:20;max-width:90%;text-align:center}
 </style>
 </head>
 <body>
 <header>
-<img class="logo" src="../app-store/icons/cctvviewer.png" alt="Jilan CCTV Viewer icon">
+<img class="logo" src="icon-192.png" alt="Jilan CCTV Viewer">
 <h1>Jilan CCTV Viewer</h1>
-<p class="tag">Watch your Hikvision DVR cameras live on your phone.</p>
+<p class="tag">Har camera aik hi app me — RTSP / ONVIF</p>
 </header>
-<main>
-<div class="card">
-<h2>Download</h2>
-<a class="btn" href="cctvviewer.apk">Download APK (v1.0)</a>
-<p class="note">Android 7.0+ &middot; Free &middot; No account needed</p>
+<div class="wrap">
+
+<section id="s-home" class="on">
+<div class="note"><b>Sach baat:</b> Jo camera <b>RTSP ya ONVIF</b> deta hai, wo is app me chalega — Hikvision, Dahua, Uniview, CP Plus, Reolink, Tapo waghera. Jo band company wala camera hai (V380, Yoosee, kuch Ezviz/iCSee cloud camera), wo sirf apni company ki app mangta hai, koi doosri app use nahi chala sakti.</div>
+<div class="card"><h2>Mere Camera</h2><div id="camlist"></div>
+<button class="btn" onclick="go('add')">+ Naya Camera Lagayein</button></div>
+<div class="card" id="viewcard" style="display:none"><h2 id="viewtitle">Live</h2>
+<video id="player" controls autoplay playsinline style="display:none"></video>
+<img id="snapimg" class="live" style="display:none" alt="Camera live">
+<p id="viewmsg" style="font-size:13.5px;color:#5a7186;margin-top:9px;line-height:1.5"></p>
+<div class="row"><button class="btn light small" onclick="screenshot()">📸 Screenshot</button>
+<button class="btn light small" onclick="recordNote()">⏺ Record Note</button></div>
+<div id="notes" style="font-size:13px;color:#5a7186;margin-top:8px"></div></div>
+</section>
+
+<section id="s-add">
+<div class="card"><h2>Camera Add Karein</h2>
+<label>Camera ka naam</label><input id="f-name" placeholder="Dukan wala camera">
+<label>Company / Tareeqa</label>
+<select id="f-brand" onchange="brandHint()">
+<option value="hikvision">Hikvision / DVR NVR</option>
+<option value="dahua">Dahua / CP Plus</option>
+<option value="uniview">Uniview</option>
+<option value="reolink">Reolink</option>
+<option value="tapo">TP-Link Tapo</option>
+<option value="onvif">ONVIF (aam IP camera)</option>
+<option value="rtsp">Seedha RTSP link</option>
+<option value="http">HTTP / MJPEG link</option>
+</select>
+<p id="hint" style="font-size:13px;color:#5a7186;margin-top:8px;line-height:1.55"></p>
+<div id="ipfields">
+<div class="row"><div><label>Camera IP</label><input id="f-ip" placeholder="192.168.1.64"></div>
+<div><label>Channel</label><input id="f-ch" type="number" value="1" min="1"></div></div>
+<div class="row"><div><label>User name</label><input id="f-user" placeholder="admin"></div>
+<div><label>Password</label><input id="f-pass" type="password" placeholder="camera password"></div></div>
 </div>
-<div class="card">
-<h2>Features</h2>
-<ul>
-<li><b>Live RTSP streaming</b> - watch your Hikvision DVR cameras in real time</li>
-<li><b>Multi-camera grid</b> - 4, 9 or 16 cameras on one screen</li>
-<li><b>Tap for fullscreen</b> - tap any camera for a full-screen view</li>
-<li><b>Easy DVR setup</b> - just enter IP, port, username and password once</li>
-<li><b>Main / Sub stream</b> - use sub-stream for smooth multi-camera viewing</li>
-<li><b>100% private</b> - connects directly to your DVR, no cloud, no account</li>
-</ul>
+<label>RTSP / Live link (khud ban jayega, chahein to badal dein)</label>
+<textarea id="f-url" rows="2" placeholder="rtsp://..."></textarea>
+<button class="btn light" onclick="makeUrl()">Link Banayein</button>
+<button class="btn gold" onclick="scanQR()">📷 QR Scan Kar Ke Add Karein</button>
+<video id="qrvid" style="display:none" playsinline></video>
+<button class="btn" onclick="saveCam()">Camera Save Karein</button>
+<p style="font-size:12.5px;color:#8aa2b5;margin-top:8px">Password sirf aap ke phone me save hota hai, kahin bahar nahi jata.</p>
 </div>
-<div class="card">
-<h2>Setup Guide</h2>
-<ul class="steps">
-<li>Install the app and open it</li>
-<li>Enter your DVR <b>IP address</b> (e.g. 192.168.1.64), port (<b>554</b>), <b>username</b> (usually admin) and <b>password</b></li>
-<li>Tap <b>Save &amp; Connect</b> - your cameras appear</li>
-<li>Tap the grid button (<b>4</b>) to switch between 4, 9 and 16 camera views</li>
-<li>Tap any camera for fullscreen. Long-press also opens fullscreen</li>
-</ul>
+</section>
+
+<section id="s-guide">
+<div class="card"><h2>Mashhoor Camera Ke Tareeqay</h2>
+<table>
+<tr><td>Hikvision</td><td><code>rtsp://user:pass@IP:554/Streaming/Channels/101</code> — 101 pehla camera, 201 doosra</td></tr>
+<tr><td>Dahua / CP Plus</td><td><code>rtsp://user:pass@IP:554/cam/realmonitor?channel=1&amp;subtype=0</code></td></tr>
+<tr><td>Uniview</td><td><code>rtsp://user:pass@IP:554/media/video1</code></td></tr>
+<tr><td>Reolink</td><td><code>rtsp://user:pass@IP:554/h264Preview_01_main</code></td></tr>
+<tr><td>Tapo</td><td>Tapo app me Camera Account banayein, phir <code>rtsp://user:pass@IP:554/stream1</code></td></tr>
+<tr><td>ONVIF</td><td>Camera settings me ONVIF on karein, aam link <code>rtsp://user:pass@IP:554/stream1</code></td></tr>
+<tr><td>V380 / Yoosee</td><td>Band cloud camera — sirf apni app chalegi, RTSP nahi deta</td></tr>
+<tr><td>Ezviz / iCSee</td><td>Kuch model RTSP dete hain, settings me check karein; na mile to apni app</td></tr>
+</table></div>
+<div class="card"><h2>Camera IP Kaise Maloom Ho?</h2>
+<p style="font-size:14px;line-height:1.65;color:#3d5a73">1. Mobile wohi WiFi par lagayein jis par camera hai.<br>
+2. Router ki app ya DVR screen par camera ki IP dekhein, aam tor par 192.168.1. se shuru hoti hai.<br>
+3. DVR/NVR ho to DVR ki IP likhein aur channel number badal badal kar har camera add karein.</p></div>
+<div class="card"><h2>App Download</h2>
+<a class="btn" href="cctvviewer.apk">Android App Download Karein</a>
+<p style="font-size:13px;color:#5a7186;line-height:1.55">Live RTSP video app me chalti hai. Website par HTTP/MJPEG camera chalta hai, RTSP ke liye app lagayein.</p>
+<p style="font-size:13px;color:#5a7186;margin-top:10px">Version <b>2.0</b></p>
+<button class="btn light" onclick="checkUpdate()">Update Check Karein</button></div>
+</section>
+
+<footer>© 2026 Jilan Apps Official. All Rights Reserved.<br>Design &amp; Developed by Dr Asif.</footer>
 </div>
-<div class="card">
-<h2>Finding Your DVR Details</h2>
-<ul>
-<li><b>IP address:</b> check the sticker on your DVR, or use the Hikvision SADP tool on a computer on the same network</li>
-<li><b>Port:</b> RTSP port is <b>554</b> by default</li>
-<li><b>Stream URL format:</b> <code>rtsp://user:pass@IP:554/Streaming/Channels/101</code></li>
-<li>Your phone must be on the <b>same WiFi network</b> as the DVR (or use port forwarding for remote access)</li>
-</ul>
-</div>
-</main>
-<footer>&copy; 2026 Jilan Apps Official. All rights reserved.</footer>
+<nav>
+<button id="n-home" class="on" onclick="go('home')">📹 Camera</button>
+<button id="n-add" onclick="go('add')">➕ Add</button>
+<button id="n-guide" onclick="go('guide')">📖 Guide</button>
+</nav>
+<div id="toast"></div>
+<script>
+var KEY='jilan_cctv_cams_v2', cur=null;
+function cams(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return[]}}
+function saveCams(c){localStorage.setItem(KEY,JSON.stringify(c))}
+function toast(m){var t=document.getElementById('toast');t.textContent=m;t.style.display='block';setTimeout(function(){t.style.display='none'},3200)}
+function go(s){['home','add','guide'].forEach(function(x){document.getElementById('s-'+x).classList.toggle('on',x===s);document.getElementById('n-'+x).classList.toggle('on',x===s)});window.scrollTo(0,0)}
+function mask(u){return u.replace(/(\/\/[^:\/]+:)[^@]+@/,'$1••••@')}
+function render(){var c=cams(),el=document.getElementById('camlist');
+if(!c.length){el.innerHTML='<div class="empty">Abhi koi camera nahi laga.<br>Neeche button dabaa kar pehla camera lagayein.</div>';return}
+el.innerHTML=c.map(function(x,i){return '<div class="cam"><b>'+esc(x.name)+'</b><div class="u">'+esc(mask(x.url))+'</div><div class="acts"><button class="btn small" onclick="play('+i+')">▶ Live Dekhein</button><button class="btn light small" onclick="delCam('+i+')">Hataein</button></div></div>'}).join('')}
+function esc(s){return String(s||'').replace(/[&<>"]/g,function(m){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]})}
+function delCam(i){var c=cams();c.splice(i,1);saveCams(c);render();toast('Camera hata diya')}
+var HINTS={hikvision:'DVR/NVR ya camera ki IP likhein. Channel 1, 2, 3 se har camera alag add hoga.',
+dahua:'Dahua aur CP Plus ka aik hi tareeqa hai. DVR ki IP aur channel likhein.',
+uniview:'Uniview camera/NVR ki IP likhein.',
+reolink:'Reolink camera ki IP likhein, user aam tor par admin hota hai.',
+tapo:'Pehle Tapo app me Advanced Settings se Camera Account banayein, wohi user password yahan likhein.',
+onvif:'Camera settings me ONVIF on karein. Link na chale to camera ki kitab me RTSP link dekhein.',
+rtsp:'Poora RTSP link neeche wale khane me likh dein.',
+http:'HTTP ya MJPEG live link neeche likh dein, website par bhi chalega.'};
+function brandHint(){var b=document.getElementById('f-brand').value;document.getElementById('hint').textContent=HINTS[b];
+document.getElementById('ipfields').style.display=(b==='rtsp'||b==='http')?'none':'block'}
+function makeUrl(){var b=document.getElementById('f-brand').value;
+if(b==='rtsp'||b==='http'){toast('Link neeche khud likh dein');return}
+var ip=document.getElementById('f-ip').value.trim(),u=encodeURIComponent(document.getElementById('f-user').value.trim()||'admin'),
+p=encodeURIComponent(document.getElementById('f-pass').value),ch=parseInt(document.getElementById('f-ch').value||'1');
+if(!ip){toast('Pehle camera ki IP likhein');return}
+var auth=u+(p?':'+p:'')+'@',url='';
+if(b==='hikvision')url='rtsp://'+auth+ip+':554/Streaming/Channels/'+(ch*100+1);
+else if(b==='dahua')url='rtsp://'+auth+ip+':554/cam/realmonitor?channel='+ch+'&subtype=0';
+else if(b==='uniview')url='rtsp://'+auth+ip+':554/media/video'+ch;
+else if(b==='reolink')url='rtsp://'+auth+ip+':554/h264Preview_0'+ch+'_main';
+else if(b==='tapo')url='rtsp://'+auth+ip+':554/stream1';
+else url='rtsp://'+auth+ip+':554/stream1';
+document.getElementById('f-url').value=url;toast('Link ban gaya, ab Save dabayein')}
+function saveCam(){var url=document.getElementById('f-url').value.trim();
+if(!url){makeUrl();url=document.getElementById('f-url').value.trim()}
+if(!url){toast('Pehle link banayein ya likhein');return}
+var name=document.getElementById('f-name').value.trim()||'Camera '+(cams().length+1);
+var c=cams();c.push({name:name,url:url});saveCams(c);render();go('home');toast('Camera save ho gaya')}
+function play(i){var c=cams()[i];cur=c;
+document.getElementById('viewcard').style.display='block';
+document.getElementById('viewtitle').textContent='🔴 '+c.name;
+var v=document.getElementById('player'),im=document.getElementById('snapimg'),msg=document.getElementById('viewmsg');
+v.style.display='none';im.style.display='none';
+if(window.AndroidBridge&&window.AndroidBridge.playRtsp&&/^rtsp:/i.test(c.url)){
+msg.textContent='App me live video khul rahi hai…';window.AndroidBridge.playRtsp(c.url,c.name);return}
+if(/^https?:/i.test(c.url)&&/\.m3u8/i.test(c.url)){v.src=c.url;v.style.display='block';msg.textContent='Live chal raha hai.'}
+else if(/^https?:/i.test(c.url)){im.src=c.url;im.style.display='block';msg.textContent='Live tasveer chal rahi hai.'}
+else{msg.innerHTML='Ye RTSP camera hai. Website browser RTSP nahi chala sakta — <a href="cctvviewer.apk"><b>Android app</b></a> me ye live chalega.'}
+document.getElementById('viewcard').scrollIntoView({behavior:'smooth'})}
+function screenshot(){var im=document.getElementById('snapimg');
+if(im.style.display!=='none'&&im.src){var a=document.createElement('a');a.href=im.src;a.download='cctv-screenshot.jpg';a.click();toast('Screenshot save ho raha hai')}
+else toast('Screenshot live tasveer par hota hai, app me video rok kar lein')}
+function recordNote(){if(!cur){toast('Pehle camera live karein');return}
+var n=JSON.parse(localStorage.getItem('jilan_cctv_notes')||'[]');
+var t=new Date().toLocaleString();n.unshift(cur.name+' — '+t);
+localStorage.setItem('jilan_cctv_notes',JSON.stringify(n.slice(0,20)));
+document.getElementById('notes').innerHTML='<b>Record notes:</b><br>'+n.slice(0,5).map(esc).join('<br>');
+toast('Note save ho gaya: '+t)}
+function scanQR(){var v=document.getElementById('qrvid');
+if(!('BarcodeDetector' in window)||!navigator.mediaDevices){toast('Is phone par QR scan nahi hai, link khud likh dein');return}
+navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(function(st){
+v.srcObject=st;v.style.display='block';v.play();
+var det=new BarcodeDetector({formats:['qr_code']});
+var iv=setInterval(function(){det.detect(v).then(function(codes){
+if(codes.length){clearInterval(iv);st.getTracks().forEach(function(t){t.stop()});v.style.display='none';
+document.getElementById('f-url').value=codes[0].rawValue;toast('QR parh liya, ab Save dabayein')}}).catch(function(){})},600);
+setTimeout(function(){clearInterval(iv);st.getTracks().forEach(function(t){t.stop()});v.style.display='none'},30000);
+}).catch(function(){toast('Camera ijazat nahi mili')})}
+function checkUpdate(){fetch('version.json?'+Date.now()).then(function(r){return r.json()}).then(function(j){
+toast(j.versionName==='2.0'?'Aap ke pas naya version hai':'Naya version '+j.versionName+' aa gaya hai, app download karein');
+}).catch(function(){toast('Internet check kar ke dobara koshish karein')})}
+brandHint();render();
+</script>
 </body>
 </html>
