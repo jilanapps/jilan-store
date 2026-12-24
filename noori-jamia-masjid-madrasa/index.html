@@ -86,6 +86,14 @@ footer{text-align:center;color:var(--muted);font-size:11.5px;margin-top:24px;lin
  <div class="card hide" id="sessionCard"><h3 id="sessionTitle"></h3><p class="muted" id="sessionText"></p>
   <button class="btn ghost" onclick="logout()">Logout</button></div>
  <div class="card hide" id="noticeHomeCard"><h3>📢 Elan / Notice Board</h3><div id="noticeHome"></div></div>
+ <div class="card"><h3>🏫 Teen Hisay — Teen Class</h3>
+ <div class="kv"><span>Class 1</span><b>Nazra Bachay</b></div>
+ <div class="kv"><span>Class 2</span><b>Nazra Bachiyan</b></div>
+ <div class="kv"><span>Class 3</span><b>Dars-e-Nizami Bachiyan</b></div>
+ <div class="row"><button class="btn small" onclick="go('admin')">🔐 Admin Hisa</button>
+ <button class="btn small gold" onclick="go('attendance')">👨‍🏫 Ustad Hisa</button></div>
+ <button class="btn small ghost" onclick="go('admission')">👨‍👩‍👧 Walidain / Talib Ilm Hisa — Admission, Elan, Bayan</button>
+ <p class="muted">Admin: poora record, fees, report, settings. Ustad: hazri, sabaq sabqi manzil. Walidain/Talib Ilm: admission form, elan, bayan audio — bina login.</p></div>
  <div class="card hide" id="dashCard"><h3>📊 Dashboard — Aaj ka Hal</h3><div id="dashBox"></div></div>
  <div class="card hide" id="bayanCard"><h3>🎧 Bayan Audio</h3><p class="muted" id="bayanTitle"></p><audio id="bayanAudio" controls style="width:100%"></audio></div>
  <div class="card"><h3>🤲 Chanda / Zakat</h3><p class="muted">Chanda aur Zakat sirf Tehreek Ittiba-e-Sunnat Pakistan ke <b>official accounts</b> me dein. Kisi personal number par paisay na bhejein.</p><a class="btn gold" style="display:block;text-align:center;text-decoration:none" href="https://tehreek.jilanapps.com" target="_blank">Tehreek Official Accounts Dekhein</a></div>
@@ -97,7 +105,7 @@ footer{text-align:center;color:var(--muted);font-size:11.5px;margin-top:24px;lin
 <section class="view" id="v-students">
  <div class="search"><input id="q" placeholder="🔍 Bache ka naam / walid / phone" oninput="renderStudents()">
  <select id="fGender" onchange="renderStudents()"><option value="">Sab</option><option value="boy">Larkay</option><option value="girl">Larkiyan</option></select>
- <select id="fCourse" onchange="renderStudents()"><option value="">Course</option><option>Qaida</option><option>Nazra</option><option>Hifz</option><option>Dars-e-Nizami</option></select></div>
+ <select id="fCourse" onchange="renderStudents()"><option value="">Teen Class</option><option>Nazra Bachay</option><option>Nazra Bachiyan</option><option>Dars-e-Nizami Bachiyan</option></select></div>
  <div id="studentList"></div>
  <div class="card hide" id="studentDetail"></div>
 </section>
@@ -119,14 +127,14 @@ footer{text-align:center;color:var(--muted);font-size:11.5px;margin-top:24px;lin
  <div><label>Walid Phone / WhatsApp *</label><input id="aPhone" inputmode="tel" placeholder="03xx-xxxxxxx"></div></div>
  <div class="row"><div><label>Umar (saal) * — 5 se upar</label><input id="aAge" type="number" min="1" max="30"></div>
  <div><label>Larka / Larki</label><select id="aGender"><option value="boy">Larka</option><option value="girl">Larki</option></select></div></div>
- <div class="row"><div><label>Course</label><select id="aCourse"><option>Qaida</option><option>Nazra</option><option>Hifz</option><option>Dars-e-Nizami</option></select></div>
+ <div class="row"><div><label>Class (teen class)</label><select id="aCourse"><option>Nazra Bachay</option><option>Nazra Bachiyan</option><option>Dars-e-Nizami Bachiyan</option></select></div>
  <div><label>Mahina Fees (Rs)</label><input id="aFee" type="number" value="0"></div></div>
  <label>Address / Mohalla</label><input id="aAddress">
  <h3 style="margin-top:18px">Sharaait par tick karein — والدین کا جواب منظور ہے</h3>
  <div id="condForm"></div>
  <label>Walid ka Naam (dastakhat ki jagah) *</label><input id="aSign">
  <button class="btn gold" onclick="submitAdmission()">Admission Save Karein</button>
- <p class="muted">Nazra: larkay aur larkiyan dono. Dars-e-Nizami: sirf bachiyon ke liye.</p><p class="muted">Form jama ho jayega. Admin manzoor karega to bache ka record ban jayega.</p></div>
+ <p class="muted">Teen class hain: Nazra Bachay, Nazra Bachiyan, Dars-e-Nizami Bachiyan.</p><p class="muted">Form jama ho jayega. Admin manzoor karega to bache ka record ban jayega.</p></div>
 </section>
 
 <!-- ADMIN / MORE -->
@@ -138,7 +146,7 @@ footer{text-align:center;color:var(--muted);font-size:11.5px;margin-top:24px;lin
  <div class="card" id="extraCard"><h3>📢 Elan / Notice Board</h3><div id="noticeList"></div>
   <label>Naya Notice</label><textarea id="nText" rows="2" placeholder="Kal chhutti hai / Exam ki tareekh"></textarea>
   <button class="btn small" onclick="addNotice()">Notice Lagayein</button>
-  <h3 style="margin-top:20px">🏫 Class List</h3><div id="classList"></div><button class="btn small ghost" onclick="printClassList()">🖨️ Class List Print</button><h3 style="margin-top:20px">👨‍🏫 Teacher Record</h3><div id="teacherList"></div>
+  <h3 style="margin-top:20px">🏫 Class List</h3><div id="classList"></div><button class="btn small ghost" onclick="printClassList()">🖨️ Class List Print</button><h3 style="margin-top:20px">👨‍🏫 Ustad Settings — Teacher Record</h3><div id="teacherList"></div>
   <div class="row"><div><label>Teacher Naam</label><input id="tName"></div><div><label>Phone</label><input id="tPhone"></div></div>
   <div class="row"><div><label>Class / Course</label><input id="tClass" placeholder="Hifz / Nazra / Qaida"></div><div><label>Tankhwah Rs</label><input id="tSalary" type="number"></div></div>
   <button class="btn small" onclick="addTeacher()">Teacher Add Karein</button>
@@ -149,17 +157,17 @@ footer{text-align:center;color:var(--muted);font-size:11.5px;margin-top:24px;lin
   <button class="btn small" onclick="addTT()">Timetable Add Karein</button>
   <h3 style="margin-top:20px">🏖️ Chhutti Applications</h3><div id="leaveList"></div>
  </div>
- <div class="card" id="settingsCard"><h3>⚙️ Settings (Admin)</h3>
+ <div class="card" id="settingsCard"><h3>⚙️ Settings — Teen Hisay</h3><p class="muted"><b>1. Admin Settings:</b> madrasa naam, logo, picture, backup. <b>2. Ustad Settings:</b> teacher record, timetable, hazri, sabaq. <b>3. Walidain/Talib Ilm Settings:</b> elan notice, bayan audio, admission.</p><h3 style="margin-top:14px">🔐 Admin Settings</h3>
   <label>Madrasa ka Naam</label><input id="sName">
   <label>Logo Picture</label><input type="file" accept="image/*" onchange="uploadImg(this,'logo')">
   <label>Madrasa Picture</label><input type="file" accept="image/*" onchange="uploadImg(this,'pic')">
-  <label>Bayan Audio Title</label><input id="sBayanTitle" placeholder="Juma Bayan"><label>Bayan Audio Link (mp3)</label><input id="sBayanUrl" placeholder="https://.../bayan.mp3"><button class="btn" onclick="saveSettings()">Settings Save Karein</button></div>
+  <h3 style="margin-top:16px">👨‍👩‍👧 Walidain / Talib Ilm Settings</h3><label>Bayan Audio Title</label><input id="sBayanTitle" placeholder="Juma Bayan"><label>Bayan Audio Link (mp3)</label><input id="sBayanUrl" placeholder="https://.../bayan.mp3"><button class="btn" onclick="saveSettings()">Settings Save Karein</button></div>
  <div class="card"><h3>💾 Backup</h3>
   <div class="row"><button class="btn ghost" onclick="exportData()">⬇️ Export Data</button>
   <label class="btn ghost" style="text-align:center;margin-top:14px;cursor:pointer">⬆️ Import Data<input type="file" accept=".json" class="hide" onchange="importData(this)"></label></div>
   <button class="btn red" id="resetBtn" onclick="resetDemo()">Sab Data Khatam Karein</button>
   <p class="muted">Data online save hota hai. Admin jis phone par login kare, wohi record milega.</p></div>
- <div class="card"><h3>ℹ️ About</h3> <div class="kv"><span>Mojooda Version</span><b id="curVersion">1.1</b></div>
+ <div class="card"><h3>ℹ️ About</h3> <div class="kv"><span>Mojooda Version</span><b id="curVersion">1.2</b></div>
  <div class="kv"><span>Update</span><b id="updateStatus">Check karne ke liye button dabayein</b></div>
  <button class="btn ghost" id="checkUpdateBtn" onclick="checkUpdate(true)">🔄 Update Check Karein</button>
  <button class="btn gold hide" id="updateBtn" onclick="startAppUpdate()" style="padding:19px;font-size:17px;border-radius:20px">⬇️ Naya Version Download + Install Karein</button>
@@ -206,6 +214,7 @@ const $=id=>document.getElementById(id);
 const today=()=>new Date().toISOString().slice(0,10);
 function toast(m){let t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3200)}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function classOf(s){if(s.course==='Nazra Bachay'||s.course==='Nazra Bachiyan'||s.course==='Dars-e-Nizami Bachiyan')return s.course;if(s.course==='Dars-e-Nizami')return 'Dars-e-Nizami Bachiyan';return s.gender==='girl'?'Nazra Bachiyan':'Nazra Bachay'}
 function visibleStudents(){ return role==='admin'?DB.students:[] }
 function norm(p){return String(p||'').replace(/\D/g,'').replace(/^92/,'0')}
 function go(v){document.querySelectorAll('.view').forEach(x=>x.classList.remove('on'));$('v-'+v).classList.add('on');
@@ -352,7 +361,7 @@ function renderAll(){
  renderStudents();renderAttendance();renderReport();renderExtra();renderDash();}
 function renderStudents(){let q=($('q').value||'').toLowerCase(),g=$('fGender').value,c=$('fCourse').value;
  if(role==='guest'){$('studentList').innerHTML='<div class="card"><h3>🔐 Pehle Login Karein</h3><p class="muted">Record sirf Admin dekhega.</p><button class="btn" onclick="go(\'home\')">Login Par Jayein</button></div>';return}
- let list=visibleStudents().filter(s=>(!g||s.gender===g)&&(!c||s.course===c)&&(!q||(s.name+s.father+s.phone).toLowerCase().includes(q)));
+ let list=visibleStudents().filter(s=>(!g||s.gender===g)&&(!c||classOf(s)===c)&&(!q||(s.name+s.father+s.phone).toLowerCase().includes(q)));
  $('studentList').innerHTML=list.length?list.map(s=>{let st=attStats(s);return `<div class="student" onclick="openStudent('${s.id}')">
   <div class="avatar">${esc(s.name[0]||'?')}</div><div><b>${esc(s.name)}</b>
   <div class="meta">Walid: ${esc(s.father)} • Umar ${s.age} • ${esc(s.phone)}</div>
@@ -398,7 +407,7 @@ function openStudent(id){selectedId=id;let s=DB.students.find(x=>x.id===id);if(!
  <button class="btn small ghost" onclick="addLeave()">Chhutti Application Likhein</button>
  <h3 style="margin-top:18px">🔐 Admin — Update Karein</h3>
  <label>Sabak Progress (Hifz para/surah ya Nazra)</label><input id="eProgress" value="${esc(s.progress||'')}">
- <div class="row"><div><label>Course</label><select id="eCourse"><option ${s.course==='Qaida'?'selected':''}>Qaida</option><option ${s.course==='Nazra'?'selected':''}>Nazra</option><option ${s.course==='Hifz'?'selected':''}>Hifz</option><option ${s.course==='Dars-e-Nizami'?'selected':''}>Dars-e-Nizami</option></select></div>
+ <div class="row"><div><label>Class</label><select id="eCourse"><option ${classOf(s)==='Nazra Bachay'?'selected':''}>Nazra Bachay</option><option ${classOf(s)==='Nazra Bachiyan'?'selected':''}>Nazra Bachiyan</option><option ${classOf(s)==='Dars-e-Nizami Bachiyan'?'selected':''}>Dars-e-Nizami Bachiyan</option></select></div>
  <div><label>Mahina Fees Rs</label><input id="eFee" type="number" value="${s.fee||0}"></div></div>
  <button class="btn small" onclick="saveProgress()">Progress Save</button>
  <div class="row"><div><label>Test ka Naam</label><input id="mSubject" placeholder="Sabak Test"></div>
@@ -479,18 +488,18 @@ function renderDash(){let dc=$('dashCard');if(dc)dc.classList.toggle('hide',role
  let pendLeave=(DB.leaves||[]).filter(l=>l.status==='Pending').length;
  $('dashBox').innerHTML=
   `<div class="kv"><span>Aaj Hazir / Ghair / Chhutti</span><b>${vis.filter(s=>td[s.id]==='P').length} / ${vis.filter(s=>td[s.id]==='A').length} / ${vis.filter(s=>td[s.id]==='L').length}</b></div>
-   <div class="kv"><span>Nazra (larkay+larkiyan)</span><b>${vis.filter(s=>s.course==='Nazra').length}</b></div>
-   <div class="kv"><span>Dars-e-Nizami (bachiyan)</span><b>${vis.filter(s=>s.course==='Dars-e-Nizami').length}</b></div>
-   <div class="kv"><span>Hifz / Qaida</span><b>${vis.filter(s=>s.course==='Hifz').length} / ${vis.filter(s=>s.course==='Qaida').length}</b></div>
+   <div class="kv"><span>Nazra Bachay</span><b>${vis.filter(s=>classOf(s)==='Nazra Bachay').length}</b></div>
+   <div class="kv"><span>Nazra Bachiyan</span><b>${vis.filter(s=>classOf(s)==='Nazra Bachiyan').length}</b></div>
+   <div class="kv"><span>Dars-e-Nizami Bachiyan</span><b>${vis.filter(s=>classOf(s)==='Dars-e-Nizami Bachiyan').length}</b></div>
    <div class="kv"><span>Fees Jama Kul</span><b>Rs ${fees}</b></div>
    <div class="kv"><span>Pending Chhutti Applications</span><b>${pendLeave}</b></div>`;
- let cl=$('classList');if(cl){cl.innerHTML=['Qaida','Nazra','Hifz','Dars-e-Nizami'].map(c=>{
-   let l=vis.filter(s=>s.course===c);if(!l.length)return '';
+ let cl=$('classList');if(cl){cl.innerHTML=['Nazra Bachay','Nazra Bachiyan','Dars-e-Nizami Bachiyan'].map(c=>{
+   let l=vis.filter(s=>classOf(s)===c);if(!l.length)return '';
    return `<h4 style="margin:12px 0 4px">${c} — ${l.length} (Larkay ${l.filter(s=>s.gender==='boy').length} / Larkiyan ${l.filter(s=>s.gender==='girl').length})</h4>`+
     l.map((s,i)=>`<div class="kv"><span>${i+1}. ${esc(s.name)}</span><b>${s.gender==='girl'?'Larki':'Larka'} • ${esc(s.progress||'-')}</b></div>`).join('')}).join('')||'<p class="muted">Koi bacha nahi.</p>'}}
 function printClassList(){let vis=visibleStudents();
- printHTML('Class List','<h2 style="text-align:center">Class List</h2>'+['Qaida','Nazra','Hifz','Dars-e-Nizami'].map(c=>{
-  let l=vis.filter(s=>s.course===c);if(!l.length)return '';
+ printHTML('Class List','<h2 style="text-align:center">Class List</h2>'+['Nazra Bachay','Nazra Bachiyan','Dars-e-Nizami Bachiyan'].map(c=>{
+  let l=vis.filter(s=>classOf(s)===c);if(!l.length)return '';
   return '<h3>'+c+' ('+l.length+')</h3><table><tr><th>#</th><th>Naam</th><th>Walid</th><th>Larka/Larki</th><th>Sabaq</th></tr>'+
    l.map((s,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(s.name)+'</td><td>'+esc(s.father)+'</td><td>'+(s.gender==='girl'?'Larki':'Larka')+'</td><td>'+esc(s.progress||'-')+'</td></tr>').join('')+'</table>'}).join(''))}
 function renderAbsentWA(){let box=$('absentWA');if(!box||role!=='admin')return;
@@ -521,7 +530,7 @@ async function submitAdmission(){let name=$('aName').value.trim(),father=$('aFat
  let checks=[...document.querySelectorAll('.condCheck')];
  if(checks.some(c=>!c.checked))return toast('❌ Tamam 9 sharaait par tick karein');
  if(!$('aSign').value.trim())return toast('❌ Walid ka naam dastakhat ki jagah likhein');
- if($('aCourse').value==='Dars-e-Nizami'&&$('aGender').value!=='girl')return toast('❌ Dars-e-Nizami sirf bachiyon ke liye hai');
+ $('aGender').value=$('aCourse').value==='Nazra Bachay'?'boy':'girl';
  let stu={name,father,phone,age,gender:$('aGender').value,course:$('aCourse').value,
   fee:+$('aFee').value||0,address:$('aAddress').value,sign:$('aSign').value.trim()};
  if(role==='admin'){
@@ -561,7 +570,7 @@ function saveSettings(){if(role!=='admin')return toast('Sirf Admin settings bada
  save();renderAll();toast('✅ Settings save ho gayi')}
 function resetDemo(){if(role!=='admin')return;if(!confirm('Sab bachay aur attendance khatam kar dein? Online record bhi khali ho jayega.'))return;
  DB.students=[];DB.attendance={};save();renderAll();toast('Sab data khatam ho gaya')}
-const APP_VERSION_CODE=2, APP_VERSION_NAME='1.1';
+const APP_VERSION_CODE=3, APP_VERSION_NAME='1.2';
 let UPDATE_APK_URL='https://jilanapps.github.io/jilan-store/noori-jamia-masjid-madrasa/noori-jamia-masjid-madrasa.apk';
 function startAppUpdate(){
  if(window.AndroidUpdater&&AndroidUpdater.startUpdate){
