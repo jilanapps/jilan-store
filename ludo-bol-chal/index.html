@@ -61,7 +61,7 @@ button:disabled{opacity:.45;cursor:default}
 #winBanner{display:none;text-align:center;font-size:22px;font-weight:900;color:#0a8a4f;padding:8px}
 </style></head><body><div class="wrap">
 <h1>Ludo Bol <span>Chal</span> 🎲</h1>
-<p class="sub">Online Ludo with live voice chat — talk while you play</p>
+<p class="sub">Online voice Ludo + Offline Pass &amp; Play — 2, 3 or 4 friends, same phone</p>
 
 <div class="card" id="menu">
   <label>Your name</label>
@@ -70,11 +70,24 @@ button:disabled{opacity:.45;cursor:default}
   <select id="modeSel">
     <option value="online">🌐 Online with friend (voice chat)</option>
     <option value="bot">🤖 Vs Computer</option>
-    <option value="local">👨‍👩‍👧 Pass &amp; Play (same phone)</option>
+    <option value="local">👨‍👩‍👧 Offline Pass &amp; Play (2–4 friends, same phone)</option>
   </select>
   <div id="playersRow">
     <label>Players</label>
-    <select id="playersSel"><option value="2">2 Players</option><option value="4">4 Players</option></select>
+    <select id="playersSel"><option value="2">2 Players</option><option value="3">3 Players</option><option value="4" selected>4 Players</option></select>
+  </div>
+  <label>Capture Rule (goti marne ka rule)</label>
+  <select id="ruleSel">
+    <option value="pass">🕊️ Pass without capture — goti mare bager pass</option>
+    <option value="captureHome">⚔️ Capture to enter home — goti mar kar andar</option>
+  </select>
+  <p class="small" id="ruleNote">Pass: rival par rukne se goti nahi marti, dono aik khane me reh sakti hain. Capture: pehle aik goti marni hogi, phir hi ghar wali line me andar jayegi.</p>
+  <div id="offlineNames" class="hidden">
+    <label>Offline players — names likhein (pass bethy bandy)</label>
+    <div class="row"><input id="pName0" maxlength="14" value="Red Player"><input id="pName1" maxlength="14" value="Green Player"></div>
+    <div style="height:8px"></div>
+    <div class="row"><input id="pName2" maxlength="14" value="Yellow Player"><input id="pName3" maxlength="14" value="Blue Player"></div>
+    <p class="small">📴 Offline mode: internet nahi chahiye. Aik hi phone bari bari pass karein — jis ki bari, wahi dice chalaye.</p>
   </div>
   <div id="onlineBox">
     <label>Online room</label>
@@ -122,7 +135,7 @@ button:disabled{opacity:.45;cursor:default}
   </div>
   <p class="small" id="voiceNote">Tap a glowing pawn to move it. Roll 6 to bring a pawn out. Land on a rival to send it home. ⭐ squares are safe.</p>
 </div>
-<p class="small">Ludo Bol Chal v1.0 • Dr Asif ne develop ki hai</p>
+<p class="small">Ludo Bol Chal v1.2 • Dr Asif ne develop ki hai</p>
 </div>
 
 <script>
@@ -140,9 +153,10 @@ let peer=null,conn=null,call=null,localStream=null,micOn=true,myName="Player";
 const $=id=>document.getElementById(id);
 const diceFaces=["⚀","⚁","⚂","⚃","⚄","⚅"];
 
-function newGame(mode,playerDefs,myColor){
+function newGame(mode,playerDefs,myColor,rule){
   const tokens={};playerDefs.forEach(p=>tokens[p.color]=[-1,-1,-1,-1]);
-  return {mode,players:playerDefs,tokens,turn:0,dice:0,rolled:false,winner:null,myColor,
+  const captured={};playerDefs.forEach(p=>captured[p.color]=false);
+  return {mode,players:playerDefs,tokens,turn:0,dice:0,rolled:false,winner:null,myColor,rule:rule||"pass",captured,
           note:playerDefs[0].name+" starts. Roll the dice!"};
 }
 function cur(){return G.players[G.turn];}
@@ -151,7 +165,10 @@ function legalMoves(color,dice){
   G.tokens[color].forEach((p,i)=>{
     if(p>=FINISH)return;
     if(p===-1){if(dice===6)out.push(i);}
-    else if(p+dice<=FINISH)out.push(i);
+    else if(p+dice<=FINISH){
+      if(G.rule==="captureHome"&&!(G.captured&&G.captured[color])&&p+dice>50)return;
+      out.push(i);
+    }
   });
   return out;
 }
@@ -160,17 +177,22 @@ function applyMove(color,idx){
   p=(p===-1)?0:p+dice;
   G.tokens[color][idx]=p;
   let note="",extra=(dice===6);
-  if(p<51){
+  if(p<51&&G.rule==="captureHome"){
     const cell=(COLORS[color].start+p)%52;
     if(!SAFE.has(cell)){
       G.players.forEach(pl=>{
         if(pl.color===color)return;
         G.tokens[pl.color].forEach((q,j)=>{
           if(q>=0&&q<51&&(COLORS[pl.color].start+q)%52===cell){
-            G.tokens[pl.color][j]=-1;note="💥 "+pl.name+"'s pawn sent home!";extra=true;
+            G.tokens[pl.color][j]=-1;if(!G.captured)G.captured={};G.captured[color]=true;note="💥 "+pl.name+"'s pawn sent home!";extra=true;
           }});
       });
     }
+  }
+  if(p<51&&G.rule!=="captureHome"){
+    const cell=(COLORS[color].start+p)%52;
+    G.players.forEach(pl=>{if(pl.color!==color)G.tokens[pl.color].forEach(q=>{
+      if(q>=0&&q<51&&(COLORS[pl.color].start+q)%52===cell)note="🕊️ Passed without capture.";});});
   }
   if(p===FINISH){note="🏠 Pawn reached home!";extra=true;}
   if(G.tokens[color].every(x=>x>=FINISH)){
@@ -456,7 +478,7 @@ $("createBtn").onclick=async()=>{
   $("createBtn").disabled=true;$("roomInfo").textContent="Creating room…";
   try{
     peer=await makePeer();
-    G=newGame("online",[{color:0,name:myName,bot:false},{color:1,name:"Friend",bot:false}],0);
+    G=newGame("online",[{color:0,name:myName,bot:false},{color:1,name:"Friend",bot:false}],0,$("ruleSel").value);
     $("menu").classList.add("hidden");$("boardBox").style.display="block";
     G.note="Share your room code: "+peer.id+" — waiting for friend…";
     refresh();await getMic();
@@ -473,7 +495,7 @@ $("joinBtn").onclick=async()=>{
   $("joinBtn").disabled=true;$("roomInfo").textContent="Joining room…";
   try{
     peer=await makePeer();
-    G=newGame("online",[{color:0,name:"Friend",bot:false},{color:1,name:myName,bot:false}],1);
+    G=newGame("online",[{color:0,name:"Friend",bot:false},{color:1,name:myName,bot:false}],1,$("ruleSel").value);
     await getMic();
     wireConn(peer.connect(code,{reliable:true}),false);
     $("menu").classList.add("hidden");$("boardBox").style.display="block";
@@ -487,18 +509,23 @@ function syncMenu(){
   $("onlineBox").classList.toggle("hidden",m!=="online");
   $("playersRow").classList.toggle("hidden",m==="online");
   $("startRow").classList.toggle("hidden",m==="online");
+  $("offlineNames").classList.toggle("hidden",m!=="local");
+  const n=+$("playersSel").value;
+  for(let i=0;i<4;i++)$("pName"+i).style.display=i<n?"":"none";
 }
-$("modeSel").onchange=syncMenu;syncMenu();
+$("modeSel").onchange=syncMenu;$("playersSel").onchange=syncMenu;syncMenu();
 $("startBtn").onclick=()=>{
   myName=$("nameIn").value.trim()||"Player";
   const mode=$("modeSel").value,n=+$("playersSel").value;
   const defs=[];
   for(let i=0;i<n;i++){
     const color=n===2?(i===0?0:2):i;
-    defs.push({color,name:i===0?myName:(mode==="bot"?"Computer "+(n>2?COLORS[color].name:""):COLORS[color].name),
-               bot:mode==="bot"&&i>0});
+    let nm;
+    if(mode==="local")nm=($("pName"+i).value.trim()||COLORS[color].name+" Player");
+    else nm=i===0?myName:("Computer "+(n>2?COLORS[color].name:""));
+    defs.push({color,name:nm,bot:mode==="bot"&&i>0});
   }
-  G=newGame(mode,defs,0);
+  G=newGame(mode,defs,0,$("ruleSel").value);
   $("menu").classList.add("hidden");$("boardBox").style.display="block";
   $("micBtn").textContent="🎤 Voice is for Online mode";
   refresh();maybeBot();
