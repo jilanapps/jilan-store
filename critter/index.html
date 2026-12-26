@@ -10,6 +10,7 @@
 button.act{width:88px;height:88px;border-radius:50%;border:3px solid #fff;background:radial-gradient(circle at 35% 30%,#fbbf24,#d97706);color:#fff;font-weight:900;font-size:15px;box-shadow:0 10px 22px rgba(0,0,0,.4)}
 button.act:active{transform:scale(.93)}#glideBtn{background:radial-gradient(circle at 35% 30%,#38bdf8,#0369a1);width:78px;height:78px}
 a.home{position:fixed;left:12px;top:60px;z-index:7;background:rgba(255,255,255,.9);color:#14532d;text-decoration:none;font-weight:900;padding:9px 14px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+#ver{position:fixed;right:12px;top:60px;z-index:7;background:rgba(255,255,255,.9);color:#14532d;font-weight:900;font-size:12px;padding:6px 10px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none}
 #hint{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:5;background:rgba(255,255,255,.85);padding:6px 12px;border-radius:999px;font-size:12px;font-weight:800;white-space:nowrap;pointer-events:none}
 .over{position:fixed;inset:0;background:linear-gradient(180deg,rgba(8,47,26,.25),rgba(8,47,26,.62));display:grid;place-items:center;z-index:10}
 .box{background:rgba(255,255,255,.94);text-align:center;padding:28px 30px;border-radius:26px;box-shadow:0 24px 60px rgba(0,0,0,.45);max-width:88vw}
@@ -18,7 +19,7 @@ a.home{position:fixed;left:12px;top:60px;z-index:7;background:rgba(255,255,255,.
 #end{display:none}</style></head><body><script>document.addEventListener('contextmenu',function(e){e.preventDefault()});document.addEventListener('selectstart',function(e){e.preventDefault()});</script>
 <div id="vignette"></div>
 <div id="hud"><div class="pill">🌰 <span id="score">0</span>/12</div><div class="pill">⭐ Best <span id="best">0</span></div><div class="pill">⏱ <span id="time">90</span>s</div></div>
-<div id="mode">🌲 Forest</div><a class="home" href="index.html">⌂ Home</a>
+<div id="mode">🌲 Forest</div><a class="home" href="index.html">⌂ Home</a><div id="ver">v2.9</div>
 <div id="joy"><div id="knob"></div></div>
 <div class="btns"><button class="act" id="glideBtn">🪽<br>GLIDE</button><button class="act" id="jumpBtn">⬆<br>JUMP</button></div>
 <div id="hint">Joystick: run · Jump, then hold GLIDE · Swim in the pond</div>
@@ -384,6 +385,7 @@ function doJump(){if(!playing)return;
 function startGame(){audio();score=0;timeLeft=90;$('score').textContent=0;$('time').textContent=90;
  acorns.forEach(a=>{a.visible=true;a.userData.taken=false;});
  P.pos.set(0,groundY(0,36),36);P.vy=0;P.heading=Math.PI;P.speed=0;
+ camPos.set(P.pos.x+camOffX,P.pos.y+3.6,P.pos.z+camOffZ);
  $('start').style.display='none';$('end').style.display='none';playing=true;}
 function endGame(win){playing=false;best=Math.max(best,score);localStorage.setItem('critterBest',best);$('best').textContent=best;
  $('endTitle').textContent=win?'🏆 You Win!':'⏰ Time Up!';
@@ -392,6 +394,14 @@ function endGame(win){playing=false;best=Math.max(best,score);localStorage.setIt
 $('playBtn').addEventListener('click',startGame);
 $('againBtn').addEventListener('click',startGame);
 const camPos=new THREE.Vector3(0,7,48),camTarget=new THREE.Vector3();
+/* Fixed camera angle: screen directions never flip. Joystick is mapped
+   through the camera basis so up = away on screen, left = screen left. */
+const CAM_YAW=Math.PI,CAM_BACK=8.2,CAM_SIDE=2.7;
+const camOffX=-Math.sin(CAM_YAW)*CAM_BACK+Math.cos(CAM_YAW)*CAM_SIDE;
+const camOffZ=-Math.cos(CAM_YAW)*CAM_BACK-Math.sin(CAM_YAW)*CAM_SIDE;
+const camOffLen=Math.hypot(camOffX,camOffZ);
+const CAM_FWD={x:-camOffX/camOffLen,z:-camOffZ/camOffLen}; /* away from viewer */
+const CAM_RIGHT={x:-CAM_FWD.z,z:CAM_FWD.x}; /* screen right */
 let elapsed=0,last=performance.now(),splashTimer=0;
 function animate(now){
  requestAnimationFrame(animate);
@@ -412,7 +422,8 @@ function animate(now){
   P.mode=gliding?'Gliding':inWater&&P.pos.y<=WATER_Y+.35?'Swimming':airborne?'Jumping':il>.12?'Running':'Forest';
   const maxSpeed=P.mode==='Swimming'?5.2:gliding?13.5:9.5;
   if(il>.08){
-   const targetHeading=Math.atan2(ix,-iy); /* controls seedhay: dono axis ultay thay, PI hata diya */
+   const mx=CAM_RIGHT.x*ix+CAM_FWD.x*(-iy),mz=CAM_RIGHT.z*ix+CAM_FWD.z*(-iy);
+   const targetHeading=Math.atan2(mx,mz); /* screen-space: up=away, down=toward, left/right=screen */
    let dh=targetHeading-P.heading;
    while(dh>Math.PI)dh-=Math.PI*2;while(dh<-Math.PI)dh+=Math.PI*2;
    P.heading+=dh*Math.min(1,dt*(gliding?2.2:7));
@@ -484,16 +495,16 @@ function animate(now){
  /* camera follow */
  const back=P.mode==='Gliding'?11.5:8.2,up=P.mode==='Gliding'?4.6:3.6,side=2.7;
  const desired=new THREE.Vector3(
-  P.pos.x-Math.sin(P.heading)*back+Math.cos(P.heading)*side,
+  P.pos.x-Math.sin(CAM_YAW)*back+Math.cos(CAM_YAW)*side,
   P.pos.y+up,
-  P.pos.z-Math.cos(P.heading)*back-Math.sin(P.heading)*side);
+  P.pos.z-Math.cos(CAM_YAW)*back-Math.sin(CAM_YAW)*side);
  colliders.forEach(c=>{const dx=desired.x-c.x,dz=desired.z-c.z,d=Math.hypot(dx,dz);
   if(d<3.6&&d>.001){desired.x=c.x+dx/d*3.6;desired.z=c.z+dz/d*3.6;}});
  const minY=groundY(desired.x,desired.z)+1.6;
  if(desired.y<minY)desired.y=minY;
  camPos.lerp(desired,Math.min(1,dt*5.2));
  camera.position.copy(camPos);
- camTarget.set(P.pos.x+Math.sin(P.heading)*3,P.pos.y+1.7,P.pos.z+Math.cos(P.heading)*3);
+ camTarget.set(P.pos.x+Math.sin(CAM_YAW)*3,P.pos.y+1.7,P.pos.z+Math.cos(CAM_YAW)*3);
  camera.lookAt(camTarget);
  const targetFov=P.mode==='Gliding'?66:58;
  if(Math.abs(camera.fov-targetFov)>.1){camera.fov+=(targetFov-camera.fov)*dt*3;camera.updateProjectionMatrix();}
@@ -526,7 +537,7 @@ function animate(now){
 }
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);});
-window.__game={P:P,acorns:acorns,start:startGame,get score(){return score;},get playing(){return playing;}};
+window.__game={P:P,acorns:acorns,start:startGame,camera:camera,joy:joy,get score(){return score;},get playing(){return playing;}};
 /* demo / screenshot scenes */
 const sceneParam=params.get('scene');
 if(sceneParam){startGame();
@@ -534,6 +545,6 @@ if(sceneParam){startGame();
  if(sceneParam==='swim'){P.pos.set(POND.x,WATER_Y-.18,POND.z+4);P.heading=Math.PI;P.speed=5;joy.y=-1;}
  if(sceneParam==='glide'){P.pos.set(HILL.x+4,groundY(HILL.x,HILL.z)+7,HILL.z+8);P.heading=Math.PI*.82;P.speed=13;P.vy=-1.6;glideHeld=true;joy.y=-1;}
  if(sceneParam==='pond'){P.pos.set(POND.x-15,groundY(POND.x-15,POND.z+13),POND.z+13);P.heading=Math.atan2(15,-13)+Math.PI;P.speed=0;}
- camPos.set(P.pos.x-Math.sin(P.heading)*9.2,P.pos.y+4.4,P.pos.z-Math.cos(P.heading)*9.2);}
+ camPos.set(P.pos.x+camOffX,P.pos.y+3.6,P.pos.z+camOffZ);}
 requestAnimationFrame(animate);
 </script></body></html>
