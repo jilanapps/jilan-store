@@ -278,6 +278,7 @@ html,body{overflow-x:hidden}
     <option value="laptop">💻 Laptop Board</option>
     <option value="mobile">📱 Mobile Board</option>
     <option value="inverter">⚡ Inverter / UPS Board</option>
+    <option value="loominverter">🧵 Loom Inverter Board</option>
     <option value="tv">📺 TV Board</option>
     <option value="smps">🔋 SMPS / Charger Board</option>
   </select>
@@ -300,6 +301,7 @@ html,body{overflow-x:hidden}
   <p class="hint">Device aur masla chuno, app mumkinah fault aur test bataegi.</p>
   <select id="device">
     <option value="inverter">⚡ Inverter / UPS</option>
+    <option value="loominverter">🧵 Loom Inverter</option>
     <option value="mobile">📱 Mobile Board</option>
     <option value="tv">📺 TV Board</option>
     <option value="smps">🔋 SMPS / Charger</option>
@@ -681,6 +683,7 @@ var KIND={
  inverter:{n:'⚡ Inverter / UPS Board',tests:['<b>MOSFET</b> drain-source diode mode par check karo — fuse urne ki sab se bari wajah','<b>Relay</b> ki click aur contact check karo','Battery par <b>12V/24V</b> aur charging voltage napo','<b>Transformer</b> ki winding continuity dekho','Bare <b>capacitor</b> phule ya leak to nahi']},
  tv:{n:'📺 TV Board',tests:['Power board par <b>standby 5V</b> aa raha hai ya nahi napo','<b>Backlight driver</b> aur LED strip check karo — awaz hai, tasveer nahi to yehi hai','Power board ke <b>capacitor</b> phule to nahi dekho','Main board par <b>regulator IC</b> ki voltage napo','Fuse ura ho to pehle <b>short</b> dhoondo']},
  smps:{n:'🔋 SMPS / Charger Board',tests:['<b>Fuse aur bridge rectifier</b> check karo','Bara <b>capacitor</b> (400V wala) phula ya sookha to nahi','<b>Switching IC/MOSFET</b> short check karo','<b>Optocoupler</b> aur feedback resistor dekho','Output par <b>short</b> ho to supply band ho jati hai']},
+ loominverter:{n:'🧵 Loom Inverter Board',tests:['<b>Battery/input voltage</b> napo, kam voltage par output band ho jata hai','<b>MOSFET</b> diode mode par short check karo — fuse urne ki sab se bari wajah','<b>Fuse</b> ura ho to pehle short dhoondo, naya fuse baad me','Display par <b>error code</b> note karo, wahi asal khabar hai','<b>Fan aur heatsink</b> par mitti/rooi saaf karo, garam hona trip karata hai']},
  generic:{n:'🟩 Circuit Board',tests:['<b>Fuse</b> continuity check karo','Input par <b>voltage</b> aa raha hai ya nahi napo','<b>Capacitor</b> phule ya leak to nahi dekho','Jala ya garam <b>part</b> dhoondo, phir us ka short check karo','<b>Dry solder</b> joint dobara garam karo']}
 };
 function jagah(x,y){
@@ -1781,7 +1784,13 @@ var LOOM=[
 {k:['loom start nahi','machine start nahi loom'],t:'🧵 Loom start nahi hoti',c:'Emergency stop, sensor, ya VFD ready nahi.',s:['<b>Emergency stop</b> daba hua to nahi, ghuma kar release karo','VFD par <b>ready/error</b> dekho','<b>Sensor/door switch</b> band hai ya nahi','Main <b>breaker aur voltage</b> check karo']},
 {k:['dhaga phans','thread phans loom','dhaga atak'],t:'🧵 Dhaga phans jata hai',c:'Raaste me khurdurapan ya mitti/rooi jami hai.',s:['Dhage ka poora <b>raasta saaf</b> karo (machine band)','<b>Guide</b> par kaata/khadda ungli se mehsoos karo','Cone se dhaga <b>seedha</b> aa raha hai ya nahi','Phansne ki <b>jagah fix</b> hai to wahi hissa mujrim hai']},
 {k:['loom vibration','machine hilti loom','loom kampan'],t:'🧵 Loom hilti/kampti hai',c:'Zameen par seedhi nahi, dheela hissa, ya bearing.',s:['Machine ke <b>paon/level</b> check karo','Dheele <b>nut bolt</b> kaso','Bearing ki <b>awaz</b> ke sath hilna ho to bearing badlo','Speed kam kar ke dekho, hilna <b>kam</b> hota hai ya nahi']},
-{k:['kapra patla mota','kapra uneven','density kharab'],t:'🧵 Kapra kahin patla kahin mota',c:'Take-up ya tension barabar nahi chal raha.',s:['<b>Take-up roller</b> slip to nahi kar raha','Warp <b>tension</b> barabar karo','Speed <b>upar neeche</b> ho rahi ho to VFD/belt dekho','Gear/chain <b>dheeli</b> dekho']}
+{k:['kapra patla mota','kapra uneven','density kharab'],t:'🧵 Kapra kahin patla kahin mota',c:'Take-up ya tension barabar nahi chal raha.',s:['<b>Take-up roller</b> slip to nahi kar raha','Warp <b>tension</b> barabar karo','Speed <b>upar neeche</b> ho rahi ho to VFD/belt dekho','Gear/chain <b>dheeli</b> dekho']},
+{k:['loom inverter output nahi','loom inverter output band','inverter output nahi loom'],t:'🧵 Loom Inverter: Output nahi aa raha',c:'Battery/input voltage, fuse, ya MOSFET kharab ho to output band ho jata hai.',s:['Pehle <b>battery voltage</b> napo, kam ho to pehle charge karo','<b>Fuse</b> check karo, ura ho to wajah dhoondo','Power band kar ke <b>MOSFET</b> diode mode par short check karo','<b>Relay</b> ki click suno, contact jale to output nahi ayega','Display par <b>error code</b> note karo']},
+{k:['loom inverter overload','inverter overload loom','loom overload trip'],t:'🧵 Loom Inverter: Overload / Trip',c:'Load zyada, motor jam, ya short ki wajah se inverter hifazat me band ho jata hai.',s:['<b>Load kam</b> kar ke chalao, farq dekho','Motor <b>jam/garam</b> hai to bearing aur belt check karo','Output taar me <b>short</b> check karo','Bar bar reset <b>mat</b> karo, wajah theek karo pehle','Inverter ki <b>rating</b> se zyada load mat dalo']},
+{k:['loom inverter battery charge nahi','inverter charge nahi loom','battery charge nahi hoti inverter'],t:'🧵 Loom Inverter: Battery charge nahi hoti',c:'Charging circuit, fuse, ya battery kharab ho sakti hai.',s:['<b>AC input voltage</b> aa raha hai ya nahi napo','Charging <b>fuse</b> aur taar check karo','Battery terminal <b>saaf aur kase</b> hon','Charging voltage napo, na aye to <b>charger board</b> check karo','Battery load par <b>gir</b> jaye to battery kamzor hai']},
+{k:['loom inverter mosfet garam','mosfet short loom inverter','inverter mosfet jal gaya'],t:'🧵 Loom Inverter: MOSFET garam / short',c:'MOSFET short hona fuse urne aur output band ki sab se aam wajah hai.',s:['Power aur battery <b>alag</b> kar ke test karo','MOSFET <b>drain-source</b> diode mode: dono taraf beep = short','Gate par short ho to <b>driver circuit</b> bhi check karo','Wahi number ya <b>zyada ampere</b> wala MOSFET lagao','Heatsink par <b>thermal paste</b> aur screw kasna lazmi hai']},
+{k:['loom inverter fuse ura','inverter fuse ur jata loom','fuse bar bar urta inverter'],t:'🧵 Loom Inverter: Fuse ura / bar bar urta hai',c:'Fuse masoom hai, andar short hai — aksar MOSFET ya bridge.',s:['Naya fuse lagane se pehle <b>short dhoondo</b>','<b>MOSFET aur bridge rectifier</b> diode mode par napo','Bare <b>capacitor</b> phule/leak to nahi dekho','Wahi <b>ampere</b> ka fuse lagao, bara kabhi nahi','Taar bandh kar chalana <b>aag ka khatra</b> hai']},
+{k:['loom inverter beep','inverter alarm beep loom','inverter awaz kar raha beep'],t:'🧵 Loom Inverter: Beep / Alarm baj raha hai',c:'Beep khabar hai: battery kam, overload, ya garam hone ki warning.',s:['Display par <b>error/warning</b> parho, wahi asal wajah hai','<b>Battery voltage</b> kam ho to charge karo, load kam karo','Inverter <b>garam</b> hai to fan aur hawa ka raasta saaf karo','<b>Overload</b> beep ho to load rating ke andar rakho','Beep band karne ke liye wajah theek karo, <b>buzzer mat kato</b>']}
 ];
 LOOM.forEach(function(x){HAL.push(x);});
 var loomGrid=document.getElementById('loomGrid');
