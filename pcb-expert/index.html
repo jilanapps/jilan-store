@@ -223,14 +223,14 @@ html,body{overflow-x:hidden}
 <header>
   <div class="logo">🔌</div>
   <div><h1>PCB <span>Expert</span></h1><div class="sub">Board Fault Scanner &amp; Repair Guide</div></div>
-  <div class="badge">LIVE v1.3</div>
+  <div class="badge">v1.4</div>
 </header>
 
 <section class="hero">
-  <h2>Board scan karo, <b>fault ka andaza</b> pao, phir test kar ke confirm karo.</h2>
-  <p>Inverter, UPS, mobile, TV aur SMPS — har qisam ke circuit board ke liye. Photo se jala hua, phula hua ya toota part nishan lagta hai. Chip andar se kharab ho to app jhoot nahi bolegi — multimeter test step by step karwayegi. Masla <b>likh kar ya bol kar</b> batao, hal step by step milega.</p>
-  <div class="chips"><span class="chip">⚡ Inverter / UPS</span><span class="chip">📱 Mobile</span><span class="chip">🖥️ Computer</span><span class="chip">💻 Laptop</span><span class="chip">📺 TV</span><span class="chip">🔋 SMPS</span><span class="chip">💬 Masla Likho, Hal Pao</span><span class="chip">🎙️ Bol Kar Batao</span><span class="chip">🧵 Loom Fault Finder</span><span class="chip">📴 App Offline Bhi Chalti Hai</span></div>
-  <div class="btns" id="dlWrap"><a href="pcb-expert.apk" download style="flex:1;text-decoration:none"><button class="primary" style="width:100%">📱 Android App Download Karo — Offline Bhi Chalegi</button></a></div>
+  <h2>1. Photo lo &nbsp;→&nbsp; 2. Masla chuno &nbsp;→&nbsp; 3. Jawab dekho</h2>
+  <p>Board ki photo lo, masla chuno, jawab samne aa jayega. Koi key nahi, koi mushkil step nahi. Photo phone par hi rehti hai.</p>
+  <div class="btns" id="dlWrap"><a href="pcb-expert.apk" download style="flex:1;text-decoration:none"><button class="primary" style="width:100%">📱 App Download Karo</button></a></div>
+  <div class="btns" id="dlWrap"><a href="pcb-expert.apk" download style="flex:1;text-decoration:none"><button class="primary" style="width:100%">📱 App Download Karo</button></a></div>
   <div class="stats">
     <div class="stat"><b>6+</b><span>Board Qisam</span></div>
     <div class="stat"><b>100+</b><span>Maslon Ke Hal</span></div>
@@ -240,8 +240,8 @@ html,body{overflow-x:hidden}
 
 <div class="grid">
 <section class="card wide" id="scanner">
-  <h3>📷 Board Scanner</h3>
-  <p class="hint">Board ki saaf photo lo ya gallery se chuno. App photo parh kar <b>board ki qisam</b> aur <b>shak wali jaghen</b> nishan laga kar har board ki alag report degi. Photo board ki na ho to report nahi degi, mana kar degi.</p>
+  <h3>📷 Step 1: Board ki Photo Lo</h3>
+  <p class="hint">Camera se photo lo ya gallery se chuno. Phir neeche masla chun kar <b>Jawab Dekho</b> dabao.</p>
   <div class="scanbox" id="scanbox">
     <div id="placeholder"><div style="font-size:54px">🟩</div><b>Board ki photo yahan ayegi</b><p class="hint">Upar se seedhi, roshni me photo lo<br>taake part saaf dikhen</p></div>
     <img id="boardImg" alt="Circuit board photo">
@@ -261,7 +261,7 @@ html,body{overflow-x:hidden}
   <div class="btns">
     <button class="primary" onclick="document.getElementById('fileCamera').click()">📸 Camera se Photo</button>
     <button class="ghost" onclick="document.getElementById('fileGallery').click()">🖼️ Gallery se Chuno</button>
-    <button class="ghost" id="scanBtn" style="flex:1 1 100%" onclick="runScan()">🔍 Scan Karo (Offline — Photo Phone Par Rehti Hai)</button>
+    <button class="ghost" id="scanBtn" style="flex:1 1 100%" onclick="runScan()">🔍 Jawab Dekho</button>
     <select id="voltageTier" onchange="voltageTierNote()">
     <option value="low">🔋 Low Voltage Board (battery / 5V-24V)</option>
     <option value="mains">⚡ Mains / High Voltage Board (220V wala)</option>
@@ -269,13 +269,12 @@ html,body{overflow-x:hidden}
   <p class="hint" id="tierNote" style="margin-top:8px">Battery wala board hai, phir bhi short se part jal sakta hai. Kaam se pehle battery alag karo.</p>
   <label style="display:flex;gap:10px;align-items:flex-start;margin-top:12px;cursor:pointer">
     <input type="checkbox" id="safetyAck" style="width:22px;height:22px;flex:none;margin-top:2px">
-    <span class="hint" style="margin:0"><b style="color:#fca5a5">⚡ High-Voltage Safety Gate — lazmi:</b> Main ne plug/battery <b>band kar di hai</b>, bare capacitor discharge ke liye <b>5–10 minute intezar</b> kiya hai, aur safety warning parh li hai. Tick kiye bager AI Scan nahi chalega.</span>
+    <span class="hint" style="margin:0"><b style="color:#b91c1c">⚡ Pehle bijli band karo:</b> Plug aur battery <b>band kar di hai</b>, 5–10 minute intezar bhi kiya hai.</span>
   </label>
-  <button class="ghost" style="flex:1 1 100%" onclick="aiScan()">🤖 AI Scan Karo (Photo AI Ko Jayegi)</button>
   </div>
-  <input type="text" id="scanSymptom" placeholder="Masla kya hai? (AI scan ke liye) — maslan: dead hai, fuse urta hai, garam hota hai">
+  <input type="text" id="scanSymptom" placeholder="Step 2: Masla likho — maslan: dead hai, fuse urta hai">
   <select id="boardKind">
-    <option value="auto">🤖 Board kis ka hai? — Auto pehchano</option>
+    <option value="auto">Board kis ka hai? — Pata nahi / Khud pehchano</option>
     <option value="computer">🖥️ Computer Motherboard</option>
     <option value="laptop">💻 Laptop Board</option>
     <option value="mobile">📱 Mobile Board</option>
@@ -291,18 +290,9 @@ html,body{overflow-x:hidden}
   <p class="hint">Mobile, inverter, TV, fridge ya kisi bhi cheez ka masla apne alfaaz me <b>likho ya bol kar batao</b> — app mumkinah wajah aur hal step by step bataegi. Maslan: <b>"mobile charge nahi ho raha"</b> ya <b>"inverter backup kam deta hai"</b>.</p>
   <textarea id="maslaText" placeholder="Apna masla yahan likho… maslan: TV me awaz hai lekin tasveer nahi aa rahi"></textarea>
   <div class="examples" id="maslaExamples"></div>
-  <div class="btns"><button class="ghost" id="micBtn" onclick="startVoice()">🎙️ Bol Kar Batao</button><button class="primary" onclick="runHal()">💡 Hal Batao (Offline)</button></div>
-  <div class="btns"><button class="primary" style="background:linear-gradient(135deg,#38bdf8,#2563eb);color:#fff" onclick="aiHal()">🤖 AI Se Poochho — Har Maslay Ka Jawab</button></div>
+  <div class="btns"><button class="ghost" id="micBtn" onclick="startVoice()">🎙️ Bol Kar Batao</button><button class="primary" onclick="runHal()">💡 Jawab Dekho</button></div>
   <p class="hint" id="voiceStatus" style="display:none;margin-top:10px"></p>
   <p class="hint" id="aiStatus" style="display:none;margin-top:10px"></p>
-  <details style="margin-top:14px;background:#04100b;border:1px solid var(--line);border-radius:16px;padding:14px">
-    <summary style="cursor:pointer;font-weight:800">🤖 AI Key Lagao (Free) — Har Maslay Ka Jawab</summary>
-    <p class="hint" id="keyState" style="margin-top:10px"></p>
-    <p class="hint" style="margin-top:8px"><b>Free key lene ka tareeqa:</b><br>1. Browser me <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:#38bdf8;font-weight:800">aistudio.google.com/apikey</a> kholo<br>2. Apni Gmail se sign in karo<br>3. <b>Create API key</b> par tap karo<br>4. Key copy kar ke neeche paste karo aur <b>Key Save Karo</b> dabao<br><br>Key <b>sirf isi phone/browser me save</b> hoti hai, Google ke siwa kahin nahi jati. AI jawab aur AI scan ke liye internet chahiye. Key na ho to bhi offline 100+ maslon ke hal aur offline scan chalte hain.</p>
-    <input type="password" id="geminiKey" placeholder="Apni Gemini API key yahan paste karo" autocomplete="off">
-    <div class="btns"><button class="ghost" onclick="pasteKey()">📋 Paste Karo</button></div>
-    <div class="btns"><button class="primary" onclick="saveKey()">🔑 Key Save Karo</button><button class="ghost" onclick="deleteKey()">Key Hatao</button></div>
-  </details>
   <div class="result" id="halResult"></div>
 </section>
 
@@ -468,20 +458,6 @@ html,body{overflow-x:hidden}
   <p class="hint">Aam circuits ke diagram app ke andar hain — <b>bager internet</b> chalte hain. Diagram par tap karo, parts ke naam aur kaam Roman Urdu me milega. Zoom bhi ho sakta hai.</p>
   <div class="guide" id="diagGrid"></div>
   <div class="detail" id="diagDetail"></div>
-  <div class="subcalc">
-    <h4>🤖 Diagram Photo Bhej Kar Samjhao (AI)</h4>
-    <p class="hint">Kisi diagram ya board ki photo lagao, AI Roman Urdu me samjhayega ke ye kya hai aur parts ka kya kaam hai. Photo AI ko jayegi, pehle poochha jayega. AI key aur internet chahiye.</p>
-    <img id="diagPhoto" alt="Diagram photo" style="display:none;max-width:100%;max-height:260px;border-radius:12px;margin-top:12px">
-    <input type="file" id="diagFileCamera" accept="image/*" capture="environment" hidden>
-    <input type="file" id="diagFileGallery" accept="image/*" hidden>
-    <div class="btns">
-      <button class="ghost" onclick="document.getElementById('diagFileCamera').click()">📸 Camera</button>
-      <button class="ghost" onclick="document.getElementById('diagFileGallery').click()">🖼️ Gallery</button>
-    </div>
-    <div class="btns"><button class="primary" style="background:linear-gradient(135deg,#38bdf8,#2563eb);color:#fff" onclick="aiDiagram()">🤖 AI Se Diagram Samjhao</button></div>
-    <p class="hint" id="diagAiStatus" style="margin-top:10px"></p>
-    <div class="result" id="diagAiResult"></div>
-  </div>
 </section>
 
 <section class="card wide" id="guide">
@@ -493,25 +469,13 @@ html,body{overflow-x:hidden}
 
 <section class="card wide" id="search">
   <h3>🔎 Board / Part Number Search</h3>
-  <p class="hint">Board ka number likho (maslan <b>IPISB-CH2</b>, <b>LA-7912P</b>) ya part ka number/code (maslan <b>IRF540</b>, <b>104 capacitor</b>) — AI key ho to app batayegi ye kya hai, functions, aam fault aur check list. Sath Google par diagram/schematic ka search link bhi milega.</p>
+  <p class="hint">Board ya part ka number likho, maslan <b>LA-7912P</b> ya <b>IRF540</b>. Jawab aur diagram ka link milega.</p>
   <select id="bpKind">
     <option value="board">🟩 Board Number Hai</option>
     <option value="part">🔩 Part / Component Number Hai</option>
   </select>
   <input type="text" id="bpText" placeholder="Number yahan likho — maslan LA-7912P ya IRF540">
   <div class="btns"><button class="primary" onclick="boardPartSearch()">🔎 Dhoondo</button></div>
-  <div class="subcalc">
-    <h4>📷 Photo Se Part/Board Poochho (AI)</h4>
-    <img id="partPhoto" alt="Part photo" style="display:none;max-width:100%;max-height:260px;border-radius:12px;margin-top:12px">
-    <input type="file" id="partFileCamera" accept="image/*" capture="environment" hidden>
-    <input type="file" id="partFileGallery" accept="image/*" hidden>
-    <div class="btns">
-      <button class="ghost" onclick="document.getElementById('partFileCamera').click()">📸 Camera</button>
-      <button class="ghost" onclick="document.getElementById('partFileGallery').click()">🖼️ Gallery</button>
-    </div>
-    <div class="btns"><button class="primary" style="background:linear-gradient(135deg,#38bdf8,#2563eb);color:#fff" onclick="aiPartPhoto()">🤖 AI Se Part Poochho</button></div>
-    <p class="hint" id="bpStatus" style="margin-top:10px"></p>
-  </div>
   <div class="result" id="bpResult"></div>
   <div class="subcalc">
     <h4>📚 Aam Parts — Offline List (Bager Net)</h4>
@@ -599,12 +563,6 @@ html,body{overflow-x:hidden}
     <div class="guide" id="vfdGrid"></div>
     <div class="detail" id="vfdDetail"></div>
   </div>
-  <div class="subcalc">
-    <h4>🤖 Brand / Error Likho, AI Se Poochho</h4>
-    <input type="text" id="loomText" placeholder="Maslan: Delta VFD OC error, ya loom dhaga bar bar toot-ta hai">
-    <div class="btns"><button class="primary" style="background:linear-gradient(135deg,#38bdf8,#2563eb);color:#fff" onclick="aiLoom()">🤖 AI Se Poochho</button></div>
-    <div class="result" id="loomAiResult"></div>
-  </div>
 </section>
 
 <section class="card wide" id="history">
@@ -615,7 +573,7 @@ html,body{overflow-x:hidden}
 </section>
 </div>
 
-<footer>PCB Expert v1.3<br>© 2026 Jilan Apps Official. All Rights Reserved.<br>Design &amp; Developed by <b>Dr Asif</b><br>Scan aur hal andaza hai — pakka fault multimeter test se confirm hota hai.<br>Android app me scan, guide, masla-hal aur calculator bager internet ke chalte hain. Bol kar wala option internet mang sakta hai.</footer>
+<footer>PCB Expert v1.4<br>© 2026 Jilan Apps Official. All Rights Reserved.<br>Design &amp; Developed by <b>Dr Asif</b><br>Scan aur hal andaza hai — pakka fault multimeter test se confirm hota hai.<br>Android app me scan, guide, masla-hal aur calculator bager internet ke chalte hain. Bol kar wala option internet mang sakta hai.</footer>
 </div>
 
 <nav>
@@ -1377,8 +1335,8 @@ function onDiagPhoto(e){
   };
   r.readAsDataURL(f);e.target.value='';
 }
-document.getElementById('diagFileCamera').addEventListener('change',onDiagPhoto);
-document.getElementById('diagFileGallery').addEventListener('change',onDiagPhoto);
+(document.getElementById('diagFileCamera')||{addEventListener:function(){}}).addEventListener('change',onDiagPhoto);
+(document.getElementById('diagFileGallery')||{addEventListener:function(){}}).addEventListener('change',onDiagPhoto);
 function aiDiagram(){
   var r=document.getElementById('diagAiResult'),st=document.getElementById('diagAiStatus');
   if(!diagImgData){st.textContent='Pehle diagram/board ki photo lagao.';return;}
@@ -1558,8 +1516,8 @@ function boardPartSearch(){
   var links=searchLinks(q);
   if(!geminiKey()||!navigator.onLine){
     r.innerHTML='<div class="finding"><b>'+escHtml(q)+'</b><p>'
-      +(!geminiKey()?'AI key nahi lagi — neeche Google search link hai aur offline parts list bhi hai. Key lagao to AI yahi bata dega ye kya hai, functions, aam fault aur check list.'
-                   :'Internet nahi hai — AI nahi chalega. Net aane par dobara try karo, ya offline parts list dekho.')
+      +(!geminiKey()?'Neeche diagram ka link hai aur aam parts ki list bhi hai.'
+                   :'Internet nahi hai. Neeche aam parts ki list dekho.')
       +'</p></div>'+links;
     r.style.display='block';return;
   }
@@ -1590,8 +1548,8 @@ function onPartPhoto(e){
     document.getElementById('bpStatus').textContent='Photo lag gayi. Ab "AI Se Part Poochho" dabao.';};
   rd.readAsDataURL(f);e.target.value='';
 }
-document.getElementById('partFileCamera').addEventListener('change',onPartPhoto);
-document.getElementById('partFileGallery').addEventListener('change',onPartPhoto);
+(document.getElementById('partFileCamera')||{addEventListener:function(){}}).addEventListener('change',onPartPhoto);
+(document.getElementById('partFileGallery')||{addEventListener:function(){}}).addEventListener('change',onPartPhoto);
 function aiPartPhoto(){
   var r=document.getElementById('bpResult'),st=document.getElementById('bpStatus');
   if(!partImgData){st.textContent='Pehle part/board ki photo lagao.';return;}
@@ -2505,10 +2463,6 @@ aiFollowUp=function(){
 /* v1.3 tab pages: har tab par sirf usi ka section */
 (function(){
  var MAP={scanner:['.hero','#scanner','#history'],hal:['#hal','#wizard','#guide'],search:['#search'],diagrams:['#diagrams','#pinouts','#reference'],loom:['#loom'],calc:['#calc']};
- // AI key box Scanner tab me le jao
- var keyBox=document.querySelector('#hal details');
- var scanSec=document.getElementById('scanner');
- if(keyBox&&scanSec){keyBox.style.marginTop='16px';scanSec.appendChild(keyBox);}
  var all=[];
  Object.keys(MAP).forEach(function(t){MAP[t].forEach(function(sel){var el=document.querySelector(sel);if(el){el.dataset.tabpage=t;all.push(el);}});});
  window.showTab=function(t){
@@ -2523,5 +2477,65 @@ aiFollowUp=function(){
  var start=(location.hash||'').slice(1);
  showTab(MAP[start]?start:'scanner');
 })();
-</script></body>
+</script>
+<style>
+/* v1.4 light premium, asan */
+:root{--bg:#f3f8f5;--panel:#ffffff;--panel2:#ffffff;--line:#cfe3d8;--txt:#10231a;--mut:#47665a;--acc:#0a9d63;--acc2:#b45309;--danger:#dc2626;--blue:#2563eb;--gold:#b45309;--gold2:#d97706}
+body{background:linear-gradient(180deg,#eef7f1,#f7fbf8 55%,#ffffff);color:var(--txt)}
+body:before{background-image:linear-gradient(#0a9d6312 1px,transparent 1px),linear-gradient(90deg,#0a9d6312 1px,transparent 1px);opacity:.5}
+.logo{background:linear-gradient(150deg,#0a9d63,#065f46);border-color:#0a9d63;box-shadow:0 12px 28px #0a9d6333}
+h1 span{background:none;-webkit-background-clip:initial;color:var(--acc)}
+.badge{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#451a03;box-shadow:0 8px 18px #f59e0b33}
+.hero,.card{background:linear-gradient(165deg,#ffffff,#f2f9f4);border:1px solid var(--line);box-shadow:0 16px 38px #14532d14}
+.hero:before{background:radial-gradient(520px 240px at 92% 0%,#fbbf2426,transparent 60%)}
+.chip{background:#eef7f1;border-color:var(--line);color:var(--txt)}
+.stat{background:#eef7f1;border-color:var(--line)}
+.stat b{color:var(--acc)}
+.scanbox{border-color:#7fc7a5;background:#f0f7f2}
+.gf-label{background:#ffffffee;color:#065f46}
+button{padding:18px 16px;font-size:17px;border-radius:16px}
+.primary{background:linear-gradient(135deg,#12b76a,#0a9d63 58%,#067a4c);color:#ffffff;box-shadow:0 12px 26px #0a9d6340;font-size:18px}
+.ghost{background:#eef6f1;color:var(--txt);border:1px solid var(--line)}
+select,input[type=text],input[type=number],input[type=password],textarea{background:#ffffff;border:1.5px solid var(--line);color:var(--txt);font-size:16px;padding:16px}
+.examples button{background:#eef6f1;border-color:var(--line);color:var(--txt);padding:11px 14px;font-size:14px}
+.finding,.anomaly,.faultcard{background:#f6fbf7;border-color:var(--line)}
+.finding b{color:#065f46}
+.warn{background:#fff7e6;border-color:#f0c36d;color:#7c4a03}
+.qualitywarn{background:#fff7e6;border-color:#f0c36d;color:#7c4a03}
+.gitem{background:linear-gradient(160deg,#ffffff,#f2f9f4);border-color:var(--line);color:var(--txt)}
+.detail{background:#f6fbf7;border-color:var(--line)}
+.detail h4{color:#065f46}
+.shotbtn{background:#eef6f1;color:var(--mut);border-color:var(--line);padding:15px 4px;font-size:15px}
+.shotbtn.on{background:linear-gradient(135deg,#12b76a,#067a4c);color:#fff;border-color:#0a9d63}
+nav{background:#fffffff2;border-color:var(--line);box-shadow:0 20px 44px #14532d22}
+nav a{color:var(--mut)}
+nav a.on{background:linear-gradient(135deg,#12b76a,#067a4c);color:#fff}
+.sheet{background:linear-gradient(165deg,#ffffff,#f2f9f4);border-color:var(--line)}
+.mmrow{background:#f6fbf7}
+.mmrow .expected,.anomaly .region{color:#2563eb}
+.loggedbox{background:#e8f7ee;border-color:#a7d8bc;color:#065f46}
+.uncertainty{background:#eef2ff;border-color:#a5b4fc;color:#312e81}
+.uncertainty b{color:#3730a3}
+.draftitem{background:#fff7e6;border-color:#f0c36d;color:#7c4a03}
+.safetybanner.hv{background:linear-gradient(150deg,#fee2e2,#fff1f2);border-color:#f87171;color:#7f1d1d}
+.safetybanner.lv{background:#fff7e6;border-color:#f0c36d;color:#7c4a03}
+.pill-high{background:#dcfce7;color:#166534}
+.pill-med{background:#fef3c7;color:#92400e}
+.pill-low{background:#fee2e2;color:#991b1b}
+.tl-ruled{color:#b91c1c}
+.hint{color:var(--mut)}
+footer{color:var(--mut)}
+.wrap{width:100%;max-width:640px}
+.hero h2{font-size:23px;line-height:1.35}
+.stats span{font-size:9px}
+nav a{font-size:10px;min-width:0}
+.card,.hero{min-width:0;overflow-wrap:break-word}
+</style>
+<script>
+/* v1.4: koi AI key nahi, sab offline asan */
+try{localStorage.removeItem('pcb_gemini_key');}catch(e){}
+window.aiScan=function(){runScan();};
+window.aiHal=function(){runHal();};
+</script>
+</body>
 </html>
