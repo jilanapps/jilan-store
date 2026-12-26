@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Critter Quest — Premium 3D</title>
-<style>*{margin:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{font-family:system-ui,Arial;overflow:hidden;touch-action:none;background:#87c5e8;color:#12351f}canvas{display:block}
+<style>*{margin:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}html,body,canvas,#joy,#knob,.btns,button,a{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}body{font-family:system-ui,Arial;overflow:hidden;touch-action:none;background:#87c5e8;color:#12351f}canvas{display:block}
 #vignette{position:fixed;inset:0;pointer-events:none;z-index:3;background:radial-gradient(ellipse at center,transparent 58%,rgba(10,40,20,.38) 100%)}
 #hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;gap:8px;padding:12px;z-index:5;pointer-events:none;font-weight:900}
 .pill{background:rgba(255,255,255,.82);backdrop-filter:blur(8px);padding:9px 15px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.25);font-size:16px;border:1px solid rgba(255,255,255,.9)}
@@ -15,7 +15,7 @@ a.home{position:fixed;left:12px;top:60px;z-index:7;background:rgba(255,255,255,.
 .box{background:rgba(255,255,255,.94);text-align:center;padding:28px 30px;border-radius:26px;box-shadow:0 24px 60px rgba(0,0,0,.45);max-width:88vw}
 .box h1{font-size:34px;color:#14532d;margin-bottom:6px}.box p{color:#3f6212;font-weight:700;line-height:1.5}
 .big{margin-top:16px;background:linear-gradient(180deg,#22c55e,#15803d);color:#fff;border:0;padding:15px 42px;border-radius:999px;font-size:19px;font-weight:900;box-shadow:0 10px 24px rgba(21,128,61,.5)}
-#end{display:none}</style></head><body>
+#end{display:none}</style></head><body><script>document.addEventListener('contextmenu',function(e){e.preventDefault()});document.addEventListener('selectstart',function(e){e.preventDefault()});</script>
 <div id="vignette"></div>
 <div id="hud"><div class="pill">🌰 <span id="score">0</span>/12</div><div class="pill">⭐ Best <span id="best">0</span></div><div class="pill">⏱ <span id="time">90</span>s</div></div>
 <div id="mode">🌲 Forest</div><a class="home" href="index.html">⌂ Home</a>
@@ -412,7 +412,7 @@ function animate(now){
   P.mode=gliding?'Gliding':inWater&&P.pos.y<=WATER_Y+.35?'Swimming':airborne?'Jumping':il>.12?'Running':'Forest';
   const maxSpeed=P.mode==='Swimming'?5.2:gliding?13.5:9.5;
   if(il>.08){
-   const targetHeading=Math.atan2(ix,-iy)+Math.PI;
+   const targetHeading=Math.atan2(ix,-iy); /* controls seedhay: dono axis ultay thay, PI hata diya */
    let dh=targetHeading-P.heading;
    while(dh>Math.PI)dh-=Math.PI*2;while(dh<-Math.PI)dh+=Math.PI*2;
    P.heading+=dh*Math.min(1,dt*(gliding?2.2:7));
