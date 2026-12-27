@@ -348,7 +348,7 @@ input[type=time],select.minsel{background:#fbfbf6;border-color:#e2e6d2;border-ra
 <script>
 "use strict";
 /* ================= config ================= */
-const APP_VERSION="2.3", APP_CODE=8;
+const APP_VERSION="2.4", APP_CODE=9;
 // Gemini models, tried in order. If Google retires one, a 404 moves to the next automatically.
 const MODELS=["gemini-3.5-flash-lite","gemini-3.6-flash","gemini-3.8-flash"];
 const API="https://generativelanguage.googleapis.com/v1beta/models/";
@@ -713,7 +713,7 @@ $("saveKey").onclick=async()=>{
   }catch(e){verdict="offline";}
   btn.disabled=false;btn.textContent=t("sv");
   if(verdict==="bad"){msg.className="kmsg err";msg.textContent=t("kBad");return;}
-  if(!store.set(LS.key,k))return;
+  if(!store.set(LS.key,k))return;try{if(window.JilanNative&&JilanNative.saveKey)JilanNative.saveKey(k);}catch(e){}
   updKeyMask();closeSetup();renderChat();
   toast(verdict==="offline"?t("kSavedOff"):t("kSaved"),verdict==="offline"?"warn":"ok");
 };
@@ -1141,7 +1141,7 @@ migrate();
 if(CHATS.length)cur=CHATS[0].id;
 applyLang();
 setSendState();
-if(!store.get(LS.key,""))openSetup(false);
+try{if(window.JilanNative&&JilanNative.getKey){const nk=JilanNative.getKey();if(nk&&!store.get(LS.key,""))store.set(LS.key,nk);else if(store.get(LS.key,"")&&JilanNative.saveKey)JilanNative.saveKey(store.get(LS.key,""));}}catch(e){} updKeyMask(); if(!store.get(LS.key,""))openSetup(false);
 window.addEventListener("offline",()=>toast(t("enet"),"warn"));
 setTimeout(checkUpdate,4000);
 applyCare();renderList();
