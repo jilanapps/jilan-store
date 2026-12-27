@@ -16,14 +16,20 @@ a.home{position:fixed;left:12px;top:60px;z-index:7;background:rgba(255,255,255,.
 .box{background:rgba(255,255,255,.94);text-align:center;padding:28px 30px;border-radius:26px;box-shadow:0 24px 60px rgba(0,0,0,.45);max-width:88vw}
 .box h1{font-size:34px;color:#14532d;margin-bottom:6px}.box p{color:#3f6212;font-weight:700;line-height:1.5}
 .big{margin-top:16px;background:linear-gradient(180deg,#22c55e,#15803d);color:#fff;border:0;padding:15px 42px;border-radius:999px;font-size:19px;font-weight:900;box-shadow:0 10px 24px rgba(21,128,61,.5)}
-#end{display:none}</style></head><body><script>document.addEventListener('contextmenu',function(e){e.preventDefault()});document.addEventListener('selectstart',function(e){e.preventDefault()});</script>
+#end{display:none}
+#guide{position:fixed;top:104px;left:50%;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:9px;background:linear-gradient(180deg,#fbbf24,#d97706);color:#fff;padding:7px 16px 7px 10px;border-radius:999px;font-weight:900;font-size:16px;box-shadow:0 8px 20px rgba(0,0,0,.35);border:2px solid #fff;pointer-events:none;white-space:nowrap}
+#guideArrow{display:inline-block;font-size:26px;line-height:1;transition:transform .12s linear;text-shadow:0 2px 4px rgba(0,0,0,.35)}
+#minimap{position:fixed;right:12px;top:150px;width:96px;height:96px;z-index:6;border-radius:50%;border:3px solid rgba(255,255,255,.92);box-shadow:0 8px 20px rgba(0,0,0,.35);background:rgba(34,94,46,.88);pointer-events:none}
+</style></head><body><script>document.addEventListener('contextmenu',function(e){e.preventDefault()});document.addEventListener('selectstart',function(e){e.preventDefault()});</script>
 <div id="vignette"></div>
 <div id="hud"><div class="pill">🌰 <span id="score">0</span>/12</div><div class="pill">⭐ Best <span id="best">0</span></div><div class="pill">⏱ <span id="time">90</span>s</div></div>
-<div id="mode">🌲 Forest</div><a class="home" href="index.html">⌂ Home</a><div id="ver">v2.9</div>
+<div id="mode">🌲 Forest</div><a class="home" href="index.html">⌂ Home</a><div id="ver">v3.0</div>
+<div id="guide"><span id="guideArrow">⬆</span><span>🌰 <span id="guideDist">--</span> m</span></div>
+<canvas id="minimap" width="192" height="192"></canvas>
 <div id="joy"><div id="knob"></div></div>
 <div class="btns"><button class="act" id="glideBtn">🪽<br>GLIDE</button><button class="act" id="jumpBtn">⬆<br>JUMP</button></div>
-<div id="hint">Joystick: run · Jump, then hold GLIDE · Swim in the pond</div>
-<div class="over" id="start"><div class="box"><h1>🐿️ Critter Quest</h1><p>Run through the real forest, swim in the pond,<br>glide from the hill and collect <b>12 golden acorns</b><br>before time runs out!</p><button class="big" id="playBtn">▶ Play</button></div></div>
+<div id="hint">Follow the gold arrow 🌰 · Jump, then hold GLIDE</div>
+<div class="over" id="start"><div class="box"><h1>🐿️ Critter Quest</h1><p>Run through the real forest, swim in the pond,<br>glide from the hill and collect <b>12 golden acorns</b><br>before time runs out!<br>Follow the <b>gold arrow</b> and map — they show<br>where the nearest golden acorn is.</p><button class="big" id="playBtn">▶ Play</button></div></div>
 <div class="over" id="end"><div class="box"><h1 id="endTitle">🏆 You Win!</h1><p id="endText"></p><button class="big" id="againBtn">↻ Play Again</button></div></div>
 <script src="three.min.js"></script>
 <script>
@@ -402,6 +408,52 @@ const camOffZ=-Math.cos(CAM_YAW)*CAM_BACK-Math.sin(CAM_YAW)*CAM_SIDE;
 const camOffLen=Math.hypot(camOffX,camOffZ);
 const CAM_FWD={x:-camOffX/camOffLen,z:-camOffZ/camOffLen}; /* away from viewer */
 const CAM_RIGHT={x:-CAM_FWD.z,z:CAM_FWD.x}; /* screen right */
+/* ---------- gold guide: arrow + distance + minimap ---------- */
+const guide={angleDeg:0,dist:0,nearest:-1};
+const mapCtx=$('minimap').getContext('2d');
+let mapTimer=0;
+function nearestAcorn(){
+ let best=null,bd=1e9,bi=-1;
+ acorns.forEach((a,i)=>{if(a.userData.taken)return;
+  const d=Math.hypot(a.position.x-P.pos.x,a.position.z-P.pos.z);
+  if(d<bd){bd=d;best=a;bi=i;}});
+ return{acorn:best,dist:bd,index:bi};
+}
+function updateGuide(){
+ const n=nearestAcorn();
+ if(!n.acorn){guide.nearest=-1;guide.dist=0;$('guideDist').textContent='0';
+  $('guideArrow').style.transform='rotate(0deg)';return guide;}
+ const dx=n.acorn.position.x-P.pos.x,dz=n.acorn.position.z-P.pos.z;
+ /* screen-space: CAM_FWD = up on screen, CAM_RIGHT = right on screen.
+    Arrow glyph points up at 0deg, so rotate by atan2(right, up). */
+ const screenRight=dx*CAM_RIGHT.x+dz*CAM_RIGHT.z;
+ const screenUp=dx*CAM_FWD.x+dz*CAM_FWD.z;
+ guide.angleDeg=Math.atan2(screenRight,screenUp)*180/Math.PI;
+ guide.dist=n.dist;guide.nearest=n.index;
+ $('guideArrow').style.transform='rotate('+guide.angleDeg.toFixed(1)+'deg)';
+ $('guideDist').textContent=Math.max(0,Math.round(n.dist));
+ return guide;
+}
+function drawMinimap(){
+ const g=mapCtx,S=192,C=S/2,scale=C/88; /* world radius 88 -> map edge */
+ const mx=x=>C+x*scale,mz=z=>C+z*scale; /* -z (away) = up on map */
+ g.clearRect(0,0,S,S);
+ g.fillStyle='rgba(34,94,46,.92)';g.beginPath();g.arc(C,C,C,0,7);g.fill();
+ g.fillStyle='rgba(125,95,55,.85)';g.beginPath();g.arc(mx(HILL.x),mz(HILL.z),HILL.r*scale,0,7);g.fill();
+ g.fillStyle='rgba(56,150,205,.95)';g.beginPath();g.arc(mx(POND.x),mz(POND.z),POND.r*scale,0,7);g.fill();
+ acorns.forEach((a,i)=>{if(a.userData.taken)return;
+  const x=mx(a.position.x),y=mz(a.position.z);
+  if(i===guide.nearest){g.strokeStyle='#fff';g.lineWidth=3;
+   g.beginPath();g.arc(x,y,10+Math.sin(elapsed*6)*2.5,0,7);g.stroke();}
+  g.fillStyle='#ffc21c';g.strokeStyle='#8a5a00';g.lineWidth=2;
+  g.beginPath();g.arc(x,y,6.5,0,7);g.fill();g.stroke();});
+ /* player: white dot with heading tick */
+ const px=mx(P.pos.x),py=mz(P.pos.z);
+ g.strokeStyle='#fff';g.lineWidth=4;g.beginPath();g.moveTo(px,py);
+ g.lineTo(px+Math.sin(P.heading)*15,py+Math.cos(P.heading)*15);g.stroke();
+ g.fillStyle='#fff';g.strokeStyle='#14532d';g.lineWidth=3;
+ g.beginPath();g.arc(px,py,7,0,7);g.fill();g.stroke();
+}
 let elapsed=0,last=performance.now(),splashTimer=0;
 function animate(now){
  requestAnimationFrame(animate);
@@ -533,11 +585,13 @@ function animate(now){
   splashGeo.attributes.position.needsUpdate=true;
   splash.material.opacity=Math.max(0,splashLife);
   if(splashLife<=0)splash.visible=false;}
+ updateGuide();
+ mapTimer-=dt;if(mapTimer<=0){drawMinimap();mapTimer=.12;}
  renderer.render(scene,camera);
 }
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);});
-window.__game={P:P,acorns:acorns,start:startGame,camera:camera,joy:joy,get score(){return score;},get playing(){return playing;}};
+window.__game={P:P,acorns:acorns,start:startGame,camera:camera,joy:joy,guide:guide,updateGuide:updateGuide,CAM_FWD:CAM_FWD,CAM_RIGHT:CAM_RIGHT,get score(){return score;},get playing(){return playing;}};
 /* demo / screenshot scenes */
 const sceneParam=params.get('scene');
 if(sceneParam){startGame();
