@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jilan Pharmacy Software — Demo | Jilan Apps Official</title>
+<meta name="description" content="Pharmacy software demo: expiry alerts, strip sale, stock, udhar ledger, barcode sale, works online and offline.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b6b4f">
+<style>
+*{box-sizing:border-box}html,body{margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#f4f8f5;color:#14352a}
+a{color:#0b6b4f}
+header{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,#0b6b4f,#0e8a63);color:#fff;padding:14px 16px;box-shadow:0 4px 18px rgba(11,107,79,.25)}
+.hrow{display:flex;align-items:center;gap:12px;max-width:1180px;margin:0 auto}
+.logo{width:46px;height:46px;border-radius:14px;background:#fff;color:#0b6b4f;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:26px;border:2px solid #d9b45b;flex:0 0 auto}
+header h1{margin:0;font-size:20px;line-height:1.15}
+header p{margin:2px 0 0;font-size:12.5px;opacity:.92}
+.badge{margin-left:auto;background:#fff;color:#0b6b4f;border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:800;white-space:nowrap}
+.badge.off{background:#ffe1e1;color:#8a1f1f}
+nav{position:sticky;top:74px;z-index:19;background:#eaf4ee;border-bottom:1px solid #cfe3d7}
+.tabs{max-width:1180px;margin:0 auto;display:flex;gap:6px;overflow-x:auto;padding:8px 10px}
+.tabs button{border:1px solid #bcd8c8;background:#fff;color:#14523e;border-radius:999px;padding:9px 16px;font-weight:800;font-size:14px;cursor:pointer;white-space:nowrap}
+.tabs button.on{background:#0b6b4f;color:#fff;border-color:#0b6b4f}
+main{max-width:1180px;margin:0 auto;padding:16px 12px 90px}
+.page{display:none}.page.on{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.card{background:#fff;border:1px solid #dcebe1;border-radius:18px;padding:16px;box-shadow:0 3px 14px rgba(20,53,42,.06)}
+.stat b{display:block;font-size:24px;margin-top:4px}
+.stat span{font-size:12.5px;color:#5b7568;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+.stat.warn{border-color:#f2cf9a;background:#fffaf0}.stat.bad{border-color:#f0b4b4;background:#fff5f5}
+h2{margin:18px 2px 10px;font-size:18px}h3{margin:0 0 10px;font-size:16px}
+input,select,textarea{width:100%;padding:12px;border:1.5px solid #c8ddd0;border-radius:12px;font-size:15px;background:#fff;color:#14352a}
+label{font-size:12.5px;font-weight:800;color:#416355;display:block;margin:10px 0 5px}
+.btn{background:#0b6b4f;color:#fff;border:0;border-radius:12px;padding:13px 18px;font-weight:900;font-size:15px;cursor:pointer}
+.btn.gold{background:#c9a13b}.btn.light{background:#eaf4ee;color:#0b6b4f;border:1px solid #bcd8c8}
+.btn.red{background:#b3261e}.btn:disabled{opacity:.5}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:140px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #e4efe8;vertical-align:top}
+th{font-size:12px;text-transform:uppercase;color:#5b7568}
+.pill{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;background:#eaf4ee;color:#0b6b4f}
+.pill.warn{background:#fff1d6;color:#8a5a00}.pill.bad{background:#ffe1e1;color:#8a1f1f}
+.small{font-size:12.5px;color:#5b7568}
+.result{border:1px solid #dcebe1;border-radius:14px;padding:12px;margin:8px 0;background:#fff;cursor:pointer;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.result:hover{border-color:#0b6b4f}
+.cartline{display:grid;grid-template-columns:1fr 92px 92px 84px 34px;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid #e4efe8}
+.cartline input,.cartline select{padding:9px}
+.total{font-size:20px;font-weight:900}
+.modal{position:fixed;inset:0;background:rgba(10,35,27,.55);display:none;align-items:flex-start;justify-content:center;z-index:50;padding:16px;overflow:auto}
+.modal.on{display:flex}
+.sheet{background:#fff;border-radius:20px;max-width:560px;width:100%;padding:20px;margin-top:24px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;background:#14352a;color:#fff;padding:12px 18px;border-radius:999px;font-weight:800;z-index:60;display:none;max-width:92vw;text-align:center}
+footer{max-width:1180px;margin:0 auto;padding:0 16px 34px;text-align:center;color:#5b7568;font-size:13px}
+.kv{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed #dcebe1}
+@media(max-width:640px){.cartline{grid-template-columns:1fr 74px 80px 70px 30px}header h1{font-size:17px}nav{top:72px}th:nth-child(3),td:nth-child(3){display:none}}
+@media print{body>*{display:none!important}#invoiceModal{display:block!important;position:static;background:#fff;padding:0}.sheet{box-shadow:none;margin:0;max-width:none}.noprint{display:none!important}}
+</style>
+</head>
+<body>
+<header><div class="hrow">
+<div class="logo">J</div>
+<div><h1>Jilan Pharmacy Software</h1><p>Expiry &bull; Strip Sale &bull; Stock &bull; Udhar &bull; Barcode &bull; Demo v1.0</p></div>
+<div class="badge" id="netBadge">Online</div>
+</div></header>
+<nav><div class="tabs" id="tabs">
+<button data-p="dash" class="on">Dashboard</button>
+<button data-p="sale">Sale / POS</button>
+<button data-p="stock">Stock</button>
+<button data-p="expiry">Expiry</button>
+<button data-p="udhar">Udhar</button>
+<button data-p="reports">Reports</button>
+</div></nav>
+<main>
+<section class="page on" id="page-dash">
+<div class="grid" id="stats"></div>
+<h2>Expiry Alerts</h2><div class="card" id="dashExpiry"></div>
+<h2>Low Stock</h2><div class="card" id="dashLow"></div>
+<h2>Today's Sales</h2><div class="card" id="dashSales"></div>
+</section>
+
+<section class="page" id="page-sale">
+<div class="card">
+<h3>Barcode / Search Medicine</h3>
+<div class="row">
+<div style="flex:3"><input id="posSearch" placeholder="Scan barcode or type medicine name..." autocomplete="off"></div>
+<div style="flex:1"><button class="btn gold" id="camBtn" style="width:100%">Camera Scan</button></div>
+</div>
+<p class="small">Barcode scanner gun works here directly. Camera scan needs HTTPS and a phone browser that supports it.</p>
+<div id="posResults"></div>
+</div>
+<div class="card" style="margin-top:14px">
+<h3>Bill</h3>
+<div id="cartBox"><p class="small">No item yet. Search above and tap a medicine.</p></div>
+<div class="row">
+<div><label>Customer name</label><input id="custName" placeholder="Walk-in customer"></div>
+<div><label>Mobile (for udhar)</label><input id="custPhone" inputmode="tel" placeholder="03xx-xxxxxxx"></div>
+</div>
+<div class="row">
+<div><label>Discount %</label><input id="disc" type="number" min="0" max="100" value="0"></div>
+<div><label>Paid amount (Rs)</label><input id="paid" type="number" min="0" placeholder="Full amount"></div>
+<div><label>Payment</label><select id="payMethod"><option>Cash</option><option>Udhar</option><option>Partial</option></select></div>
+</div>
+<div class="kv"><span>Subtotal</span><b id="subTotal">Rs 0</b></div>
+<div class="kv"><span>Discount</span><b id="discAmt">Rs 0</b></div>
+<div class="kv total"><span>Total</span><span id="grandTotal">Rs 0</span></div>
+<p class="small" id="udharNote"></p>
+<button class="btn" id="checkoutBtn" style="width:100%;margin-top:10px">Complete Sale &amp; Print Bill</button>
+</div>
+</section>
+
+<section class="page" id="page-stock">
+<div class="card">
+<h3>Add / Edit Medicine</h3>
+<input type="hidden" id="mId">
+<div class="row">
+<div><label>Medicine name *</label><input id="mName" placeholder="Panadol Extra"></div>
+<div><label>Company</label><input id="mCompany" placeholder="GSK"></div>
+<div><label>Barcode</label><input id="mBarcode" placeholder="Scan or type"></div>
+</div>
+<div class="row">
+<div><label>Batch No</label><input id="mBatch" placeholder="B-1024"></div>
+<div><label>Expiry (month)</label><input id="mExpiry" type="month"></div>
+<div><label>Rack / Location</label><input id="mRack" placeholder="A-3"></div>
+</div>
+<div class="row">
+<div><label>Tablets per strip</label><input id="mTabStrip" type="number" min="1" value="10"></div>
+<div><label>Strips in stock</label><input id="mStrips" type="number" min="0" value="0"></div>
+<div><label>Loose tablets</label><input id="mLoose" type="number" min="0" value="0"></div>
+</div>
+<div class="row">
+<div><label>Purchase price / strip (Rs)</label><input id="mCost" type="number" min="0" value="0"></div>
+<div><label>Sale price / strip (Rs)</label><input id="mPrice" type="number" min="0" value="0"></div>
+<div><label>Low stock alert (strips)</label><input id="mMin" type="number" min="0" value="5"></div>
+</div>
+<div class="row" style="margin-top:14px">
+<button class="btn" id="saveMedBtn">Save Medicine</button>
+<button class="btn light" id="clearMedBtn">Clear</button>
+</div>
+</div>
+<h2>All Stock</h2>
+<div class="card">
+<input id="stockSearch" placeholder="Search name, company or barcode...">
+<div style="overflow-x:auto"><table><thead><tr><th>Medicine</th><th>Stock</th><th>Company</th><th>Expiry</th><th>Price/Strip</th><th></th></tr></thead>
+<tbody id="stockBody"></tbody></table></div>
+</div>
+</section>
+
+<section class="page" id="page-expiry">
+<div class="grid" id="expiryStats"></div>
+<h2>Expired — Do Not Sell</h2><div class="card" id="expExpired"></div>
+<h2>Expiring in 90 Days</h2><div class="card" id="expSoon"></div>
+<p class="small">Tip: Sell near-expiry stock first (FEFO), and return expired stock to the distributor where possible.</p>
+</section>
+
+<section class="page" id="page-udhar">
+<div class="card">
+<h3>Add Udhar Customer</h3>
+<div class="row">
+<div><label>Name *</label><input id="uName" placeholder="Customer name"></div>
+<div><label>Mobile</label><input id="uPhone" inputmode="tel" placeholder="03xx-xxxxxxx"></div>
+<div><label>Opening udhar (Rs)</label><input id="uOpen" type="number" min="0" value="0"></div>
+</div>
+<button class="btn" id="addCustBtn" style="margin-top:14px;width:100%">Add Customer</button>
+</div>
+<h2>Udhar Ledger</h2>
+<div id="udharList"></div>
+</section>
+
+<section class="page" id="page-reports">
+<div class="grid" id="reportStats"></div>
+<h2>Top Selling Medicines</h2><div class="card" id="topMeds"></div>
+<h2>Recent Sales</h2><div class="card" id="recentSales"></div>
+<h2>Data</h2>
+<div class="card">
+<p class="small">All data is saved in this phone/computer browser (offline). Take a backup file regularly.</p>
+<div class="row">
+<button class="btn light" id="backupBtn">Download Backup</button>
+<button class="btn light" id="csvBtn">Export Stock CSV</button>
+<button class="btn light" id="restoreBtn">Restore Backup</button>
+<button class="btn red" id="resetBtn">Reset Demo Data</button>
+</div>
+<input type="file" id="restoreFile" accept=".json" style="display:none">
+</div>
+</section>
+</main>
+<footer>
+<p><b>Demo by Jilan Apps Official</b> — This is a demo with sample medicines. Your real shop data stays on your own device.</p>
+<p><a class="btn gold" style="display:inline-block;text-decoration:none" href="https://wa.me/923007379385?text=Assalamualaikum%2C%20mujhe%20pharmacy%20software%20chahiye" target="_blank" rel="noopener">Order on WhatsApp: 0300-7379385</a></p>
+</footer>
+
+<div class="modal" id="invoiceModal"><div class="sheet" id="invoiceSheet"></div></div>
+<div class="modal" id="camModal"><div class="sheet">
+<h3>Camera Barcode Scan</h3>
+<video id="camVideo" style="width:100%;border-radius:14px;background:#000" playsinline muted></video>
+<p class="small" id="camMsg">Point camera at the barcode...</p>
+<button class="btn light" id="camClose" style="width:100%">Close</button>
+</div></div>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+var KEY="jilan_pharmacy_v1";
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function seed(){
+ var meds=[
+  ["Panadol Extra","GSK","8964001000011","PX-221","2027-08","A-1",10,40,0,95,120,10],
+  ["Arinac Tablet","Abbott","8964001000028","AR-118","2027-03","A-2",10,25,4,180,220,8],
+  ["Augmentin 625mg","GSK","8964001000035","AG-540","2027-01","B-1",6,12,0,420,510,5],
+  ["Flagyl 400mg","Sanofi","8964001000042","FL-309","2026-11","B-2",10,8,2,150,190,5],
+  ["Brufen 400mg","Abbott","8964001000059","BR-774","2027-06","A-3",10,30,0,140,175,10],
+  ["Disprin Tablet","Reckitt","8964001000066","DS-051","2028-02","A-1",10,60,0,35,50,15],
+  ["Omeprazole 20mg Cap","Getz","8964001000073","OM-663","2027-02","C-1",14,18,7,260,330,6],
+  ["Cetirizine 10mg","Searle","8964001000080","CT-902","2027-09","C-2",10,22,0,90,120,8],
+  ["ORS Sachet","Searle","8964001000097","OR-110","2027-12","D-1",1,100,0,28,40,20],
+  ["Calpol Syrup 90ml","GSK","8964001000103","CP-428","2027-04","D-2",1,15,0,190,240,5],
+  ["Cefspan 400mg Cap","Searle","8964001000110","CF-517","2027-01","B-3",5,6,0,650,780,4],
+  ["Vitamin D3 200000 IU","Getz","8964001000127","VD-286","2028-05","C-3",1,20,0,380,460,5]
+ ].map(function(a){return{id:uid()+a[2],name:a[0],company:a[1],barcode:a[2],batch:a[3],expiry:a[4],rack:a[5],tabStrip:a[6],tablets:a[7]*a[6]+a[8],cost:a[9],price:a[10],min:a[11]}});
+ return{meds:meds,sales:[],customers:[
+  {id:uid()+"c1",name:"Sample Customer 1",phone:"0300-0000000",entries:[{date:new Date().toISOString(),type:"udhar",amount:850,note:"Opening balance (demo)"}]},
+  {id:uid()+"c2",name:"Sample Customer 2",phone:"",entries:[{date:new Date().toISOString(),type:"udhar",amount:1400,note:"Opening balance (demo)"},{date:new Date().toISOString(),type:"payment",amount:500,note:"Cash received"}]}
+ ]};
+}
+var DB;
+try{DB=JSON.parse(localStorage.getItem(KEY))||seed()}catch(e){DB=seed()}
+if(!DB.meds)DB=seed();
+function save(){localStorage.setItem(KEY,JSON.stringify(DB))}
+save();
+var cart=[];
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function rs(n){return "Rs "+Math.round(n).toLocaleString("en-PK")}
+function toast(m){var t=$("toast");t.textContent=m;t.style.display="block";setTimeout(function(){t.style.display="none"},2800)}
+function expDate(m){if(!m.expiry)return null;var p=m.expiry.split("-");return new Date(+p[0],+p[1],0)}
+function expDays(m){var d=expDate(m);if(!d)return 9999;return Math.ceil((d-new Date())/86400000)}
+function expPill(m){var d=expDays(m);if(d<0)return '<span class="pill bad">Expired '+esc(m.expiry)+'</span>';if(d<=90)return '<span class="pill warn">'+d+' days left ('+esc(m.expiry)+')</span>';return '<span class="pill">'+esc(m.expiry)+'</span>'}
+function stockText(m){var s=Math.floor(m.tablets/m.tabStrip),l=m.tablets%m.tabStrip;if(m.tabStrip===1)return m.tablets+" pcs";return s+" strips"+(l?" + "+l+" tab":"")}
+function isLow(m){return Math.floor(m.tablets/m.tabStrip)<=m.min}
+function balance(c){return c.entries.reduce(function(a,e){return a+(e.type==="udhar"?e.amount:-e.amount)},0)}
+function todaySales(){var t=new Date().toDateString();return DB.sales.filter(function(s){return new Date(s.date).toDateString()===t})}
+/* tabs */
+$("tabs").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;
+ document.querySelectorAll("#tabs button").forEach(function(x){x.classList.toggle("on",x===b)});
+ document.querySelectorAll(".page").forEach(function(x){x.classList.toggle("on",x.id==="page-"+b.dataset.p)});
+ renderAll();window.scrollTo(0,0)});
+function go(p){document.querySelector('#tabs button[data-p="'+p+'"]').click()}
+/* online offline */
+function net(){var on=navigator.onLine;var b=$("netBadge");b.textContent=on?"Online":"Offline — Working";b.classList.toggle("off",!on)}
+window.addEventListener("online",net);window.addEventListener("offline",net);net();
+/* dashboard */
+function medRow(m){return '<div class="result" onclick="go(\'stock\')"><div><b>'+esc(m.name)+'</b><div class="small">'+esc(m.company)+' &bull; Batch '+esc(m.batch)+' &bull; Rack '+esc(m.rack)+' &bull; '+stockText(m)+'</div></div><div>'+expPill(m)+'</div></div>'}
+function renderDash(){
+ var expired=DB.meds.filter(function(m){return expDays(m)<0});
+ var soon=DB.meds.filter(function(m){var d=expDays(m);return d>=0&&d<=90});
+ var low=DB.meds.filter(isLow);
+ var ts=todaySales(),tsAmt=ts.reduce(function(a,s){return a+s.total},0);
+ var udhar=DB.customers.reduce(function(a,c){return a+Math.max(0,balance(c))},0);
+ var stockVal=DB.meds.reduce(function(a,m){return a+(m.tablets/m.tabStrip)*m.cost},0);
+ $("stats").innerHTML=
+  '<div class="card stat"><span>Medicines</span><b>'+DB.meds.length+'</b></div>'+
+  '<div class="card stat"><span>Stock Value (cost)</span><b>'+rs(stockVal)+'</b></div>'+
+  '<div class="card stat"><span>Today Sale</span><b>'+rs(tsAmt)+'</b><div class="small">'+ts.length+' bills</div></div>'+
+  '<div class="card stat '+(expired.length?"bad":"")+'"><span>Expired</span><b>'+expired.length+'</b></div>'+
+  '<div class="card stat '+(soon.length?"warn":"")+'"><span>Expiry in 90 Days</span><b>'+soon.length+'</b></div>'+
+  '<div class="card stat '+(low.length?"warn":"")+'"><span>Low Stock</span><b>'+low.length+'</b></div>'+
+  '<div class="card stat"><span>Total Udhar</span><b>'+rs(udhar)+'</b></div>';
+ var alerts=expired.concat(soon).sort(function(a,b){return expDays(a)-expDays(b)});
+ $("dashExpiry").innerHTML=alerts.length?alerts.map(medRow).join(""):'<p class="small">No expiry alert. Good.</p>';
+ $("dashLow").innerHTML=low.length?low.map(medRow).join(""):'<p class="small">No low stock.</p>';
+ $("dashSales").innerHTML=ts.length?ts.slice().reverse().map(function(s){return '<div class="kv"><span>'+esc(s.customer)+' &bull; '+new Date(s.date).toLocaleTimeString()+'</span><b>'+rs(s.total)+'</b></div>'}).join(""):'<p class="small">No sale today yet. Go to Sale / POS.</p>';
+}
+/* POS */
+function findMeds(q){q=q.trim().toLowerCase();if(!q)return[];
+ var exact=DB.meds.filter(function(m){return m.barcode===q});
+ if(exact.length)return exact;
+ return DB.meds.filter(function(m){return (m.name+" "+m.company+" "+m.barcode).toLowerCase().indexOf(q)>-1}).slice(0,12)}
+function renderPos(){
+ var q=$("posSearch").value,list=findMeds(q);
+ $("posResults").innerHTML=list.map(function(m){
+  var d=expDays(m);
+  return '<div class="result" onclick="addCart(\''+m.id+'\')"><div><b>'+esc(m.name)+'</b> '+expPill(m)+'<div class="small">'+esc(m.company)+' &bull; '+stockText(m)+' in stock &bull; Barcode '+esc(m.barcode)+'</div></div><b>'+rs(m.price)+'<div class="small">per strip</div></b></div>'}).join("")
+  +(q&&!list.length?'<p class="small">Medicine not found. Add it from Stock tab.</p>':"");
+}
+$("posSearch").addEventListener("input",renderPos);
+$("posSearch").addEventListener("keydown",function(e){
+ if(e.key==="Enter"){var list=findMeds(this.value);if(list.length===1){addCart(list[0].id);this.value="";renderPos()}e.preventDefault()}});
+window.addCart=function(id){
+ var m=DB.meds.find(function(x){return x.id===id});if(!m)return;
+ if(expDays(m)<0){toast("Expired medicine cannot be sold: "+m.name);return}
+ if(m.tablets<=0){toast("Out of stock: "+m.name);return}
+ if(expDays(m)<=90)toast("Near expiry: "+m.name+" ("+expDays(m)+" days)");
+ var line=cart.find(function(l){return l.id===id});
+ if(line)line.qty++;else cart.push({id:id,qty:1,unit:m.tabStrip===1?"pcs":"strip"});
+ renderCart();toast(m.name+" added")};
+function lineTabs(l,m){return l.unit==="strip"?l.qty*m.tabStrip:l.qty}
+function lineAmt(l,m){return l.unit==="strip"?l.qty*m.price:l.qty*(m.price/m.tabStrip)}
+function renderCart(){
+ if(!cart.length){$("cartBox").innerHTML='<p class="small">No item yet. Search above and tap a medicine.</p>'}
+ else $("cartBox").innerHTML=cart.map(function(l,i){var m=DB.meds.find(function(x){return x.id===l.id});if(!m)return"";
+  return '<div class="cartline"><div><b>'+esc(m.name)+'</b><div class="small">'+stockText(m)+' available</div></div>'+
+  '<input type="number" min="1" value="'+l.qty+'" onchange="cartQty('+i+',this.value)">'+
+  '<select onchange="cartUnit('+i+',this.value)"><option value="strip"'+(l.unit==="strip"?" selected":"")+'>Strip</option><option value="tablet"'+(l.unit==="tablet"?" selected":"")+'>'+(m.tabStrip===1?"Pcs":"Tablet")+'</option></select>'+
+  '<b>'+rs(lineAmt(l,m))+'</b><button class="btn red" style="padding:8px" onclick="cartDel('+i+')">X</button></div>'}).join("");
+ var sub=cart.reduce(function(a,l){var m=DB.meds.find(function(x){return x.id===l.id});return a+(m?lineAmt(l,m):0)},0);
+ var disc=sub*Math.min(100,Math.max(0,+$("disc").value||0))/100;
+ $("subTotal").textContent=rs(sub);$("discAmt").textContent=rs(disc);$("grandTotal").textContent=rs(sub-disc);
+ var paid=$("paid").value===""?sub-disc:+$("paid").value;
+ var due=Math.max(0,(sub-disc)-paid);
+ $("udharNote").textContent=due>0?("Remaining "+rs(due)+" will go to Udhar ledger. Customer name is required."):"";
+ return{sub:sub,disc:disc,total:sub-disc,paid:Math.min(paid,sub-disc),due:due};
+}
+window.cartQty=function(i,v){cart[i].qty=Math.max(1,+v||1);renderCart()};
+window.cartUnit=function(i,v){cart[i].unit=v;renderCart()};
+window.cartDel=function(i){cart.splice(i,1);renderCart()};
+["disc","paid","payMethod"].forEach(function(id){$(id).addEventListener("input",renderCart)});
+$("payMethod").addEventListener("change",function(){if(this.value==="Udhar")$("paid").value=0;if(this.value==="Cash")$("paid").value="";renderCart()});
+$("checkoutBtn").addEventListener("click",function(){
+ if(!cart.length){toast("Bill is empty");return}
+ for(var i=0;i<cart.length;i++){var m=DB.meds.find(function(x){return x.id===cart[i].id});
+  if(!m||lineTabs(cart[i],m)>m.tablets){toast("Not enough stock: "+(m?m.name:"item"));return}}
+ var t=renderCart(),name=$("custName").value.trim()||"Walk-in customer",phone=$("custPhone").value.trim();
+ if(t.due>0&&name==="Walk-in customer"){toast("Udhar ke liye customer name likhein");$("custName").focus();return}
+ var items=cart.map(function(l){var mm=DB.meds.find(function(x){return x.id===l.id});
+  mm.tablets-=lineTabs(l,mm);
+  return{name:mm.name,qty:l.qty,unit:l.unit,amount:Math.round(lineAmt(l,mm))}});
+ var sale={id:uid(),date:new Date().toISOString(),customer:name,phone:phone,items:items,subtotal:Math.round(t.sub),discount:Math.round(t.disc),total:Math.round(t.total),paid:Math.round(t.paid),due:Math.round(t.due),method:$("payMethod").value};
+ DB.sales.push(sale);
+ if(t.due>0){var c=DB.customers.find(function(x){return x.name.toLowerCase()===name.toLowerCase()});
+  if(!c){c={id:uid(),name:name,phone:phone,entries:[]};DB.customers.push(c)}
+  if(phone)c.phone=phone;
+  c.entries.push({date:sale.date,type:"udhar",amount:Math.round(t.due),note:"Bill "+sale.id.slice(-6)})}
+ save();cart=[];$("custName").value="";$("custPhone").value="";$("paid").value="";$("disc").value=0;$("payMethod").value="Cash";
+ renderAll();showInvoice(sale);toast("Sale complete")});
+function showInvoice(s){
+ $("invoiceSheet").innerHTML='<div style="text-align:center"><h3 style="margin:0">Jilan Pharmacy</h3><div class="small">Demo Bill &bull; '+new Date(s.date).toLocaleString()+' &bull; Bill '+esc(s.id.slice(-6))+'</div></div>'+
+ '<div class="kv"><span>Customer</span><b>'+esc(s.customer)+'</b></div>'+
+ s.items.map(function(it){return '<div class="kv"><span>'+esc(it.name)+' x '+it.qty+' '+esc(it.unit)+'</span><b>'+rs(it.amount)+'</b></div>'}).join("")+
+ '<div class="kv"><span>Subtotal</span><b>'+rs(s.subtotal)+'</b></div>'+
+ '<div class="kv"><span>Discount</span><b>'+rs(s.discount)+'</b></div>'+
+ '<div class="kv total"><span>Total</span><span>'+rs(s.total)+'</span></div>'+
+ '<div class="kv"><span>Paid</span><b>'+rs(s.paid)+'</b></div>'+
+ (s.due?'<div class="kv"><span>Udhar remaining</span><b>'+rs(s.due)+'</b></div>':"")+
+ '<p class="small" style="text-align:center">Thank you. Medicine once sold is not returnable without bill.</p>'+
+ '<div class="row noprint"><button class="btn" onclick="window.print()">Print Bill</button><button class="btn light" onclick="document.getElementById(\'invoiceModal\').classList.remove(\'on\')">Close</button></div>';
+ $("invoiceModal").classList.add("on")}
+/* camera barcode */
+var camStream=null,camTimer=null;
+function stopCam(){if(camTimer)clearInterval(camTimer);camTimer=null;if(camStream)camStream.getTracks().forEach(function(t){t.stop()});camStream=null;$("camModal").classList.remove("on")}
+$("camClose").addEventListener("click",stopCam);
+$("camBtn").addEventListener("click",function(){
+ if(!("BarcodeDetector" in window)||!navigator.mediaDevices){toast("Camera scan is browser me nahi. Barcode type karein ya scanner gun use karein.");return}
+ $("camModal").classList.add("on");$("camMsg").textContent="Point camera at the barcode...";
+ navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}}).then(function(stream){
+  camStream=stream;var v=$("camVideo");v.srcObject=stream;v.play();
+  var det=new BarcodeDetector({formats:["ean_13","ean_8","code_128","code_39","upc_a","upc_e"]});
+  camTimer=setInterval(function(){det.detect(v).then(function(codes){
+   if(codes.length){var code=codes[0].rawValue;stopCam();$("posSearch").value=code;renderPos();
+    var list=findMeds(code);if(list.length===1)addCart(list[0].id);else toast("Barcode: "+code+" — medicine not in stock list")}
+  }).catch(function(){})},450);
+ }).catch(function(){ $("camMsg").textContent="Camera permission nahi mili. Barcode type karein."})});
+/* stock */
+function renderStock(){
+ var q=$("stockSearch").value.trim().toLowerCase();
+ var list=DB.meds.filter(function(m){return !q||(m.name+" "+m.company+" "+m.barcode).toLowerCase().indexOf(q)>-1});
+ $("stockBody").innerHTML=list.map(function(m){
+  return '<tr><td><b>'+esc(m.name)+'</b><div class="small">Batch '+esc(m.batch)+' &bull; Rack '+esc(m.rack)+'<br>'+esc(m.barcode)+'</div></td>'+
+  '<td>'+stockText(m)+(isLow(m)?' <span class="pill warn">Low</span>':"")+'</td><td>'+esc(m.company)+'</td><td>'+expPill(m)+'</td><td>'+rs(m.price)+'</td>'+
+  '<td><button class="btn light" style="padding:8px 12px" onclick="editMed(\''+m.id+'\')">Edit</button></td></tr>'}).join("")
+  ||'<tr><td colspan="6" class="small">No medicine found.</td></tr>'}
+$("stockSearch").addEventListener("input",renderStock);
+window.editMed=function(id){var m=DB.meds.find(function(x){return x.id===id});if(!m)return;
+ $("mId").value=m.id;$("mName").value=m.name;$("mCompany").value=m.company;$("mBarcode").value=m.barcode;
+ $("mBatch").value=m.batch;$("mExpiry").value=m.expiry;$("mRack").value=m.rack;$("mTabStrip").value=m.tabStrip;
+ $("mStrips").value=Math.floor(m.tablets/m.tabStrip);$("mLoose").value=m.tablets%m.tabStrip;
+ $("mCost").value=m.cost;$("mPrice").value=m.price;$("mMin").value=m.min;window.scrollTo(0,0)};
+function clearMed(){["mId","mName","mCompany","mBarcode","mBatch","mExpiry","mRack"].forEach(function(i){$(i).value=""});
+ $("mTabStrip").value=10;$("mStrips").value=0;$("mLoose").value=0;$("mCost").value=0;$("mPrice").value=0;$("mMin").value=5}
+$("clearMedBtn").addEventListener("click",clearMed);
+$("saveMedBtn").addEventListener("click",function(){
+ var name=$("mName").value.trim();if(!name){toast("Medicine name likhein");return}
+ var tabStrip=Math.max(1,+$("mTabStrip").value||1);
+ var data={name:name,company:$("mCompany").value.trim(),barcode:$("mBarcode").value.trim(),batch:$("mBatch").value.trim(),
+  expiry:$("mExpiry").value,rack:$("mRack").value.trim(),tabStrip:tabStrip,
+  tablets:(+$("mStrips").value||0)*tabStrip+(+$("mLoose").value||0),
+  cost:+$("mCost").value||0,price:+$("mPrice").value||0,min:+$("mMin").value||0};
+ var id=$("mId").value;
+ if(id){var m=DB.meds.find(function(x){return x.id===id});Object.assign(m,data);toast("Medicine updated")}
+ else{data.id=uid();DB.meds.push(data);toast("Medicine added")}
+ save();clearMed();renderAll()});
+/* expiry */
+function renderExpiry(){
+ var expired=DB.meds.filter(function(m){return expDays(m)<0}).sort(function(a,b){return expDays(a)-expDays(b)});
+ var soon=DB.meds.filter(function(m){var d=expDays(m);return d>=0&&d<=90}).sort(function(a,b){return expDays(a)-expDays(b)});
+ function val(list){return list.reduce(function(a,m){return a+(m.tablets/m.tabStrip)*m.cost},0)}
+ $("expiryStats").innerHTML=
+  '<div class="card stat bad"><span>Expired Items</span><b>'+expired.length+'</b><div class="small">Value '+rs(val(expired))+'</div></div>'+
+  '<div class="card stat warn"><span>Expiring 90 Days</span><b>'+soon.length+'</b><div class="small">Value '+rs(val(soon))+'</div></div>';
+ $("expExpired").innerHTML=expired.length?expired.map(medRow).join(""):'<p class="small">No expired medicine.</p>';
+ $("expSoon").innerHTML=soon.length?soon.map(medRow).join(""):'<p class="small">Nothing expiring in 90 days.</p>'}
+/* udhar */
+$("addCustBtn").addEventListener("click",function(){
+ var name=$("uName").value.trim();if(!name){toast("Customer name likhein");return}
+ var c={id:uid(),name:name,phone:$("uPhone").value.trim(),entries:[]};
+ var open=+$("uOpen").value||0;
+ if(open>0)c.entries.push({date:new Date().toISOString(),type:"udhar",amount:open,note:"Opening balance"});
+ DB.customers.push(c);save();$("uName").value="";$("uPhone").value="";$("uOpen").value=0;renderAll();toast("Customer added")});
+window.udharAction=function(id,type){
+ var c=DB.customers.find(function(x){return x.id===id});if(!c)return;
+ var amt=prompt((type==="payment"?"Payment received from ":"New udhar for ")+c.name+" (Rs):");
+ amt=+amt;if(!amt||amt<=0)return;
+ c.entries.push({date:new Date().toISOString(),type:type,amount:amt,note:type==="payment"?"Cash received":"Manual udhar"});
+ save();renderAll();toast("Ledger updated")};
+function renderUdhar(){
+ $("udharList").innerHTML=DB.customers.length?DB.customers.map(function(c){
+  var bal=balance(c);
+  var wa=c.phone?'<a class="btn light" style="text-decoration:none;padding:9px 14px" target="_blank" rel="noopener" href="https://wa.me/92'+esc(c.phone.replace(/\D/g,"").replace(/^0/,""))+'?text='+encodeURIComponent("Assalamualaikum "+c.name+", apka pharmacy udhar balance "+rs(Math.max(0,bal))+" hai. Shukriya.")+'">WhatsApp Reminder</a>':"";
+  return '<div class="card" style="margin-bottom:12px"><div class="row" style="align-items:center"><div><b style="font-size:17px">'+esc(c.name)+'</b><div class="small">'+esc(c.phone||"No mobile")+'</div></div>'+
+  '<div style="text-align:right"><div class="small">Balance</div><b style="font-size:20px">'+rs(bal)+'</b></div></div>'+
+  c.entries.slice(-5).reverse().map(function(e){return '<div class="kv"><span>'+new Date(e.date).toLocaleDateString()+' &bull; '+esc(e.note)+'</span><b>'+(e.type==="udhar"?"+":"-")+" "+rs(e.amount)+'</b></div>'}).join("")+
+  '<div class="row" style="margin-top:12px"><button class="btn" onclick="udharAction(\''+c.id+'\',\'payment\')">Receive Payment</button>'+
+  '<button class="btn gold" onclick="udharAction(\''+c.id+'\',\'udhar\')">Add Udhar</button>'+wa+'</div></div>'}).join("")
+  :'<div class="card"><p class="small">No udhar customer yet.</p></div>'}
+/* reports */
+function renderReports(){
+ var now=Date.now(),week=DB.sales.filter(function(s){return now-new Date(s.date)<7*86400000});
+ var month=DB.sales.filter(function(s){return now-new Date(s.date)<30*86400000});
+ function sum(list){return list.reduce(function(a,s){return a+s.total},0)}
+ $("reportStats").innerHTML=
+  '<div class="card stat"><span>Today</span><b>'+rs(sum(todaySales()))+'</b></div>'+
+  '<div class="card stat"><span>Last 7 Days</span><b>'+rs(sum(week))+'</b></div>'+
+  '<div class="card stat"><span>Last 30 Days</span><b>'+rs(sum(month))+'</b></div>'+
+  '<div class="card stat"><span>Total Bills</span><b>'+DB.sales.length+'</b></div>';
+ var count={};DB.sales.forEach(function(s){s.items.forEach(function(it){count[it.name]=(count[it.name]||0)+it.amount})});
+ var top=Object.keys(count).sort(function(a,b){return count[b]-count[a]}).slice(0,8);
+ $("topMeds").innerHTML=top.length?top.map(function(n){return '<div class="kv"><span>'+esc(n)+'</span><b>'+rs(count[n])+'</b></div>'}).join(""):'<p class="small">No sale yet.</p>';
+ $("recentSales").innerHTML=DB.sales.length?DB.sales.slice().reverse().slice(0,15).map(function(s){
+  return '<div class="kv"><span>'+new Date(s.date).toLocaleString()+' &bull; '+esc(s.customer)+'</span><b>'+rs(s.total)+(s.due?' <span class="pill warn">Udhar '+rs(s.due)+'</span>':"")+'</b></div>'}).join("")
+  :'<p class="small">No sale yet.</p>'}
+function download(name,text,type){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:type}));a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},2000)}
+$("backupBtn").addEventListener("click",function(){download("pharmacy-backup.json",JSON.stringify(DB,null,2),"application/json")});
+$("csvBtn").addEventListener("click",function(){
+ var rows=[["Name","Company","Barcode","Batch","Expiry","Rack","Tablets","TabPerStrip","CostPerStrip","PricePerStrip"]];
+ DB.meds.forEach(function(m){rows.push([m.name,m.company,m.barcode,m.batch,m.expiry,m.rack,m.tablets,m.tabStrip,m.cost,m.price])});
+ download("pharmacy-stock.csv",rows.map(function(r){return r.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"'}).join(",")}).join("\n"),"text/csv")});
+$("restoreBtn").addEventListener("click",function(){$("restoreFile").click()});
+$("restoreFile").addEventListener("change",function(){
+ var f=this.files[0];if(!f)return;var r=new FileReader();
+ r.onload=function(){try{var d=JSON.parse(r.result);if(!d.meds)throw 0;DB=d;save();cart=[];renderAll();toast("Backup restore ho gaya")}catch(e){toast("Backup file theek nahi")}};
+ r.readAsText(f)});
+$("resetBtn").addEventListener("click",function(){
+ if(confirm("Demo data reset kar dein? Apki entries mit jayengi.")){DB=seed();save();cart=[];renderAll();toast("Demo data reset")}});
+function renderAll(){renderDash();renderPos();renderCart();renderStock();renderExpiry();renderUdhar();renderReports()}
+renderAll();
+if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){navigator.serviceWorker.register("sw.js").catch(function(){})}
+</script>
+</body>
+</html>
