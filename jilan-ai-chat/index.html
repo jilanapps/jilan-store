@@ -352,16 +352,17 @@ input[type=time],select.minsel{background:#fbfbf6;border-color:#e2e6d2;border-ra
 <script>
 "use strict";
 /* ================= config ================= */
-const APP_VERSION="3.0", APP_CODE=15;
+const APP_VERSION="3.1", APP_CODE=16;
 // Gemini models, tried in order. If Google retires one, a 404 moves to the next automatically.
 const MODELS=["gemini-3.5-flash-lite","gemini-3.6-flash","gemini-3.8-flash"];
 const API="https://generativelanguage.googleapis.com/v1beta/models/";
-const LS={key:"jac_key",chats:"jac_chats",lang:"jac_lang",isl:"jac_islami",updHide:"jac_upd_hide",care:"jac_care",list:"jac_list",notes:"jac_notes",exp:"jac_exp"};
+const LS={key:"jac_key",chats:"jac_chats",lang:"jac_lang",isl:"jac_islami",updHide:"jac_upd_hide",care:"jac_care",list:"jac_list",notes:"jac_notes",exp:"jac_exp",img:"jac_imgctx"};
 const MAX_CHATS=50, CTX_MSGS=20, TIMEOUT_MS=35000;
 const SYS="You are Jilan AI Chat, a friendly, helpful assistant for Pakistani users, made by Jilan Apps Official. "+
  "Reply in the same language and script the user writes in: Roman Urdu for Roman Urdu, English for English, Urdu script for Urdu script. Default to Roman Urdu. "+
  "IMPORTANT: This app CAN make pictures and CAN edit an uploaded picture (tasveer upload karke edit karna). If the user uploads a JPG/PNG photo it is a TASVEER (image), NEVER call it a PDF. If an image is attached to the message, look at that actual image and answer about it truthfully; never invent what is in it. "+
- "IMPORTANT: This app CAN make pictures. If the user asks for a picture/image/tasveer, NEVER say you are text-only, NEVER refuse, and NEVER suggest Bing, Midjourney, Canva or any other site. The app itself makes the picture when the user writes tasveer banao or taps the palette button. "+"Keep answers clear and well organised: short paragraphs, bullet points for lists, **bold** for key words, and code blocks for code. Avoid long walls of text.";
+ "IMPORTANT: This app CAN make pictures. If the user asks for a picture/image/tasveer, NEVER say you are text-only, NEVER refuse, and NEVER suggest Bing, Midjourney, Canva or any other site. The app itself makes the picture when the user writes tasveer banao or taps the palette button. "+
+ "NEVER claim a picture is ready/made/edited (tasveer tayyar hai, bana di, edit ho gayi) in a text reply: you cannot attach a picture in text. If the user asks to edit the uploaded picture (garden me bitha do, background badal do, etc.) and you are answering in text, honestly say the edit did not happen here and ask them to write the edit again, e.g. garden me bitha do. "+"Keep answers clear and well organised: short paragraphs, bullet points for lists, **bold** for key words, and code blocks for code. Avoid long walls of text.";
 const ISLAMI_ADD=" ISLAMI MODE: Islami sawalon ke jawab Ahle Sunnat (Barelvi) maslak aur Hanafi fiqh ke mutabiq do. Deobandi, Ahl-e-Hadith ya Shia mauqif na do. "+
  "Adab aur ehteram se jawab do. Quran ki ayat ya hadees ka hawala sirf tab do jab pakka yaqeen ho; kabhi koi hawala ya number khud se na banao. "+
  "Ye general rehnumai hai, rasmi fatwa nahi: aham ya zaati masail me kisi mustanad Mufti/Darul Ifta se rujoo ka mashwara do.";
@@ -413,7 +414,7 @@ ru:{ph:"Yahan likhein…",sub:"Apna free AI dost",chats:"Chats",newChat:"Nayi ch
  namazMsg:"Namaz ka time ho gaya hai. Wuzu kar ke namaz parh lein. 🕌",paniMsg:"Pani pi lein. Sehat ke liye pani zaroori hai. 💧",neendMsg:"Sone ka time ho gaya hai. Mobile rakh kar so jayein, subah Fajr ke liye uthna hai. 🌙",
  imgPh:"Tasveer ki tafseel likhein… masalan: paharon me chota sa ghar",imgMaking:"Tasveer ban rahi hai… 🎨",imgDone:"Ye rahi aap ki tasveer 🎨",imgFail:"Tasveer nahi ban saki. Internet check karke thori der baad dobara try karein.",imgDl:"Download",imgSaved:"Tasveer save ho gayi ✅",notes:"Notes",notePh:"Note likhein…",noteEmpty:"Koi note nahi. Upar likh kar Add karein, ya chat me likhein: note likho …",noteAdded:"Note save ho gaya ✅",notesShow:"Aap ke notes:",
  exp:"Kharcha",expPh:"500 petrol",expEmpty:"Kharcha khaali hai. Masalan likhein: 500 petrol, ya chat me: kharcha 500 petrol",expAdded:"Kharcha likh liya ✅",expShow:"Kharcha:",expTotal:"Kul",expToday:"Aaj",expMonth:"Is mahine",
- imgUp:"Tasveer mil gayi 🖼️ Ab likhein kya edit karna hai, masalan: background badal do, ya sawal poochein is tasveer ke bare me.",imgEditPh:"Edit likhein… masalan: background me pahar laga do",imgEditing:"Tasveer edit ho rahi hai… 🎨",imgEditDone:"Ye rahi edit ki hui tasveer 🎨",imgEditFail:"Tasveer edit nahi ho saki. Ye jhoota jawab nahi hai, asal me nahi bani. API key check karke dobara try karein, ya edit thora badal kar likhein.",imgNoKey:"Tasveer edit karne ke liye API key chahiye. Key save karke dobara try karein.",imgBad:"Ye file tasveer/PDF nahi lagti. JPG, PNG ya PDF bhejein.",imgNew:"Nayi tasveer banao",imgUpload:"Tasveer upload / edit karo",fileReading:"File parh raha hun…",pdfReading:"PDF parh raha hun… 📄",pdfDone:"PDF parh li. Ab is ke bare me sawal poochein, ya main khulasa dun?",pdfFail:"PDF nahi parhi gayi. Doosri PDF try karein.",pdfSum:"Is PDF ka khulasa aur aham points batao",
+ imgUp:"Tasveer mil gayi 🖼️ Ab likhein kya edit karna hai, masalan: background badal do, ya sawal poochein is tasveer ke bare me.",imgEditPh:"Edit likhein… masalan: background me pahar laga do",imgEditing:"Tasveer edit ho rahi hai… 🎨",imgEditDone:"Ye rahi edit ki hui tasveer 🎨",imgFake:"Tasveer edit nahi hui, ye jhoota jawab nahi hai. Edit dobara likh kar bhejein, masalan: garden me bitha do, ya background badal do.",imgEditFail:"Tasveer edit nahi ho saki. Ye jhoota jawab nahi hai, asal me nahi bani. API key check karke dobara try karein, ya edit thora badal kar likhein.",imgNoKey:"Tasveer edit karne ke liye API key chahiye. Key save karke dobara try karein.",imgBad:"Ye file tasveer/PDF nahi lagti. JPG, PNG ya PDF bhejein.",imgNew:"Nayi tasveer banao",imgUpload:"Tasveer upload / edit karo",fileReading:"File parh raha hun…",pdfReading:"PDF parh raha hun… 📄",pdfDone:"PDF parh li. Ab is ke bare me sawal poochein, ya main khulasa dun?",pdfFail:"PDF nahi parhi gayi. Doosri PDF try karein.",pdfSum:"Is PDF ka khulasa aur aham points batao",
  voiceNo:"Awaz nahi suni gayi. Mic ki ijazat de kar dobara try karein.",recOn:"🎤 Sun raha hun… rokne ke liye mic dobara dabayein",recWait:"Awaz samajh raha hun…",appOpen:"Khul raha hai…",appNo:"Ye app nahi khuli."},
 en:{ph:"Type your message…",sub:"Your free AI friend",chats:"Chats",newChat:"New chat",settings:"Settings",lang:"Language",key:"API Key",chg:"Change",
  upd:"App update",updChk:"Check",clear:"Clear all chats",clear2:"This cannot be undone",clrBtn:"Clear",
@@ -451,7 +452,7 @@ en:{ph:"Type your message…",sub:"Your free AI friend",chats:"Chats",newChat:"N
  namazMsg:"It is time for prayer. Please make wudu and pray. 🕌",paniMsg:"Please drink some water. 💧",neendMsg:"It is bedtime. Put the phone away and sleep. 🌙",
  imgPh:"Describe the picture… e.g. a small house in the mountains",imgMaking:"Making your picture… 🎨",imgDone:"Here is your picture 🎨",imgFail:"Could not make the picture. Check your internet and try again in a little while.",imgDl:"Download",imgSaved:"Picture saved ✅",notes:"Notes",notePh:"Write a note…",noteEmpty:"No notes. Add above, or type in chat: note …",noteAdded:"Note saved ✅",notesShow:"Your notes:",
  exp:"Expenses",expPh:"500 petrol",expEmpty:"No expenses. Example: 500 petrol, or in chat: expense 500 petrol",expAdded:"Expense saved ✅",expShow:"Expenses:",expTotal:"Total",expToday:"Today",expMonth:"This month",
- imgUp:"Picture received 🖼️ Now write what to edit, e.g. change the background, or ask a question about this picture.",imgEditPh:"Write the edit… e.g. put mountains in the background",imgEditing:"Editing your picture… 🎨",imgEditDone:"Here is your edited picture 🎨",imgEditFail:"The picture could not be edited. This is not a fake reply, it really did not work. Check your API key and try again, or change the edit wording.",imgNoKey:"Editing a picture needs your API key. Save the key and try again.",imgBad:"This file is not a picture/PDF. Send a JPG, PNG or PDF.",imgNew:"Make a new picture",imgUpload:"Upload / edit a picture",fileReading:"Reading file…",pdfReading:"Reading PDF… 📄",pdfDone:"PDF read. Ask me about it, or shall I summarize?",pdfFail:"Could not read this PDF. Try another.",pdfSum:"Summarize this PDF with key points",
+ imgUp:"Picture received 🖼️ Now write what to edit, e.g. change the background, or ask a question about this picture.",imgEditPh:"Write the edit… e.g. put mountains in the background",imgEditing:"Editing your picture… 🎨",imgEditDone:"Here is your edited picture 🎨",imgFake:"The picture was not edited, this is not a fake reply. Write the edit again, e.g. garden me bitha do, or background badal do.",imgEditFail:"The picture could not be edited. This is not a fake reply, it really did not work. Check your API key and try again, or change the edit wording.",imgNoKey:"Editing a picture needs your API key. Save the key and try again.",imgBad:"This file is not a picture/PDF. Send a JPG, PNG or PDF.",imgNew:"Make a new picture",imgUpload:"Upload / edit a picture",fileReading:"Reading file…",pdfReading:"Reading PDF… 📄",pdfDone:"PDF read. Ask me about it, or shall I summarize?",pdfFail:"Could not read this PDF. Try another.",pdfSum:"Summarize this PDF with key points",
  voiceNo:"Could not hear you. Allow mic permission and try again.",recOn:"🎤 Listening… tap mic again to stop",recWait:"Understanding your voice…",appOpen:"Opening…",appNo:"Could not open that app."}
 };
 const CHIPS={
@@ -811,6 +812,7 @@ async function ask(c){
       result=errMsg(timedOut?"etime":"enet");
     }finally{clearTimeout(timer);}
   }
+  if(!result&&imgCtx&&fakeImgClaim(text))text=t("imgFake");
   finish(c,row,result||{r:"a",t:text.trim()});
 }
 let lastBlock=false;
@@ -1000,7 +1002,7 @@ function translatePrompt(txt){
   if(m)return "Is ka "+(/urdu/i.test(m[1])?"Roman Urdu":"English")+" me tarjuma karo. Sirf tarjuma likho:\n\n"+m[2];
   return null;
 }
-let pdfCtx="",pdfData=null,imgCtx=null;
+let pdfCtx="",pdfData=null,imgCtx=null;try{const _ic=JSON.parse(store.get(LS.img,"null"));if(_ic&&_ic.data)imgCtx=_ic;}catch(e){}
 function bufToB64(buf){const bytes=new Uint8Array(buf);let bin="";for(let i=0;i<bytes.length;i+=32768)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+32768));return btoa(bin);}
 function fileKind(f,buf){
   const b=new Uint8Array(buf.slice(0,16));
@@ -1026,7 +1028,7 @@ async function handleFile(f){
       const dataUrl="data:"+k.mime+";base64,"+bufToB64(buf);
       const small=await shrinkImage(dataUrl).catch(()=>dataUrl);
       const parts=small.split(",");
-      imgCtx={mime:(small.match(/^data:([^;]+)/)||[])[1]||k.mime,data:parts[1]||"",name:f.name};
+      imgCtx={mime:(small.match(/^data:([^;]+)/)||[])[1]||k.mime,data:parts[1]||"",name:f.name};try{store.set(LS.img,JSON.stringify(imgCtx));}catch(e){}
       pdfCtx="";pdfData=null;
       if(!c.title)c.title=makeTitle(f.name);
       c.msgs.push({r:"u",t:"🖼️ "+f.name,img:small});
@@ -1057,8 +1059,25 @@ $("pdfBtn").onclick=()=>$("fileInp").click();
 $("fileInp").onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value="";handleFile(f);};
 $("imgInp").onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value="";handleFile(f);};
 function editCommand(txt){
-  const low=txt.toLowerCase();
-  return /(edit|change|badal|badlo|hata|hatao|remove|lagao|laga\s*do|add\s*karo|rang|color|background|peeche|saaf|clear|bright|roshni|andhera|dark|light|bara|chota|resize|crop|ghumao|rotate|flip|blur|dhundla|theek\s*karo|fix|enhance|quality|bana\s*do|banao|make\s*it|kar\s*do|بدل|ہٹا|لگاؤ|رنگ|صاف)/.test(low);
+  const low=txt.toLowerCase().trim();
+  const verb=/(edit|change|badal|badlo|hata|hatao|remove|lagao|laga\s*do|laga\s*karo|add\s*karo|rang|color|colour|background|peeche|saaf|clear|bright|roshni|andhera|dark|light|bara|chota|resize|crop|ghumao|rotate|flip|blur|dhundla|theek\s*karo|fix|enhance|quality|bana\s*do|banao|make\s*it|kar\s*do|bitha|bithao|khara\s*karo|khada\s*karo|le\s*jao|lej\s*ao|pohcha|pahuncha|rakh\s*do|dal\s*do|daal\s*do|pehna|pehnao|bhej\s*do|dikha\s*do|بدل|ہٹا|لگاؤ|رنگ|صاف|بٹھا|کھڑا|پہنا)/.test(low);
+  const place=/(garden|bagh|park|beach|samandar|pahar|pahad|mountain|masjid|jungle|forest|barish|barf|snow|sunset|sunrise|chand|moon|sheher|gaon|ghar|office|school|hospital|bazaar|bazar|road|sarak|nadi|jheel|lake|desert|sehra|maidan|kursi|sofa|car|gari|gaari|bike|jahaz|kashti|boat|stage|studio|hotel|restaurant|cafe|library|mahal|qila|mela|stadium|pool|waterfall|jharna|khet|mazar|dargah|باغ|پارک|سمندر|پہاڑ|مسجد|بارش|برف|چاند|شہر|گاؤں|گھر|جھیل)/.test(low);
+  const placeIn=place&&/(\bme\b|\bmein\b|\bmain\b|\bpar\b|\bpe\b|ke\s*pas|ke\s*samne|میں|پر|کے\s*پاس)/.test(low);
+  const question=/(\?|kya\s+hai|kaun\s+hai|kon\s+hai|kahan\s+hai|kitne|kitni|kaisa|kaisi|batao|describe|what|who|where|how\s+many|کیا\s+ہے|کون\s+ہے|کہاں)/.test(low);
+  if(question&&!verb)return false;
+  if(verb||placeIn)return true;
+  // tasveer ka zikr + hukm wala jumla (do/karo par khatam) = edit
+  if(/(tasveer|tasvir|photo|picture|image|تصویر|فوٹو)/.test(low)&&/(do|karo|karain|banao|lagao|dikhao)\s*[.!]?$/.test(low))return true;
+  // sirf hukm: aakhir me do/karo, sawal nahi
+  if(/(jawab|bata\s*do|samjha|likh\s*do)/.test(low))return false;
+  if(!question&&/(\bdo|\bkaro|\bkarain)\s*[.!]?$/.test(low)&&low.split(/\s+/).length<=8)return true;
+  return false;
+}
+function fakeImgClaim(txt){
+  const low=String(txt||"").toLowerCase();
+  return /(tasveer|tasvir|photo|picture|image|تصویر).{0,25}(tayyar|ban\s*gayi|bana\s*di|ready\s*hai|ho\s*gayi|edit\s*ho)/.test(low)
+      ||/(edit|tasveer).{0,15}(tayyar\s*hai|ho\s*gayi\s*hai)/.test(low)
+      ||/ye\s*rahi.{0,20}(edit|tasveer|photo|picture)/.test(low);
 }
 async function editImage(c,prompt){
   const key=store.get(LS.key,"");
@@ -1070,20 +1089,21 @@ async function editImage(c,prompt){
     try{
       const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),120000);
       const res=await fetch(API+model+":generateContent?key="+encodeURIComponent(key),{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({contents:[{parts:[{text:"Edit this uploaded picture exactly as the user asks. Keep the same person/subject unless the user asks to change them. User edit request: "+prompt},{inlineData:{mimeType:imgCtx.mime,data:imgCtx.data}}]}],generationConfig:{responseModalities:["IMAGE","TEXT"]}}),signal:ctl.signal});
+        body:JSON.stringify({contents:[{parts:[{text:"Edit this uploaded picture exactly as the user asks and RETURN THE EDITED IMAGE. If the user asks to place/sit the person somewhere (e.g. garden me bitha do = seat them in a garden), change the background/scene to that place realistically, matching light and perspective. Keep the same person, same face, same clothes unless the user asks to change them. User edit request (Roman Urdu/Urdu/English): "+prompt},{inlineData:{mimeType:imgCtx.mime,data:imgCtx.data}}]}],generationConfig:{responseModalities:["IMAGE","TEXT"]}}),signal:ctl.signal});
       clearTimeout(tm);
-      if(!res.ok){try{const ej=await res.json();detail=(ej&&ej.error&&ej.error.message)||"";}catch(_){} if(res.status===404||res.status===400)continue; break;}
+      if(!res.ok){try{const ej=await res.json();detail=(ej&&ej.error&&ej.error.message)||("HTTP "+res.status);}catch(_){detail="HTTP "+res.status;} continue;}
       const j=await res.json();
       const parts=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[];
       const ip=parts.find(x=>x.inlineData&&x.inlineData.data)||parts.find(x=>x.inline_data&&x.inline_data.data);
       if(ip){const d=ip.inlineData||ip.inline_data;dataUrl="data:"+(d.mimeType||d.mime_type||"image/png")+";base64,"+d.data;break;}
+      const tp=parts.find(x=>x.text);if(tp&&tp.text)detail=tp.text.slice(0,120);
     }catch(e){detail=String(e&&e.message||e);}
   }
   inp.placeholder=t("ph");
   if(!dataUrl){finish(c,row,{r:"a",t:t("imgEditFail")+(detail?" ("+detail.slice(0,120)+")":""),err:true});return;}
   const small=await shrinkImage(dataUrl).catch(()=>dataUrl);
   const parts2=small.split(",");
-  imgCtx={mime:(small.match(/^data:([^;]+)/)||[])[1]||"image/jpeg",data:parts2[1]||"",name:"edited.jpg"};
+  imgCtx={mime:(small.match(/^data:([^;]+)/)||[])[1]||"image/jpeg",data:parts2[1]||"",name:"edited.jpg"};try{store.set(LS.img,JSON.stringify(imgCtx));}catch(e){}
   finish(c,row,{r:"a",t:t("imgEditDone"),img:small});
 }
 async function readPdf(f){
