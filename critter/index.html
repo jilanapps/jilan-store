@@ -23,13 +23,13 @@ a.home{position:fixed;left:12px;top:60px;z-index:7;background:rgba(255,255,255,.
 </style></head><body><script>document.addEventListener('contextmenu',function(e){e.preventDefault()});document.addEventListener('selectstart',function(e){e.preventDefault()});</script>
 <div id="vignette"></div>
 <div id="hud"><div class="pill">🌰 <span id="score">0</span>/12</div><div class="pill">⭐ Best <span id="best">0</span></div><div class="pill">⏱ <span id="time">90</span>s</div></div>
-<div id="mode">🌲 Forest</div><a class="home" href="index.html">⌂ Home</a><div id="ver">v3.0</div>
+<div id="mode">🌲 Forest</div><a class="home" href="index.html">⌂ Home</a><div id="ver">v3.1</div>
 <div id="guide"><span id="guideArrow">⬆</span><span>🌰 <span id="guideDist">--</span> m</span></div>
 <canvas id="minimap" width="192" height="192"></canvas>
 <div id="joy"><div id="knob"></div></div>
 <div class="btns"><button class="act" id="glideBtn">🪽<br>GLIDE</button><button class="act" id="jumpBtn">⬆<br>JUMP</button></div>
-<div id="hint">Follow the gold arrow 🌰 · Jump, then hold GLIDE</div>
-<div class="over" id="start"><div class="box"><h1>🐿️ Critter Quest</h1><p>Run through the real forest, swim in the pond,<br>glide from the hill and collect <b>12 golden acorns</b><br>before time runs out!<br>Follow the <b>gold arrow</b> and map — they show<br>where the nearest golden acorn is.</p><button class="big" id="playBtn">▶ Play</button></div></div>
+<div id="hint">👆 Drag screen to look around · Follow the gold arrow 🌰</div>
+<div class="over" id="start"><div class="box"><h1>🐿️ Critter Quest</h1><p>Run through the real forest, swim in the pond,<br>glide from the hill and collect <b>12 golden acorns</b><br>before time runs out!<br>Follow the <b>gold arrow</b> and map — they show<br>where the nearest golden acorn is.<br><b>Drag the screen</b> to look all around.</p><button class="big" id="playBtn">▶ Play</button></div></div>
 <div class="over" id="end"><div class="box"><h1 id="endTitle">🏆 You Win!</h1><p id="endText"></p><button class="big" id="againBtn">↻ Play Again</button></div></div>
 <script src="three.min.js"></script>
 <script>
@@ -372,7 +372,7 @@ function joyMove(e){const r=joyEl.getBoundingClientRect(),cx=r.left+r.width/2,cy
  let dx=(e.clientX-cx)/(r.width/2),dy=(e.clientY-cy)/(r.height/2);
  const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l;}
  joy.x=dx;joy.y=dy;knob.style.left=(38+dx*36)+'px';knob.style.top=(38+dy*36)+'px';}
-joyEl.addEventListener('pointerdown',e=>{joy.id=e.pointerId;joyEl.setPointerCapture(e.pointerId);joyMove(e);audio();});
+joyEl.addEventListener('pointerdown',e=>{joy.id=e.pointerId;try{joyEl.setPointerCapture(e.pointerId);}catch(err){}joyMove(e);audio();});
 joyEl.addEventListener('pointermove',e=>{if(e.pointerId===joy.id)joyMove(e);});
 const joyEnd=e=>{if(e.pointerId===joy.id){joy.id=null;joy.x=joy.y=0;knob.style.left='38px';knob.style.top='38px';}};
 joyEl.addEventListener('pointerup',joyEnd);joyEl.addEventListener('pointercancel',joyEnd);
@@ -381,6 +381,29 @@ addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
 $('jumpBtn').addEventListener('pointerdown',e=>{e.preventDefault();audio();doJump();});
 $('glideBtn').addEventListener('pointerdown',e=>{e.preventDefault();audio();glideHeld=true;});
 ['pointerup','pointercancel','pointerleave'].forEach(ev=>$('glideBtn').addEventListener(ev,()=>glideHeld=false));
+/* ---------- camera drag: screen par hath rakh kar ghumao, har taraf dekho ----------
+   Drag on the empty screen (canvas) orbits the camera around the player.
+   Joystick/buttons are separate elements above the canvas, so they keep
+   their own pointers — drag + joystick work together (multi-touch). */
+let camYaw=Math.PI,camUp=3.6;
+const camDrag={id:null,x:0,y:0};
+const cvs=renderer.domElement;
+cvs.addEventListener('pointerdown',e=>{
+ if(camDrag.id!==null)return;
+ camDrag.id=e.pointerId;camDrag.x=e.clientX;camDrag.y=e.clientY;
+ try{cvs.setPointerCapture(e.pointerId);}catch(err){}
+ audio();});
+cvs.addEventListener('pointermove',e=>{
+ if(e.pointerId!==camDrag.id)return;
+ if(e.pointerType==='mouse'&&!(e.buttons&1))return;
+ const dx=e.clientX-camDrag.x,dy=e.clientY-camDrag.y;
+ camDrag.x=e.clientX;camDrag.y=e.clientY;
+ camYaw-=dx*.0052; /* swipe right = look right, swipe left = look left */
+ updateCamBasis(lastBack); /* joystick + gold arrow follow the camera at once */
+ camUp=Math.max(1.1,Math.min(10,camUp+dy*.024)); /* swipe up = look up, swipe down = look down from above */});
+const camDragEnd=e=>{if(e.pointerId===camDrag.id)camDrag.id=null;};
+cvs.addEventListener('pointerup',camDragEnd);
+cvs.addEventListener('pointercancel',camDragEnd);
 /* ---------- game state ---------- */
 let playing=false,score=0,timeLeft=90,best=+(localStorage.getItem('critterBest')||0);
 $('best').textContent=best;
@@ -391,6 +414,7 @@ function doJump(){if(!playing)return;
 function startGame(){audio();score=0;timeLeft=90;$('score').textContent=0;$('time').textContent=90;
  acorns.forEach(a=>{a.visible=true;a.userData.taken=false;});
  P.pos.set(0,groundY(0,36),36);P.vy=0;P.heading=Math.PI;P.speed=0;
+ camYaw=Math.PI;camUp=3.6;updateCamBasis(8.2);
  camPos.set(P.pos.x+camOffX,P.pos.y+3.6,P.pos.z+camOffZ);
  $('start').style.display='none';$('end').style.display='none';playing=true;}
 function endGame(win){playing=false;best=Math.max(best,score);localStorage.setItem('critterBest',best);$('best').textContent=best;
@@ -400,14 +424,20 @@ function endGame(win){playing=false;best=Math.max(best,score);localStorage.setIt
 $('playBtn').addEventListener('click',startGame);
 $('againBtn').addEventListener('click',startGame);
 const camPos=new THREE.Vector3(0,7,48),camTarget=new THREE.Vector3();
-/* Fixed camera angle: screen directions never flip. Joystick is mapped
-   through the camera basis so up = away on screen, left = screen left. */
-const CAM_YAW=Math.PI,CAM_BACK=8.2,CAM_SIDE=2.7;
-const camOffX=-Math.sin(CAM_YAW)*CAM_BACK+Math.cos(CAM_YAW)*CAM_SIDE;
-const camOffZ=-Math.cos(CAM_YAW)*CAM_BACK-Math.sin(CAM_YAW)*CAM_SIDE;
-const camOffLen=Math.hypot(camOffX,camOffZ);
-const CAM_FWD={x:-camOffX/camOffLen,z:-camOffZ/camOffLen}; /* away from viewer */
-const CAM_RIGHT={x:-CAM_FWD.z,z:CAM_FWD.x}; /* screen right */
+/* Orbit camera: drag the screen to look all around the player.
+   Joystick and gold arrow are mapped through the live camera basis,
+   so up = away on screen and left = screen left at every camera angle. */
+const CAM_SIDE=2.7;
+let lastBack=8.2;
+const CAM_FWD={x:0,z:-1},CAM_RIGHT={x:1,z:0};
+function camOffset(back){return{
+ x:-Math.sin(camYaw)*back+Math.cos(camYaw)*CAM_SIDE,
+ z:-Math.cos(camYaw)*back-Math.sin(camYaw)*CAM_SIDE};}
+function updateCamBasis(back){const o=camOffset(back),l=Math.hypot(o.x,o.z);
+ CAM_FWD.x=-o.x/l;CAM_FWD.z=-o.z/l; /* away from viewer, on screen up */
+ CAM_RIGHT.x=-CAM_FWD.z;CAM_RIGHT.z=CAM_FWD.x;} /* screen right */
+updateCamBasis(8.2);
+const camOff0=camOffset(8.2),camOffX=camOff0.x,camOffZ=camOff0.z;
 /* ---------- gold guide: arrow + distance + minimap ---------- */
 const guide={angleDeg:0,dist:0,nearest:-1};
 const mapCtx=$('minimap').getContext('2d');
@@ -544,19 +574,18 @@ function animate(now){
  if(P.mode!=='Gliding'&&P.mode!=='Jumping')arms.forEach(a=>a.rotation.z=0);
  head.rotation.y=Math.sin(elapsed*.9)*.12;
  $('mode').textContent={Forest:'🌲 Forest',Running:'🏃 Running',Jumping:'⬆ Jumping',Gliding:'🪽 Gliding',Swimming:'🏊 Swimming'}[P.mode];
- /* camera follow */
- const back=P.mode==='Gliding'?11.5:8.2,up=P.mode==='Gliding'?4.6:3.6,side=2.7;
- const desired=new THREE.Vector3(
-  P.pos.x-Math.sin(CAM_YAW)*back+Math.cos(CAM_YAW)*side,
-  P.pos.y+up,
-  P.pos.z-Math.cos(CAM_YAW)*back-Math.sin(CAM_YAW)*side);
+ /* camera follow (orbit: camYaw/camUp from screen drag) */
+ const back=P.mode==='Gliding'?11.5:8.2,up=camUp+(P.mode==='Gliding'?1:0);
+ lastBack=back;updateCamBasis(back);
+ const off=camOffset(back);
+ const desired=new THREE.Vector3(P.pos.x+off.x,P.pos.y+up,P.pos.z+off.z);
  colliders.forEach(c=>{const dx=desired.x-c.x,dz=desired.z-c.z,d=Math.hypot(dx,dz);
   if(d<3.6&&d>.001){desired.x=c.x+dx/d*3.6;desired.z=c.z+dz/d*3.6;}});
  const minY=groundY(desired.x,desired.z)+1.6;
  if(desired.y<minY)desired.y=minY;
- camPos.lerp(desired,Math.min(1,dt*5.2));
+ camPos.lerp(desired,Math.min(1,dt*(camDrag.id!==null?11:5.2)));
  camera.position.copy(camPos);
- camTarget.set(P.pos.x+Math.sin(CAM_YAW)*3,P.pos.y+1.7,P.pos.z+Math.cos(CAM_YAW)*3);
+ camTarget.set(P.pos.x+CAM_FWD.x*3,P.pos.y+1.7,P.pos.z+CAM_FWD.z*3);
  camera.lookAt(camTarget);
  const targetFov=P.mode==='Gliding'?66:58;
  if(Math.abs(camera.fov-targetFov)>.1){camera.fov+=(targetFov-camera.fov)*dt*3;camera.updateProjectionMatrix();}
@@ -591,7 +620,9 @@ function animate(now){
 }
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);});
-window.__game={P:P,acorns:acorns,start:startGame,camera:camera,joy:joy,guide:guide,updateGuide:updateGuide,CAM_FWD:CAM_FWD,CAM_RIGHT:CAM_RIGHT,get score(){return score;},get playing(){return playing;}};
+window.__game={P:P,acorns:acorns,start:startGame,camera:camera,joy:joy,guide:guide,updateGuide:updateGuide,CAM_FWD:CAM_FWD,CAM_RIGHT:CAM_RIGHT,camDrag:camDrag,
+ cam:{get yaw(){return camYaw;},get up(){return camUp;}},
+ get score(){return score;},get playing(){return playing;}};
 /* demo / screenshot scenes */
 const sceneParam=params.get('scene');
 if(sceneParam){startGame();
