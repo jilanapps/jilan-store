@@ -348,7 +348,7 @@ input[type=time],select.minsel{background:#fbfbf6;border-color:#e2e6d2;border-ra
 <script>
 "use strict";
 /* ================= config ================= */
-const APP_VERSION="2.4", APP_CODE=9;
+const APP_VERSION="2.5", APP_CODE=10;
 // Gemini models, tried in order. If Google retires one, a 404 moves to the next automatically.
 const MODELS=["gemini-3.5-flash-lite","gemini-3.6-flash","gemini-3.8-flash"];
 const API="https://generativelanguage.googleapis.com/v1beta/models/";
@@ -406,7 +406,7 @@ ru:{ph:"Yahan likhein…",sub:"Apna free AI dost",chats:"Chats",newChat:"Nayi ch
  parMsg:"Yaad dehani: aaj maa baap ke paas kuch dair baithe hain? Unhein time dein, un ki dua sab se bari daulat hai. ❤️",
  listShow:"Aap ki list:",namaz:"🕌 Namaz Reminder",namaz2:"Har namaz ke time par yaad",pani:"💧 Pani Reminder",pani2:"Din me pani peene ki yaad",paniH:"Har kitni der baad",neend:"🌙 Neend Reminder",neend2:"Sone ke time par yaad",neendT:"Sone ka time",
  namazMsg:"Namaz ka time ho gaya hai. Wuzu kar ke namaz parh lein. 🕌",paniMsg:"Pani pi lein. Sehat ke liye pani zaroori hai. 💧",neendMsg:"Sone ka time ho gaya hai. Mobile rakh kar so jayein, subah Fajr ke liye uthna hai. 🌙",
- imgPh:"Tasveer ki tafseel likhein… masalan: paharon me chota sa ghar",imgMaking:"Tasveer ban rahi hai… 🎨",imgDone:"Ye rahi aap ki tasveer 🎨",imgFail:"Tasveer nahi ban saki. Key par image model ki ijazat nahi mili ya limit poori hai. Thori der baad try karein.",imgDl:"Download",imgSaved:"Tasveer save ho gayi ✅",notes:"Notes",notePh:"Note likhein…",noteEmpty:"Koi note nahi. Upar likh kar Add karein, ya chat me likhein: note likho …",noteAdded:"Note save ho gaya ✅",notesShow:"Aap ke notes:",
+ imgPh:"Tasveer ki tafseel likhein… masalan: paharon me chota sa ghar",imgMaking:"Tasveer ban rahi hai… 🎨",imgDone:"Ye rahi aap ki tasveer 🎨",imgFail:"Tasveer nahi ban saki. Internet check karke thori der baad dobara try karein.",imgDl:"Download",imgSaved:"Tasveer save ho gayi ✅",notes:"Notes",notePh:"Note likhein…",noteEmpty:"Koi note nahi. Upar likh kar Add karein, ya chat me likhein: note likho …",noteAdded:"Note save ho gaya ✅",notesShow:"Aap ke notes:",
  exp:"Kharcha",expPh:"500 petrol",expEmpty:"Kharcha khaali hai. Masalan likhein: 500 petrol, ya chat me: kharcha 500 petrol",expAdded:"Kharcha likh liya ✅",expShow:"Kharcha:",expTotal:"Kul",expToday:"Aaj",expMonth:"Is mahine",
  pdfReading:"PDF parh raha hun… 📄",pdfDone:"PDF parh li. Ab is ke bare me sawal poochein, ya main khulasa dun?",pdfFail:"PDF nahi parhi gayi. Doosri PDF try karein.",pdfSum:"Is PDF ka khulasa aur aham points batao",
  voiceNo:"Awaz wala feature is phone par nahi chala.",appOpen:"Khul raha hai…",appNo:"Ye app nahi khuli."},
@@ -444,7 +444,7 @@ en:{ph:"Type your message…",sub:"Your free AI friend",chats:"Chats",newChat:"N
  parMsg:"Reminder: have you sat with your parents today? Give them your time, their prayers are the greatest wealth. ❤️",
  listShow:"Your list:",namaz:"🕌 Prayer Reminder",namaz2:"Reminder at each prayer time",pani:"💧 Water Reminder",pani2:"Drink water during the day",paniH:"Every",neend:"🌙 Sleep Reminder",neend2:"Reminder at bedtime",neendT:"Bedtime",
  namazMsg:"It is time for prayer. Please make wudu and pray. 🕌",paniMsg:"Please drink some water. 💧",neendMsg:"It is bedtime. Put the phone away and sleep. 🌙",
- imgPh:"Describe the picture… e.g. a small house in the mountains",imgMaking:"Making your picture… 🎨",imgDone:"Here is your picture 🎨",imgFail:"Could not make the picture. The key may not allow the image model, or the limit is reached. Try again later.",imgDl:"Download",imgSaved:"Picture saved ✅",notes:"Notes",notePh:"Write a note…",noteEmpty:"No notes. Add above, or type in chat: note …",noteAdded:"Note saved ✅",notesShow:"Your notes:",
+ imgPh:"Describe the picture… e.g. a small house in the mountains",imgMaking:"Making your picture… 🎨",imgDone:"Here is your picture 🎨",imgFail:"Could not make the picture. Check your internet and try again in a little while.",imgDl:"Download",imgSaved:"Picture saved ✅",notes:"Notes",notePh:"Write a note…",noteEmpty:"No notes. Add above, or type in chat: note …",noteAdded:"Note saved ✅",notesShow:"Your notes:",
  exp:"Expenses",expPh:"500 petrol",expEmpty:"No expenses. Example: 500 petrol, or in chat: expense 500 petrol",expAdded:"Expense saved ✅",expShow:"Expenses:",expTotal:"Total",expToday:"Today",expMonth:"This month",
  pdfReading:"Reading PDF… 📄",pdfDone:"PDF read. Ask me about it, or shall I summarize?",pdfFail:"Could not read this PDF. Try another.",pdfSum:"Summarize this PDF with key points",
  voiceNo:"Voice input is not available on this phone.",appOpen:"Opening…",appNo:"Could not open that app."}
@@ -774,8 +774,11 @@ async function ask(c){
   const row=el("div","row a"),bub=el("div","bub");bub.appendChild(el("span","typing","<i></i><i></i><i></i>"));row.appendChild(bub);$("chat").appendChild(row);scrollEnd(true);
   if(navigator.onLine===false){finish(c,row,errMsg("enet"));return;}
   const contents=c.msgs.filter(m=>!m.err).slice(-CTX_MSGS).map(m=>({role:m.r==="u"?"user":"model",parts:[{text:m.t}]}));
-  if(pdfCtx&&contents.length){const last=contents[contents.length-1];
-    if(last.role==="user")last.parts[0].text+="\n\n[PDF ka matan]\n"+pdfCtx;}
+  if(contents.length){const last=contents[contents.length-1];
+    if(last.role==="user"){
+      if(pdfCtx)last.parts[0].text+="\n\n[PDF ka matan]\n"+pdfCtx;
+      if(pdfData)last.parts.push({inlineData:{mimeType:pdfData.mime,data:pdfData.data}});
+    }}
   while(contents.length&&contents[0].role!=="user")contents.shift();
   const body=JSON.stringify({system_instruction:{parts:[{text:SYS+(ISLAMI?ISLAMI_ADD:"")}]},contents});
   let text="",result=null;
@@ -845,7 +848,6 @@ function showUpdBar(html){const c=$("updateCard");c.innerHTML=html;c.classList.r
   const b=c.querySelector(".bb");if(b)b.onclick=()=>{try{JilanUpdater.checkUpdate();}catch(e){}};}
 async function checkUpdate(){ // automatic, quiet: only shows a small bar when the Android app has an update ready
   try{if(isApp()&&JilanUpdater.updateAvailable&&JilanUpdater.updateAvailable()){
-    showUpdBar('<span>⬆️</span><span class="grow">'+esc(t("updReady"))+'</span><button class="bb">'+esc(t("updInst"))+'</button><button class="bx" aria-label="Close">✕</button>');
     $("updStatus").textContent=t("updReady");}}catch(e){}
 }
 $("updBtn").onclick=async()=>{
@@ -936,7 +938,7 @@ function translatePrompt(txt){
   if(m)return "Is ka "+(/urdu/i.test(m[1])?"Roman Urdu":"English")+" me tarjuma karo. Sirf tarjuma likho:\n\n"+m[2];
   return null;
 }
-let pdfCtx="";
+let pdfCtx="",pdfData=null;
 $("pdfBtn").onclick=()=>$("fileInp").click();
 $("fileInp").onchange=async e=>{
   const f=e.target.files&&e.target.files[0];e.target.value="";
@@ -944,21 +946,25 @@ $("fileInp").onchange=async e=>{
   if(!store.get(LS.key,"")){toast(t("nokey"),"warn");openSetup(false);return;}
   toast(t("pdfReading"));
   try{
-    let text="";
+    pdfCtx="";pdfData=null;
     if(/pdf$/i.test(f.name)||f.type==="application/pdf"){
-      text=await readPdf(f);
+      if(f.size>12*1024*1024)throw 0;
+      const buf=await f.arrayBuffer();const bytes=new Uint8Array(buf);let bin="";
+      for(let i=0;i<bytes.length;i+=32768)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+32768));
+      pdfData={mime:"application/pdf",data:btoa(bin),name:f.name};
+      if(pdfData.data.length<100)throw 0;
     }else{
-      text=await f.text();
+      let text=await f.text();
+      text=(text||"").replace(/\s+\n/g,"\n").trim();
+      if(text.length<20)throw 0;
+      pdfCtx=text.slice(0,14000);
     }
-    text=(text||"").replace(/\s+\n/g,"\n").trim();
-    if(text.length<20)throw 0;
-    pdfCtx=text.slice(0,14000);
     const c=getCur();
     if(!c.title)c.title=makeTitle(f.name);
     c.msgs.push({r:"u",t:"📄 "+f.name});
     c.msgs.push({r:"a",t:t("pdfDone")});
     touch(c);renderChat();renderHist();
-    inp.value=t("pdfSum");grow();
+    inp.value=t("pdfSum");grow();send();
   }catch(err){toast(t("pdfFail"),"err");}
 };
 async function readPdf(f){
@@ -1103,18 +1109,35 @@ async function makeImage(c,prompt){
   const key=store.get(LS.key,"");busy=true;setSendState();
   const row=el("div","row a"),bub=el("div","bub");bub.textContent=t("imgMaking");row.appendChild(bub);$("chat").appendChild(row);scrollEnd(true);
   let dataUrl="";
-  for(const model of IMG_MODELS){
+  // free service, no key needed; rate limit par thora ruk kar dobara
+  for(let att=0;att<3&&!dataUrl;att++){
     try{
-      const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),90000);
-      const res=await fetch(API+model+":generateContent?key="+encodeURIComponent(key),{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseModalities:["IMAGE","TEXT"]}}),signal:ctl.signal});
-      clearTimeout(tm);
-      if(!res.ok){if(res.status===404||res.status===400)continue;break;}
-      const j=await res.json();
-      const parts=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[];
-      const ip=parts.find(x=>x.inlineData&&x.inlineData.data)||parts.find(x=>x.inline_data&&x.inline_data.data);
-      if(ip){const d=ip.inlineData||ip.inline_data;dataUrl="data:"+(d.mimeType||d.mime_type||"image/png")+";base64,"+d.data;break;}
+      const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),120000);
+      const url="https://image.pollinations.ai/prompt/"+encodeURIComponent(prompt)+"?width=1024&height=1024&seed="+Math.floor(Math.random()*999999)+"&nologo=true";
+      const res=await fetch(url,{signal:ctl.signal});clearTimeout(tm);
+      if(res.ok&&(res.headers.get("content-type")||"").indexOf("image")===0){
+        const blob=await res.blob();
+        dataUrl=await new Promise((rs,rj)=>{const fr=new FileReader();fr.onload=()=>rs(fr.result);fr.onerror=rj;fr.readAsDataURL(blob);});
+      }else if(res.status===402||res.status===429){
+        bub.textContent=t("imgMaking")+" ("+(att+1)+")";
+        await new Promise(r=>setTimeout(r,20000));
+      }else break;
     }catch(e){break;}
+  }
+  if(!dataUrl&&key){
+    for(const model of IMG_MODELS){
+      try{
+        const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),90000);
+        const res=await fetch(API+model+":generateContent?key="+encodeURIComponent(key),{method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseModalities:["IMAGE","TEXT"]}}),signal:ctl.signal});
+        clearTimeout(tm);
+        if(!res.ok){if(res.status===404||res.status===400)continue;break;}
+        const j=await res.json();
+        const parts=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[];
+        const ip=parts.find(x=>x.inlineData&&x.inlineData.data)||parts.find(x=>x.inline_data&&x.inline_data.data);
+        if(ip){const d=ip.inlineData||ip.inline_data;dataUrl="data:"+(d.mimeType||d.mime_type||"image/png")+";base64,"+d.data;break;}
+      }catch(e){break;}
+    }
   }
   if(!dataUrl){finish(c,row,{r:"a",t:t("imgFail"),err:true});return;}
   const small=await shrinkImage(dataUrl).catch(()=>dataUrl);
