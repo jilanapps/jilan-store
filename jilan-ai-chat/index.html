@@ -409,7 +409,7 @@ ru:{ph:"Yahan likhein…",sub:"Apna free AI dost",chats:"Chats",newChat:"Nayi ch
  imgPh:"Tasveer ki tafseel likhein… masalan: paharon me chota sa ghar",imgMaking:"Tasveer ban rahi hai… 🎨",imgDone:"Ye rahi aap ki tasveer 🎨",imgFail:"Tasveer nahi ban saki. Internet check karke thori der baad dobara try karein.",imgDl:"Download",imgSaved:"Tasveer save ho gayi ✅",notes:"Notes",notePh:"Note likhein…",noteEmpty:"Koi note nahi. Upar likh kar Add karein, ya chat me likhein: note likho …",noteAdded:"Note save ho gaya ✅",notesShow:"Aap ke notes:",
  exp:"Kharcha",expPh:"500 petrol",expEmpty:"Kharcha khaali hai. Masalan likhein: 500 petrol, ya chat me: kharcha 500 petrol",expAdded:"Kharcha likh liya ✅",expShow:"Kharcha:",expTotal:"Kul",expToday:"Aaj",expMonth:"Is mahine",
  pdfReading:"PDF parh raha hun… 📄",pdfDone:"PDF parh li. Ab is ke bare me sawal poochein, ya main khulasa dun?",pdfFail:"PDF nahi parhi gayi. Doosri PDF try karein.",pdfSum:"Is PDF ka khulasa aur aham points batao",
- voiceNo:"Awaz wala feature is phone par nahi chala.",appOpen:"Khul raha hai…",appNo:"Ye app nahi khuli."},
+ voiceNo:"Awaz nahi suni gayi. Mic ki ijazat de kar dobara try karein.",recOn:"🎤 Sun raha hun… rokne ke liye mic dobara dabayein",recWait:"Awaz samajh raha hun…",appOpen:"Khul raha hai…",appNo:"Ye app nahi khuli."},
 en:{ph:"Type your message…",sub:"Your free AI friend",chats:"Chats",newChat:"New chat",settings:"Settings",lang:"Language",key:"API Key",chg:"Change",
  upd:"App update",updChk:"Check",clear:"Clear all chats",clear2:"This cannot be undone",clrBtn:"Clear",
  today:"Today",yest:"Yesterday",older:"Older",noChats:"No chats yet. Type a question below to start.",
@@ -447,7 +447,7 @@ en:{ph:"Type your message…",sub:"Your free AI friend",chats:"Chats",newChat:"N
  imgPh:"Describe the picture… e.g. a small house in the mountains",imgMaking:"Making your picture… 🎨",imgDone:"Here is your picture 🎨",imgFail:"Could not make the picture. Check your internet and try again in a little while.",imgDl:"Download",imgSaved:"Picture saved ✅",notes:"Notes",notePh:"Write a note…",noteEmpty:"No notes. Add above, or type in chat: note …",noteAdded:"Note saved ✅",notesShow:"Your notes:",
  exp:"Expenses",expPh:"500 petrol",expEmpty:"No expenses. Example: 500 petrol, or in chat: expense 500 petrol",expAdded:"Expense saved ✅",expShow:"Expenses:",expTotal:"Total",expToday:"Today",expMonth:"This month",
  pdfReading:"Reading PDF… 📄",pdfDone:"PDF read. Ask me about it, or shall I summarize?",pdfFail:"Could not read this PDF. Try another.",pdfSum:"Summarize this PDF with key points",
- voiceNo:"Voice input is not available on this phone.",appOpen:"Opening…",appNo:"Could not open that app."}
+ voiceNo:"Could not hear you. Allow mic permission and try again.",recOn:"🎤 Listening… tap mic again to stop",recWait:"Understanding your voice…",appOpen:"Opening…",appNo:"Could not open that app."}
 };
 const CHIPS={
  ru:["Tasveer banao: paharon me chota sa ghar","Kharcha 500 petrol","Note likho: kal bazaar jana hai","Mere din ka plan bana do","Ek professional WhatsApp message likh do","Mobile ki battery jaldi kyun khatam hoti hai?","Is sentence ki English theek karo: I am go to market","Bachon ke liye choti si kahani sunao","Ghar par kamai ke 5 halal tareeqe batao"],
@@ -911,17 +911,72 @@ window.jacVoice=function(text){
   if(!text){toast(t("voiceNo"),"warn");return;}
   inp.value=text;grow();send();
 };
-$("micBtn").onclick=()=>{
-  if(window.JilanNative&&JilanNative.voice){$("micBtn").classList.add("rec");JilanNative.voice();return;}
-  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR){toast(t("voiceNo"),"warn");return;}
-  try{const r=new SR();r.lang=LANG==="en"?"en-US":"ur-PK";r.interimResults=false;
-    $("micBtn").classList.add("rec");
-    r.onresult=e=>{window.jacVoice(e.results[0][0].transcript);};
-    r.onerror=()=>{$("micBtn").classList.remove("rec");toast(t("voiceNo"),"warn");};
-    r.onend=()=>$("micBtn").classList.remove("rec");
-    r.start();
+/* Apna voice recorder: Google speech/Urdu pack nahi.
+   Awaz record karke user ki Gemini key se sun kar text banta hai. */
+let recOn=false,webRec=null,webChunks=[];
+async function geminiListen(b64,mime){
+  const key=store.get(LS.key,"");
+  if(!key){toast(t("nokey"),"warn");openSetup(false);return "";}
+  const body=JSON.stringify({contents:[{role:"user",parts:[
+    {text:"Is audio me jo bola gaya hai, bilkul wahi Roman Urdu me likh do (English bola ho to English me). Sirf bola gaya jumla likho, koi extra baat nahi."},
+    {inlineData:{mimeType:mime||"audio/aac",data:b64}}]}]});
+  for(let i=0;i<MODELS.length;i++){
+    try{
+      const res=await fetch(API+MODELS[i]+":generateContent?key="+encodeURIComponent(key),
+        {method:"POST",headers:{"Content-Type":"application/json"},body});
+      if(!res.ok)continue;
+      const j=await res.json();
+      const parts=(((j.candidates||[])[0]||{}).content||{}).parts||[];
+      const txt=parts.map(x=>x.text||"").join("").trim();
+      if(txt)return txt;
+    }catch(e){}
+  }
+  return "";
+}
+window.jacAudio=async function(b64){
+  recOn=false;$("micBtn").classList.remove("rec");
+  if(!b64){toast(t("voiceNo"),"warn");return;}
+  toast(t("recWait"));
+  const txt=await geminiListen(b64,"audio/aac");
+  window.jacVoice(txt);
+};
+window.jacRecState=function(on){
+  if(on){recOn=true;$("micBtn").classList.add("rec");toast(t("recOn"));}
+  else{recOn=false;$("micBtn").classList.remove("rec");toast(t("voiceNo"),"warn");}
+};
+window.jacRecPerm=function(ok){
+  if(ok&&window.JilanNative&&JilanNative.recStart)JilanNative.recStart();
+  else toast(t("voiceNo"),"warn");
+};
+async function webRecToggle(){
+  if(webRec){try{webRec.stop();}catch(e){}return;}
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    webChunks=[];webRec=new MediaRecorder(stream);
+    webRec.ondataavailable=e=>{if(e.data&&e.data.size)webChunks.push(e.data);};
+    webRec.onstop=async()=>{
+      const mime=webRec.mimeType||"audio/webm";webRec=null;
+      stream.getTracks().forEach(x=>x.stop());
+      $("micBtn").classList.remove("rec");recOn=false;
+      const blob=new Blob(webChunks,{type:mime});
+      if(blob.size<800){toast(t("voiceNo"),"warn");return;}
+      const buf=new Uint8Array(await blob.arrayBuffer());let bin="";
+      for(let i=0;i<buf.length;i+=32768)bin+=String.fromCharCode.apply(null,buf.subarray(i,i+32768));
+      toast(t("recWait"));
+      window.jacVoice(await geminiListen(btoa(bin),mime.split(";")[0]));
+    };
+    webRec.start();recOn=true;$("micBtn").classList.add("rec");toast(t("recOn"));
+    setTimeout(()=>{if(webRec)try{webRec.stop();}catch(e){}},60000);
   }catch(e){toast(t("voiceNo"),"warn");}
+}
+$("micBtn").onclick=()=>{
+  if(!store.get(LS.key,"")){toast(t("nokey"),"warn");openSetup(false);return;}
+  if(window.JilanNative&&JilanNative.recStart){
+    if(recOn){recOn=false;JilanNative.recStop();}
+    else JilanNative.recStart();
+    return;
+  }
+  webRecToggle();
 };
 function openAppCommand(txt){
   const s=txt.trim().toLowerCase();
