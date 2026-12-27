@@ -213,6 +213,9 @@ header{background:rgba(255,255,255,.92);color:var(--ink);border-bottom:1px solid
 #send{background:linear-gradient(135deg,#0e4d2e,#1f8a52);width:44px;height:44px}
 #imgBtn{width:42px;height:42px;border-radius:50%;border:0;background:#f6efd2;color:#8a6d12;display:grid;place-items:center;cursor:pointer;flex:none;font-size:19px}
 #imgBtn.on{background:var(--gold);color:#fff}
+#imgMenu{position:fixed;left:14px;bottom:92px;background:#fff;border:1px solid #e2e6d2;border-radius:16px;box-shadow:0 16px 40px rgba(30,60,35,.22);padding:6px;z-index:60;display:flex;flex-direction:column;gap:2px}
+#imgMenu button{border:0;background:transparent;text-align:left;padding:12px 16px;border-radius:12px;font-size:15px;cursor:pointer;color:#17351f}
+#imgMenu button:active{background:#eef3e6}
 #pdfBtn,#micBtn{width:42px;height:42px;border-radius:50%;border:0;background:#eef3e6;color:var(--brand);display:grid;place-items:center;cursor:pointer;flex:none;font-size:18px}
 #micBtn.rec{background:#c0392b;color:#fff}
 #drawer{background:#fdfcf8}
@@ -251,7 +254,7 @@ input[type=time],select.minsel{background:#fbfbf6;border-color:#e2e6d2;border-ra
 
 <div id="composer">
   <div class="cbox">
-    <button id="imgBtn" aria-label="Tasveer banayein" title="Tasveer banayein">🎨</button><button id="pdfBtn" aria-label="PDF parhein" title="PDF parhein">📄</button><button id="micBtn" aria-label="Awaz se likhein" title="Awaz se likhein">🎤</button><input type="file" id="fileInp" accept="application/pdf,text/plain,.pdf,.txt" class="hidden"><textarea id="inp" rows="1" enterkeyhint="enter" dir="auto"></textarea>
+    <button id="imgBtn" aria-label="Tasveer banayein" title="Tasveer banayein">🎨</button><button id="pdfBtn" aria-label="PDF parhein" title="PDF parhein">📄</button><button id="micBtn" aria-label="Awaz se likhein" title="Awaz se likhein">🎤</button><input type="file" id="fileInp" accept="image/*,application/pdf,text/plain,.pdf,.txt,.jpg,.jpeg,.png,.webp" class="hidden"><input type="file" id="imgInp" accept="image/*,.jpg,.jpeg,.png,.webp" class="hidden"><textarea id="inp" rows="1" enterkeyhint="enter" dir="auto"></textarea>
     <button id="send" aria-label="Send" disabled><svg viewBox="0 0 24 24" id="sendIco"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
   </div>
   <div class="hint" id="hint"></div>
@@ -348,7 +351,7 @@ input[type=time],select.minsel{background:#fbfbf6;border-color:#e2e6d2;border-ra
 <script>
 "use strict";
 /* ================= config ================= */
-const APP_VERSION="2.9", APP_CODE=14;
+const APP_VERSION="3.0", APP_CODE=15;
 // Gemini models, tried in order. If Google retires one, a 404 moves to the next automatically.
 const MODELS=["gemini-3.5-flash-lite","gemini-3.6-flash","gemini-3.8-flash"];
 const API="https://generativelanguage.googleapis.com/v1beta/models/";
@@ -356,6 +359,7 @@ const LS={key:"jac_key",chats:"jac_chats",lang:"jac_lang",isl:"jac_islami",updHi
 const MAX_CHATS=50, CTX_MSGS=20, TIMEOUT_MS=35000;
 const SYS="You are Jilan AI Chat, a friendly, helpful assistant for Pakistani users, made by Jilan Apps Official. "+
  "Reply in the same language and script the user writes in: Roman Urdu for Roman Urdu, English for English, Urdu script for Urdu script. Default to Roman Urdu. "+
+ "IMPORTANT: This app CAN make pictures and CAN edit an uploaded picture (tasveer upload karke edit karna). If the user uploads a JPG/PNG photo it is a TASVEER (image), NEVER call it a PDF. If an image is attached to the message, look at that actual image and answer about it truthfully; never invent what is in it. "+
  "IMPORTANT: This app CAN make pictures. If the user asks for a picture/image/tasveer, NEVER say you are text-only, NEVER refuse, and NEVER suggest Bing, Midjourney, Canva or any other site. The app itself makes the picture when the user writes tasveer banao or taps the palette button. "+"Keep answers clear and well organised: short paragraphs, bullet points for lists, **bold** for key words, and code blocks for code. Avoid long walls of text.";
 const ISLAMI_ADD=" ISLAMI MODE: Islami sawalon ke jawab Ahle Sunnat (Barelvi) maslak aur Hanafi fiqh ke mutabiq do. Deobandi, Ahl-e-Hadith ya Shia mauqif na do. "+
  "Adab aur ehteram se jawab do. Quran ki ayat ya hadees ka hawala sirf tab do jab pakka yaqeen ho; kabhi koi hawala ya number khud se na banao. "+
@@ -408,7 +412,7 @@ ru:{ph:"Yahan likhein…",sub:"Apna free AI dost",chats:"Chats",newChat:"Nayi ch
  namazMsg:"Namaz ka time ho gaya hai. Wuzu kar ke namaz parh lein. 🕌",paniMsg:"Pani pi lein. Sehat ke liye pani zaroori hai. 💧",neendMsg:"Sone ka time ho gaya hai. Mobile rakh kar so jayein, subah Fajr ke liye uthna hai. 🌙",
  imgPh:"Tasveer ki tafseel likhein… masalan: paharon me chota sa ghar",imgMaking:"Tasveer ban rahi hai… 🎨",imgDone:"Ye rahi aap ki tasveer 🎨",imgFail:"Tasveer nahi ban saki. Internet check karke thori der baad dobara try karein.",imgDl:"Download",imgSaved:"Tasveer save ho gayi ✅",notes:"Notes",notePh:"Note likhein…",noteEmpty:"Koi note nahi. Upar likh kar Add karein, ya chat me likhein: note likho …",noteAdded:"Note save ho gaya ✅",notesShow:"Aap ke notes:",
  exp:"Kharcha",expPh:"500 petrol",expEmpty:"Kharcha khaali hai. Masalan likhein: 500 petrol, ya chat me: kharcha 500 petrol",expAdded:"Kharcha likh liya ✅",expShow:"Kharcha:",expTotal:"Kul",expToday:"Aaj",expMonth:"Is mahine",
- pdfReading:"PDF parh raha hun… 📄",pdfDone:"PDF parh li. Ab is ke bare me sawal poochein, ya main khulasa dun?",pdfFail:"PDF nahi parhi gayi. Doosri PDF try karein.",pdfSum:"Is PDF ka khulasa aur aham points batao",
+ imgUp:"Tasveer mil gayi 🖼️ Ab likhein kya edit karna hai, masalan: background badal do, ya sawal poochein is tasveer ke bare me.",imgEditPh:"Edit likhein… masalan: background me pahar laga do",imgEditing:"Tasveer edit ho rahi hai… 🎨",imgEditDone:"Ye rahi edit ki hui tasveer 🎨",imgEditFail:"Tasveer edit nahi ho saki. Ye jhoota jawab nahi hai, asal me nahi bani. API key check karke dobara try karein, ya edit thora badal kar likhein.",imgNoKey:"Tasveer edit karne ke liye API key chahiye. Key save karke dobara try karein.",imgBad:"Ye file tasveer/PDF nahi lagti. JPG, PNG ya PDF bhejein.",imgNew:"Nayi tasveer banao",imgUpload:"Tasveer upload / edit karo",fileReading:"File parh raha hun…",pdfReading:"PDF parh raha hun… 📄",pdfDone:"PDF parh li. Ab is ke bare me sawal poochein, ya main khulasa dun?",pdfFail:"PDF nahi parhi gayi. Doosri PDF try karein.",pdfSum:"Is PDF ka khulasa aur aham points batao",
  voiceNo:"Awaz nahi suni gayi. Mic ki ijazat de kar dobara try karein.",recOn:"🎤 Sun raha hun… rokne ke liye mic dobara dabayein",recWait:"Awaz samajh raha hun…",appOpen:"Khul raha hai…",appNo:"Ye app nahi khuli."},
 en:{ph:"Type your message…",sub:"Your free AI friend",chats:"Chats",newChat:"New chat",settings:"Settings",lang:"Language",key:"API Key",chg:"Change",
  upd:"App update",updChk:"Check",clear:"Clear all chats",clear2:"This cannot be undone",clrBtn:"Clear",
@@ -446,7 +450,7 @@ en:{ph:"Type your message…",sub:"Your free AI friend",chats:"Chats",newChat:"N
  namazMsg:"It is time for prayer. Please make wudu and pray. 🕌",paniMsg:"Please drink some water. 💧",neendMsg:"It is bedtime. Put the phone away and sleep. 🌙",
  imgPh:"Describe the picture… e.g. a small house in the mountains",imgMaking:"Making your picture… 🎨",imgDone:"Here is your picture 🎨",imgFail:"Could not make the picture. Check your internet and try again in a little while.",imgDl:"Download",imgSaved:"Picture saved ✅",notes:"Notes",notePh:"Write a note…",noteEmpty:"No notes. Add above, or type in chat: note …",noteAdded:"Note saved ✅",notesShow:"Your notes:",
  exp:"Expenses",expPh:"500 petrol",expEmpty:"No expenses. Example: 500 petrol, or in chat: expense 500 petrol",expAdded:"Expense saved ✅",expShow:"Expenses:",expTotal:"Total",expToday:"Today",expMonth:"This month",
- pdfReading:"Reading PDF… 📄",pdfDone:"PDF read. Ask me about it, or shall I summarize?",pdfFail:"Could not read this PDF. Try another.",pdfSum:"Summarize this PDF with key points",
+ imgUp:"Picture received 🖼️ Now write what to edit, e.g. change the background, or ask a question about this picture.",imgEditPh:"Write the edit… e.g. put mountains in the background",imgEditing:"Editing your picture… 🎨",imgEditDone:"Here is your edited picture 🎨",imgEditFail:"The picture could not be edited. This is not a fake reply, it really did not work. Check your API key and try again, or change the edit wording.",imgNoKey:"Editing a picture needs your API key. Save the key and try again.",imgBad:"This file is not a picture/PDF. Send a JPG, PNG or PDF.",imgNew:"Make a new picture",imgUpload:"Upload / edit a picture",fileReading:"Reading file…",pdfReading:"Reading PDF… 📄",pdfDone:"PDF read. Ask me about it, or shall I summarize?",pdfFail:"Could not read this PDF. Try another.",pdfSum:"Summarize this PDF with key points",
  voiceNo:"Could not hear you. Allow mic permission and try again.",recOn:"🎤 Listening… tap mic again to stop",recWait:"Understanding your voice…",appOpen:"Opening…",appNo:"Could not open that app."}
 };
 const CHIPS={
@@ -602,7 +606,7 @@ function emptyState(){
 function msgRow(m,isLast){
   const row=el("div","row "+(m.r==="u"?"u":"a"));
   const b=el("div","bub");
-  if(m.r==="u"){b.textContent=m.t;b.dir="auto";row.appendChild(b);return row;}
+  if(m.r==="u"){if(m.img){const im=document.createElement("img");im.className="genimg";im.src=m.img;im.alt=m.t||"";row.appendChild(im);}if(m.t){b.textContent=m.t;b.dir="auto";row.appendChild(b);}return row;}
   if(m.err){b.classList.add("err");b.textContent=m.t;
     if(isLast){const rb=el("button","retry");rb.textContent=m.keyErr?t("chgKeyB"):t("retry");rb.onclick=()=>m.keyErr?openSetup(true):regenerate();b.appendChild(el("br"));b.appendChild(rb);}
     row.appendChild(b);return row;}
@@ -756,8 +760,9 @@ function send(){
   c.msgs.push({r:"u",t:txt});touch(c);
   inp.value="";grow();
   renderChat();renderHist();
+  if(imgCtx&&!imgMode&&editCommand(txt)){editImage(c,txt);return;}
   const ip=imgMode?txt:imgCommand(txt);
-  if(ip){imgMode=false;$("imgBtn").classList.remove("on");inp.placeholder=t("ph");makeImage(c,ip);return;}
+  if(ip){imgMode=false;imgCtx=null;$("imgBtn").classList.remove("on");inp.placeholder=t("ph");makeImage(c,ip);return;}
   ask(c);
 }
 function regenerate(){
@@ -778,6 +783,7 @@ async function ask(c){
     if(last.role==="user"){
       if(pdfCtx)last.parts[0].text+="\n\n[PDF ka matan]\n"+pdfCtx;
       if(pdfData)last.parts.push({inlineData:{mimeType:pdfData.mime,data:pdfData.data}});
+      if(imgCtx)last.parts.push({inlineData:{mimeType:imgCtx.mime,data:imgCtx.data}});
     }}
   while(contents.length&&contents[0].role!=="user")contents.shift();
   const body=JSON.stringify({system_instruction:{parts:[{text:SYS+(ISLAMI?ISLAMI_ADD:"")}]},contents});
@@ -993,35 +999,92 @@ function translatePrompt(txt){
   if(m)return "Is ka "+(/urdu/i.test(m[1])?"Roman Urdu":"English")+" me tarjuma karo. Sirf tarjuma likho:\n\n"+m[2];
   return null;
 }
-let pdfCtx="",pdfData=null;
-$("pdfBtn").onclick=()=>$("fileInp").click();
-$("fileInp").onchange=async e=>{
-  const f=e.target.files&&e.target.files[0];e.target.value="";
+let pdfCtx="",pdfData=null,imgCtx=null;
+function bufToB64(buf){const bytes=new Uint8Array(buf);let bin="";for(let i=0;i<bytes.length;i+=32768)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+32768));return btoa(bin);}
+function fileKind(f,buf){
+  const b=new Uint8Array(buf.slice(0,16));
+  if(b[0]===0xFF&&b[1]===0xD8)return{kind:"image",mime:"image/jpeg"};
+  if(b[0]===0x89&&b[1]===0x50&&b[2]===0x4E&&b[3]===0x47)return{kind:"image",mime:"image/png"};
+  if(b[0]===0x47&&b[1]===0x49&&b[2]===0x46)return{kind:"image",mime:"image/gif"};
+  if(b[0]===0x52&&b[1]===0x49&&b[2]===0x46&&b[3]===0x46&&b[8]===0x57&&b[9]===0x45&&b[10]===0x42&&b[11]===0x50)return{kind:"image",mime:"image/webp"};
+  if(b[0]===0x25&&b[1]===0x50&&b[2]===0x44&&b[3]===0x46)return{kind:"pdf",mime:"application/pdf"};
+  if(/^image\//.test(f.type||""))return{kind:"image",mime:f.type};
+  if(f.type==="application/pdf"||/\.pdf$/i.test(f.name))return{kind:"pdf",mime:"application/pdf"};
+  if(f.type==="text/plain"||/\.(txt|md)$/i.test(f.name))return{kind:"text",mime:"text/plain"};
+  return{kind:"bad",mime:f.type||""};
+}
+async function handleFile(f){
   if(!f)return;
-  if(!store.get(LS.key,"")){toast(t("nokey"),"warn");openSetup(false);return;}
-  toast(t("pdfReading"));
+  if(f.size>12*1024*1024){toast(t("imgBad"),"err");return;}
+  toast(t("fileReading"));
   try{
-    pdfCtx="";pdfData=null;
-    if(/pdf$/i.test(f.name)||f.type==="application/pdf"){
-      if(f.size>12*1024*1024)throw 0;
-      const buf=await f.arrayBuffer();const bytes=new Uint8Array(buf);let bin="";
-      for(let i=0;i<bytes.length;i+=32768)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+32768));
-      pdfData={mime:"application/pdf",data:btoa(bin),name:f.name};
+    const buf=await f.arrayBuffer();
+    const k=fileKind(f,buf);
+    const c=getCur();
+    if(k.kind==="image"){
+      const dataUrl="data:"+k.mime+";base64,"+bufToB64(buf);
+      const small=await shrinkImage(dataUrl).catch(()=>dataUrl);
+      const parts=small.split(",");
+      imgCtx={mime:(small.match(/^data:([^;]+)/)||[])[1]||k.mime,data:parts[1]||"",name:f.name};
+      pdfCtx="";pdfData=null;
+      if(!c.title)c.title=makeTitle(f.name);
+      c.msgs.push({r:"u",t:"🖼️ "+f.name,img:small});
+      c.msgs.push({r:"a",t:t("imgUp")});
+      touch(c);renderChat();renderHist();
+      inp.placeholder=t("imgEditPh");inp.focus();
+      return;
+    }
+    if(!store.get(LS.key,"")){toast(t("nokey"),"warn");openSetup(false);return;}
+    pdfCtx="";pdfData=null;imgCtx=null;
+    if(k.kind==="pdf"){
+      pdfData={mime:"application/pdf",data:bufToB64(buf),name:f.name};
       if(pdfData.data.length<100)throw 0;
-    }else{
-      let text=await f.text();
+    }else if(k.kind==="text"){
+      let text=new TextDecoder().decode(buf);
       text=(text||"").replace(/\s+\n/g,"\n").trim();
       if(text.length<20)throw 0;
       pdfCtx=text.slice(0,14000);
-    }
-    const c=getCur();
+    }else{toast(t("imgBad"),"err");return;}
     if(!c.title)c.title=makeTitle(f.name);
     c.msgs.push({r:"u",t:"📄 "+f.name});
     c.msgs.push({r:"a",t:t("pdfDone")});
     touch(c);renderChat();renderHist();
     inp.value=t("pdfSum");grow();send();
   }catch(err){toast(t("pdfFail"),"err");}
-};
+}
+$("pdfBtn").onclick=()=>$("fileInp").click();
+$("fileInp").onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value="";handleFile(f);};
+$("imgInp").onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value="";handleFile(f);};
+function editCommand(txt){
+  const low=txt.toLowerCase();
+  return /(edit|change|badal|badlo|hata|hatao|remove|lagao|laga\s*do|add\s*karo|rang|color|background|peeche|saaf|clear|bright|roshni|andhera|dark|light|bara|chota|resize|crop|ghumao|rotate|flip|blur|dhundla|theek\s*karo|fix|enhance|quality|bana\s*do|banao|make\s*it|kar\s*do|بدل|ہٹا|لگاؤ|رنگ|صاف)/.test(low);
+}
+async function editImage(c,prompt){
+  const key=store.get(LS.key,"");
+  if(!key){c.msgs.push({r:"a",t:t("imgNoKey"),err:true});touch(c);renderChat();renderHist();openSetup(false);return;}
+  busy=true;setSendState();
+  const row=el("div","row a"),bub=el("div","bub");bub.textContent=t("imgEditing");row.appendChild(bub);$("chat").appendChild(row);scrollEnd(true);
+  let dataUrl="",detail="";
+  for(const model of IMG_MODELS){
+    try{
+      const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),120000);
+      const res=await fetch(API+model+":generateContent?key="+encodeURIComponent(key),{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({contents:[{parts:[{text:"Edit this uploaded picture exactly as the user asks. Keep the same person/subject unless the user asks to change them. User edit request: "+prompt},{inlineData:{mimeType:imgCtx.mime,data:imgCtx.data}}]}],generationConfig:{responseModalities:["IMAGE","TEXT"]}}),signal:ctl.signal});
+      clearTimeout(tm);
+      if(!res.ok){try{const ej=await res.json();detail=(ej&&ej.error&&ej.error.message)||"";}catch(_){} if(res.status===404||res.status===400)continue; break;}
+      const j=await res.json();
+      const parts=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[];
+      const ip=parts.find(x=>x.inlineData&&x.inlineData.data)||parts.find(x=>x.inline_data&&x.inline_data.data);
+      if(ip){const d=ip.inlineData||ip.inline_data;dataUrl="data:"+(d.mimeType||d.mime_type||"image/png")+";base64,"+d.data;break;}
+    }catch(e){detail=String(e&&e.message||e);}
+  }
+  inp.placeholder=t("ph");
+  if(!dataUrl){finish(c,row,{r:"a",t:t("imgEditFail")+(detail?" ("+detail.slice(0,120)+")":""),err:true});return;}
+  const small=await shrinkImage(dataUrl).catch(()=>dataUrl);
+  const parts2=small.split(",");
+  imgCtx={mime:(small.match(/^data:([^;]+)/)||[])[1]||"image/jpeg",data:parts2[1]||"",name:"edited.jpg"};
+  finish(c,row,{r:"a",t:t("imgEditDone"),img:small});
+}
 async function readPdf(f){
   if(!window.pdfjsLib){
     await new Promise((res,rej)=>{
@@ -1154,8 +1217,16 @@ setInterval(()=>{
 /* ================= image generation (user key) ================= */
 let imgMode=false;
 const IMG_MODELS=["gemini-2.5-flash-image","gemini-3.1-flash-image","gemini-2.0-flash-preview-image-generation"];
-$("imgBtn").onclick=()=>{imgMode=!imgMode;$("imgBtn").classList.toggle("on",imgMode);
-  inp.placeholder=imgMode?t("imgPh"):t("ph");inp.focus();};
+$("imgBtn").onclick=()=>{
+  const old=$("imgMenu");if(old){old.remove();return;}
+  const menu=el("div","");menu.id="imgMenu";
+  const b1=el("button","");b1.textContent="🎨 "+t("imgNew");
+  b1.onclick=()=>{menu.remove();imgMode=true;$("imgBtn").classList.add("on");inp.placeholder=t("imgPh");inp.focus();};
+  const b2=el("button","");b2.textContent="🖼️ "+t("imgUpload");
+  b2.onclick=()=>{menu.remove();$("imgInp").click();};
+  menu.appendChild(b1);menu.appendChild(b2);document.body.appendChild(menu);
+  setTimeout(()=>document.addEventListener("click",function h(e){if(!menu.contains(e.target)&&e.target.id!=="imgBtn"){menu.remove();document.removeEventListener("click",h);}}),10);
+};
 function imgCommand(txt){
   const raw=txt.trim(), low=raw.toLowerCase();
   const noun=/(tasveer|tasvir|picture|image|photo|pic|تصویر|فوٹو)/.test(low);
