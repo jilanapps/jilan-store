@@ -140,6 +140,21 @@ header{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;
 .spin{width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;display:inline-block;animation:sp .7s linear infinite;vertical-align:-2px}
 @keyframes sp{to{transform:rotate(360deg)}}
 
+
+/* smart care */
+.care{border-top:1px solid var(--line);margin-top:8px;padding-bottom:8px}
+.care .note2{padding:2px 14px 6px;font-size:11.5px;color:var(--mut);line-height:1.5}
+.listadd{display:flex;gap:8px;padding:6px 14px}
+.listadd input{flex:1;min-width:0;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:9px 11px;font-size:14px;outline:0;font-family:inherit}
+.listadd input:focus{border-color:var(--brand2)}
+.litem{display:flex;align-items:center;gap:10px;margin:2px 8px;padding:8px 8px 8px 12px;border-radius:12px;background:var(--surface2)}
+.litem .tx{flex:1;min-width:0;font-size:14px;word-wrap:break-word}
+.litem.done .tx{text-decoration:line-through;color:var(--mut)}
+.litem input[type=checkbox]{width:20px;height:20px;accent-color:var(--brand2);flex:none}
+.litem .del{border:0;background:none;color:var(--mut);padding:6px;cursor:pointer}
+input[type=time]{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:7px 9px;font-size:13px;font-family:inherit}
+select.minsel{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:7px 9px;font-size:13px;font-family:inherit}
+
 /* modal */
 #modal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:20px}
 .mcard{background:var(--surface);border-radius:20px;padding:22px 20px 16px;width:100%;max-width:360px;box-shadow:0 10px 40px rgba(0,0,0,.3);animation:pop .18s ease}
@@ -206,6 +221,24 @@ video{width:100%;max-width:320px;border-radius:12px;background:#000;display:bloc
     <button class="newbtn" id="dNew"><svg viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M12 5v14M5 12h14"/></svg><span id="dNewL">New chat</span></button></div>
   <div class="dscroll">
     <div id="histList"></div>
+
+    <div class="care">
+      <div class="sec" id="sCare">Smart Care</div>
+      <div class="srow"><div class="lab"><div class="l1" id="lLoc">📍 Location Care</div><div class="l2" id="lLoc2"></div></div>
+        <button class="sw" id="locSw" role="switch" aria-label="Location Care"></button></div>
+      <div class="srow"><div class="lab"><div class="l1" id="lStay">Ek jagah rukne par</div></div>
+        <select class="minsel" id="stayMin"><option value="2">2 min (test)</option><option value="30">30 min</option><option value="60">1 hour</option><option value="120">2 hours</option></select></div>
+      <div class="srow"><div class="lab"><div class="l1" id="lPar">👨‍👩‍👦 Maa Baap Reminder</div><div class="l2" id="lPar2"></div></div>
+        <button class="sw" id="parSw" role="switch" aria-label="Parents Reminder"></button></div>
+      <div class="srow"><div class="lab"><div class="l1" id="lParT">Reminder time</div></div>
+        <input type="time" id="parTime" value="20:00"></div>
+      <div class="srow"><div class="lab"><div class="l1" id="lVoice">🔊 Awaz se yaad dilana</div></div>
+        <button class="sw" id="voiceSw" role="switch" aria-label="Voice reminder"></button></div>
+      <div class="note2" id="careNote"></div>
+      <div class="sec" id="sList">My List</div>
+      <div class="listadd"><input id="listInp" dir="auto"><button class="sbtn" id="listAdd">Add</button></div>
+      <div id="listBox"></div>
+    </div>
     <div class="set">
       <div class="sec" id="sSet">Settings</div>
       <div class="srow"><div class="lab"><div class="l1" id="lLang">Language</div></div>
@@ -250,11 +283,11 @@ video{width:100%;max-width:320px;border-radius:12px;background:#000;display:bloc
 <script>
 "use strict";
 /* ================= config ================= */
-const APP_VERSION="2.1", APP_CODE=6;
+const APP_VERSION="2.2", APP_CODE=7;
 // Gemini models, tried in order. If Google retires one, a 404 moves to the next automatically.
 const MODELS=["gemini-3.5-flash-lite","gemini-3.6-flash","gemini-3.8-flash"];
 const API="https://generativelanguage.googleapis.com/v1beta/models/";
-const LS={key:"jac_key",chats:"jac_chats",lang:"jac_lang",isl:"jac_islami",updHide:"jac_upd_hide"};
+const LS={key:"jac_key",chats:"jac_chats",lang:"jac_lang",isl:"jac_islami",updHide:"jac_upd_hide",care:"jac_care",list:"jac_list"};
 const MAX_CHATS=50, CTX_MSGS=20, TIMEOUT_MS=35000;
 const SYS="You are Jilan AI Chat, a friendly, helpful assistant for Pakistani users, made by Jilan Apps Official. "+
  "Reply in the same language and script the user writes in: Roman Urdu for Roman Urdu, English for English, Urdu script for Urdu script. Default to Roman Urdu. "+
@@ -299,7 +332,15 @@ ru:{ph:"Yahan likhein…",sub:"Apna free AI dost",chats:"Chats",newChat:"Nayi ch
  kSaved:"API key save ho gayi ✅",kSavedOff:"Key save ho gayi. Internet nahi tha is liye check nahi hui.",kn:"Key sirf aap ke phone me save hoti hai.<br>Made by Jilan Apps Official",
  updChecking:"Update check ho raha hai…",updLatest:"Aap ke paas latest version hai",updFail:"Update check nahi ho saka. Internet check karein.",
  updNew:"Naya version {v} aa gaya hai",updDl:"Download",updWeb:"Web version hamesha latest hota hai",updReady:"Update tayyar hai, install karein",updInst:"Install",
- ver:"Version",keyNone:"Key save nahi"},
+ ver:"Version",keyNone:"Key save nahi",
+ care:"Smart Care",loc:"📍 Location Care",loc2:"Dair ek jagah rukein to AI poochega",stay:"Ek jagah rukne par",
+ par:"👨‍👩‍👦 Maa Baap Reminder",par2:"Roz maa baap ko time dene ki yaad",parT:"Reminder time",voice:"🔊 Awaz se yaad dilana",
+ careNote:"Location sirf aap ke phone me rehti hai, kahin bheji nahi jati. Care sirf app khuli ho to chalta hai.",
+ myList:"Meri List",listPh:"List me kuch likhein…",listAdd:"Add",listEmpty:"List khaali hai. Upar likh kar Add karein, ya chat me likhein: list me add karo …",
+ listAdded:"List me add ho gaya ✅",locOn:"📍 Location Care ON",locOff:"Location Care OFF",locNo:"Location nahi mili. Phone ki location ON kar ke ijazat dein.",
+ locAsk:"Sir, aap kafi dair se ek hi jagah par hain. Sab theek hai na? Thora uth kar chal phir lein, pani pi lein. Aur maa baap ko bhi thora time dein. ❤️",
+ parMsg:"Yaad dehani: aaj maa baap ke paas kuch dair baithe hain? Unhein time dein, un ki dua sab se bari daulat hai. ❤️",
+ listShow:"Aap ki list:"},
 en:{ph:"Type your message…",sub:"Your free AI friend",chats:"Chats",newChat:"New chat",settings:"Settings",lang:"Language",key:"API Key",chg:"Change",
  upd:"App update",updChk:"Check",clear:"Clear all chats",clear2:"This cannot be undone",clrBtn:"Clear",
  today:"Today",yest:"Yesterday",older:"Older",noChats:"No chats yet. Type a question below to start.",
@@ -325,7 +366,15 @@ en:{ph:"Type your message…",sub:"Your free AI friend",chats:"Chats",newChat:"N
  kSaved:"API key saved ✅",kSavedOff:"Key saved. No internet, so it was not checked.",kn:"The key is saved only on your phone.<br>Made by Jilan Apps Official",
  updChecking:"Checking for updates…",updLatest:"You're on the latest version",updFail:"Couldn't check for updates. Check your internet.",
  updNew:"New version {v} is available",updDl:"Download",updWeb:"The web version is always up to date",updReady:"Update ready to install",updInst:"Install",
- ver:"Version",keyNone:"No key saved"}
+ ver:"Version",keyNone:"No key saved",
+ care:"Smart Care",loc:"📍 Location Care",loc2:"AI checks on you if you stay in one place",stay:"After staying",
+ par:"👨‍👩‍👦 Parents Reminder",par2:"Daily reminder to give time to parents",parT:"Reminder time",voice:"🔊 Voice reminder",
+ careNote:"Location stays only on your phone, it is never sent anywhere. Care works while the app is open.",
+ myList:"My List",listPh:"Write something for your list…",listAdd:"Add",listEmpty:"List is empty. Add above, or type in chat: add to list …",
+ listAdded:"Added to your list ✅",locOn:"📍 Location Care ON",locOff:"Location Care OFF",locNo:"Location not available. Turn on phone location and allow permission.",
+ locAsk:"Sir, you have been in one place for a long time. Is everything alright? Please get up, walk a little, drink some water. And give some time to your parents too. ❤️",
+ parMsg:"Reminder: have you sat with your parents today? Give them your time, their prayers are the greatest wealth. ❤️",
+ listShow:"Your list:"}
 };
 const CHIPS={
  ru:["Mere din ka plan bana do","Ek professional WhatsApp message likh do","Mobile ki battery jaldi kyun khatam hoti hai?","Is sentence ki English theek karo: I am go to market","Bachon ke liye choti si kahani sunao","Ghar par kamai ke 5 halal tareeqe batao"],
@@ -524,7 +573,10 @@ function applyLang(){
   $("inp").placeholder=t("ph");$("hint").textContent=t("hint");$("dTitle").textContent=t("chats");$("dNewL").textContent=t("newChat");
   $("sSet").textContent=t("settings");$("lLang").textContent=t("lang");$("lKey").textContent=t("key");$("chgKey").textContent=t("chg");
   $("lUpd").textContent=t("upd");$("updBtn").textContent=t("updChk");$("lClear").textContent=t("clear");$("lClear2").textContent=t("clear2");$("clrAll").textContent=t("clrBtn");
-  $("lIsl").textContent=t("islDesc");$("verTxt").textContent="Jilan AI Chat · "+t("ver")+" "+APP_VERSION;
+  $("lIsl").textContent=t("islDesc");
+  $("sCare").textContent=t("care");$("lLoc").textContent=t("loc");$("lLoc2").textContent=t("loc2");$("lStay").textContent=t("stay");
+  $("lPar").textContent=t("par");$("lPar2").textContent=t("par2");$("lParT").textContent=t("parT");$("lVoice").textContent=t("voice");
+  $("careNote").textContent=t("careNote");$("sList").textContent=t("myList");$("listInp").placeholder=t("listPh");$("listAdd").textContent=t("listAdd");renderList();$("verTxt").textContent="Jilan AI Chat · "+t("ver")+" "+APP_VERSION;
   $("sTitle").textContent=t("setupT");$("sDesc").innerHTML=t("setupD");$("sKey").innerHTML=t("setupK");$("sVid").textContent=t("vid");
   const s=$("sSteps").children;s[0].innerHTML=t("st1");s[1].innerHTML=t("st2");s[2].innerHTML=t("st3");
   $("keyBtn").textContent=t("kb");$("keyInp").placeholder=t("kp");$("saveKey").textContent=t("sv");$("cancelKey").textContent=t("cancel");$("sNote").innerHTML=t("kn");
@@ -604,6 +656,8 @@ function send(){
   const txt=inp.value.trim();if(!txt||busy)return;
   if(!store.get(LS.key,"")){toast(t("nokey"),"warn");openSetup(false);return;}
   const c=getCur();
+  const cmd=careCommand(txt);
+  if(cmd){if(!c.title)c.title=makeTitle(txt);c.msgs.push({r:"u",t:txt});c.msgs.push({r:"a",t:cmd});touch(c);inp.value="";grow();renderChat();renderHist();return;}
   // drop a trailing error before continuing
   if(c.msgs.length&&c.msgs[c.msgs.length-1].err)c.msgs.pop();
   if(!c.title)c.title=makeTitle(txt);
@@ -709,6 +763,86 @@ $("updBtn").onclick=async()=>{
   btn.disabled=false;btn.textContent=t("updChk");
 };
 
+
+/* ================= smart care (Stonic-style) ================= */
+let CARE={loc:false,stayMin:60,par:false,parTime:"20:00",voice:true,parLast:""};
+try{CARE=Object.assign(CARE,JSON.parse(store.get(LS.care,"{}"))||{});}catch(e){}
+function saveCare(){store.set(LS.care,JSON.stringify(CARE));}
+let LIST=[];try{LIST=JSON.parse(store.get(LS.list,"[]"))||[];}catch(e){LIST=[];}
+function saveList(){store.set(LS.list,JSON.stringify(LIST));}
+function renderList(){
+  const box=$("listBox");if(!box)return;box.innerHTML="";
+  if(!LIST.length){box.appendChild(el("div","hempty",esc(t("listEmpty"))));return;}
+  LIST.forEach((it,i)=>{
+    const d=el("div","litem"+(it.done?" done":""));
+    const cb=document.createElement("input");cb.type="checkbox";cb.checked=!!it.done;
+    cb.onchange=()=>{it.done=cb.checked;saveList();renderList();};
+    const tx=el("div","tx");tx.textContent=it.t;tx.dir="auto";
+    const x=el("button","del",ICON.trash);x.onclick=()=>{LIST.splice(i,1);saveList();renderList();};
+    d.appendChild(cb);d.appendChild(tx);d.appendChild(x);box.appendChild(d);
+  });
+}
+function addToList(text){text=String(text||"").trim();if(!text)return false;LIST.unshift({t:text,done:false,ts:Date.now()});saveList();renderList();return true;}
+$("listAdd").onclick=()=>{if(addToList($("listInp").value)){$("listInp").value="";toast(t("listAdded"),"ok");}};
+$("listInp").addEventListener("keydown",e=>{if(e.key==="Enter")$("listAdd").click();});
+function careCommand(txt){
+  const s=txt.trim();
+  let m=s.match(/^(?:list\s*(?:me|mein|main)\s*add\s*(?:karo|kar\s*do|karain)?|add\s*to\s*(?:my\s*)?list|list\s*add)\s*[:\-]?\s*(.+)$/i);
+  if(m&&m[1].trim()){addToList(m[1].trim());return t("listAdded")+"\n• "+m[1].trim();}
+  if(/^(?:meri\s*)?list\s*(?:dikhao|show|batao)?$/i.test(s)||/^show\s*(?:my\s*)?list$/i.test(s)){
+    if(!LIST.length)return t("listEmpty");
+    return t("listShow")+"\n"+LIST.map((it,i)=>(i+1)+". "+(it.done?"✅ ":"⬜ ")+it.t).join("\n");
+  }
+  return null;
+}
+function speakCare(text){
+  if(!CARE.voice)return;
+  try{const u=new SpeechSynthesisUtterance(text.replace(/[❤️✅⬜📍🕌👨‍👩‍👦🔊]/g,""));
+    u.lang=LANG==="en"?"en-US":"ur-PK";u.rate=0.95;speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}
+}
+function careMessage(text){
+  const c=getCur();c.msgs.push({r:"a",t:text});touch(c);renderChat();renderHist();speakCare(text);
+  try{if(window.Notification&&Notification.permission==="granted")new Notification("Jilan AI Chat",{body:text});}catch(e){}
+}
+/* location care: foreground only, on-device only */
+let watchId=null,stayAnchor=null,staySince=0,stayAlerted=false;
+function distM(a,b){const R=6371000,dLa=(b.lat-a.lat)*Math.PI/180,dLo=(b.lng-a.lng)*Math.PI/180;
+  const h=Math.sin(dLa/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLo/2)**2;
+  return 2*R*Math.asin(Math.sqrt(h));}
+function startLoc(){
+  if(watchId!==null||!navigator.geolocation)return;
+  watchId=navigator.geolocation.watchPosition(pos=>{
+    const here={lat:pos.coords.latitude,lng:pos.coords.longitude};
+    if(!stayAnchor||distM(stayAnchor,here)>150){stayAnchor=here;staySince=Date.now();stayAlerted=false;return;}
+    if(!stayAlerted&&Date.now()-staySince>=CARE.stayMin*60000){stayAlerted=true;careMessage(t("locAsk"));}
+  },()=>{toast(t("locNo"),"warn");CARE.loc=false;saveCare();applyCare();},
+  {enableHighAccuracy:false,maximumAge:60000,timeout:30000});
+}
+function stopLoc(){if(watchId!==null){try{navigator.geolocation.clearWatch(watchId);}catch(e){}watchId=null;}stayAnchor=null;stayAlerted=false;}
+function applyCare(){
+  $("locSw").classList.toggle("on",!!CARE.loc);$("parSw").classList.toggle("on",!!CARE.par);$("voiceSw").classList.toggle("on",!!CARE.voice);
+  $("stayMin").value=String(CARE.stayMin);$("parTime").value=CARE.parTime||"20:00";
+  if(CARE.loc)startLoc();else stopLoc();
+}
+$("locSw").onclick=()=>{
+  CARE.loc=!CARE.loc;saveCare();applyCare();
+  if(CARE.loc){toast(t("locOn"),"ok");
+    try{if(window.Notification&&Notification.permission==="default")Notification.requestPermission();}catch(e){}
+    if(!navigator.geolocation){toast(t("locNo"),"warn");CARE.loc=false;saveCare();applyCare();}}
+  else toast(t("locOff"));
+};
+$("parSw").onclick=()=>{CARE.par=!CARE.par;saveCare();applyCare();toast(CARE.par?t("par")+" ON":t("par")+" OFF",CARE.par?"ok":"");};
+$("voiceSw").onclick=()=>{CARE.voice=!CARE.voice;saveCare();applyCare();if(CARE.voice)speakCare(LANG==="en"?"Voice reminder on":"Awaz wala reminder on ho gaya");};
+$("stayMin").onchange=e=>{CARE.stayMin=parseInt(e.target.value,10)||60;saveCare();staySince=Date.now();stayAlerted=false;};
+$("parTime").onchange=e=>{CARE.parTime=e.target.value||"20:00";saveCare();};
+/* parents reminder check while app open */
+setInterval(()=>{
+  if(!CARE.par)return;
+  const now=new Date(),hh=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
+  const day=now.toDateString();
+  if(hh===(CARE.parTime||"20:00")&&CARE.parLast!==day){CARE.parLast=day;saveCare();careMessage(t("parMsg"));}
+},30000);
+
 /* ================= init ================= */
 migrate();
 if(CHATS.length)cur=CHATS[0].id;
@@ -717,4 +851,5 @@ setSendState();
 if(!store.get(LS.key,""))openSetup(false);
 window.addEventListener("offline",()=>toast(t("enet"),"warn"));
 setTimeout(checkUpdate,4000);
+applyCare();renderList();
 </script></body></html>
