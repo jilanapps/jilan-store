@@ -1,8 +1,38 @@
 <!DOCTYPE html><html lang="ur"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Deen with Jilan — Video Gallery</title><meta name="description" content="Deen with Jilan ki tamam dua, kalma aur Islamic story videos — dekhein aur download karein.">
-<style>body{font-family:system-ui,sans-serif;background:#f7f5ef;margin:0;color:#1c2b22}header{background:#14532d;color:#fff;padding:24px 16px;text-align:center}header h1{margin:0;font-size:26px}header p{opacity:.9;margin:6px 0 0}#q{display:block;margin:16px auto;width:min(92%,480px);padding:12px;border-radius:12px;border:1px solid #ccc;font-size:16px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px;padding:0 14px 30px;max-width:1100px;margin:auto}.card{background:#fff;border-radius:14px;padding:10px;box-shadow:0 2px 8px #0001}.card video{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:10px;background:#000}.card h3{font-size:15px;margin:10px 0 2px}.card p{margin:0 0 10px;color:#666;font-size:13px}.dl{display:block;text-align:center;background:#14532d;color:#fff;text-decoration:none;padding:10px;border-radius:10px;font-weight:600}footer{text-align:center;padding:18px;color:#555;font-size:13px}</style></head>
-<body><header><h1>Deen with Jilan</h1><p>Video Gallery — 50 videos • Dekhein ya download karein</p><p><a href="deen-with-jilan.apk" download style="display:inline-block;margin-top:12px;background:#fff;color:#14532d;padding:10px 18px;border-radius:10px;font-weight:700;text-decoration:none">⬇ Deen with Jilan App Download</a> <button id="playAll" style="display:inline-block;margin-top:12px;background:#fbbf24;color:#14532d;padding:10px 18px;border:0;border-radius:10px;font-weight:700;font-size:16px;cursor:pointer">▶ Sab Videos Chalao</button></p><p style="font-size:14px">Aik video khatam ho to doosri khud chalegi</p></header>
-<input id="q" placeholder="Video search karein..." oninput="document.querySelectorAll('.card').forEach(c=>c.style.display=c.dataset.t.includes(this.value.toLowerCase())?'':'none')">
+<style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;background:linear-gradient(180deg,#fdfbf4,#f3f7f0 40%,#eef4ea);margin:0;color:#1c2b22}
+header{background:linear-gradient(160deg,#0d3b21,#14532d 55%,#1a6b3c);color:#fff;padding:34px 16px 28px;text-align:center;border-bottom:4px solid #d4af37}
+header .bismillah{font-size:20px;color:#f5d97e;margin:0 0 8px}
+header h1{margin:0;font-size:32px;letter-spacing:.3px}
+header .sub{opacity:.92;margin:8px 0 0;font-size:15px}
+.btns{margin-top:16px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.btns a,.btns button{display:inline-block;padding:12px 20px;border-radius:999px;font-weight:700;text-decoration:none;font-size:15px;border:0;cursor:pointer;box-shadow:0 4px 14px #0003}
+.btns a{background:#fff;color:#14532d}
+.btns button{background:linear-gradient(180deg,#f6c453,#e8a91c);color:#3a2a00}
+header .note{font-size:13px;opacity:.85;margin:10px 0 0}
+.bar{position:sticky;top:0;z-index:5;background:#fdfbf4f2;backdrop-filter:blur(6px);padding:12px 14px 8px;border-bottom:1px solid #e3ddc8}
+#q{display:block;margin:0 auto;width:min(94%,520px);padding:13px 16px;border-radius:999px;border:1.5px solid #cfd8c9;font-size:16px;background:#fff;outline:none}
+#q:focus{border-color:#14532d}
+.chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.chip{padding:7px 16px;border-radius:999px;border:1.5px solid #14532d;background:#fff;color:#14532d;font-weight:600;font-size:14px;cursor:pointer}
+.chip.on{background:#14532d;color:#fff}
+.sec{max-width:1100px;margin:26px auto 4px;padding:0 16px;text-align:center}
+.sec h2{color:#14532d;margin:0;font-size:23px}
+.sec p{color:#667;margin:4px 0 0;font-size:14px}
+.sec .rule{width:70px;height:3px;background:#d4af37;border-radius:2px;margin:10px auto 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:16px;padding:16px 14px 10px;max-width:1100px;margin:auto}
+.card{background:#fff;border-radius:18px;padding:10px;box-shadow:0 3px 12px #14532d14;border:1px solid #e8e2cf;transition:transform .15s,box-shadow .15s}
+.card:hover{transform:translateY(-3px);box-shadow:0 8px 22px #14532d22}
+.card video{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:13px;background:#000;display:block}
+.card h3{font-size:15px;margin:11px 2px 3px;line-height:1.35}
+.card p{margin:0 2px 11px;color:#778;font-size:13px}
+.dl{display:block;text-align:center;background:linear-gradient(180deg,#1a6b3c,#14532d);color:#fff;text-decoration:none;padding:11px;border-radius:12px;font-weight:700}
+.dl:active{opacity:.85}
+footer{text-align:center;padding:26px 16px 34px;color:#667;font-size:13px}
+footer b{color:#14532d}</style></head>
+<body><header><p class="bismillah">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْم</p><h1>Deen with Jilan</h1><p class="sub">Video Gallery — 50 videos • Dekhein ya download karein</p><div class="btns"><a href="deen-with-jilan.apk" download>⬇ Deen with Jilan App Download</a><button id="playAll">▶ Sab Videos Chalao</button></div><p class="note">Aik video khatam ho to doosri khud chalegi</p></header>
+<div class="bar"><input id="q" placeholder="Video search karein..."><div class="chips"><button class="chip on" data-f="all">Sab</button><button class="chip" data-f="Dua">Dua</button><button class="chip" data-f="Kalma">Kalma</button><button class="chip" data-f="Story">Story</button><button class="chip" data-f="Aqida">📁 Aqida</button></div></div>
+<div class="sec" id="sec-main"><h2>🌙 Dua, Kalma aur Story Videos</h2><div class="rule"></div></div>c.style.display=c.dataset.t.includes(this.value.toLowerCase())?'':'none')">
 <div class="grid"><div class="card" data-t="ghar se nikalne ki dua"><video controls playsinline preload="none" poster="thumbs/deen-ghar-se-nikalne-ki-dua.jpg" src="videos/deen-ghar-se-nikalne-ki-dua.mp4"></video><h3>Ghar Se Nikalne Ki Dua</h3><p>Dua • 1 MB</p><a class="dl" href="videos/deen-ghar-se-nikalne-ki-dua.mp4" download>⬇ Download</a></div>
 <div class="card" data-t="ghar me dakhil hone ki dua"><video controls playsinline preload="none" poster="thumbs/deen-ghar-me-dakhil-dua.jpg" src="videos/deen-ghar-me-dakhil-dua.mp4"></video><h3>Ghar Me Dakhil Hone Ki Dua</h3><p>Dua • 1 MB</p><a class="dl" href="videos/deen-ghar-me-dakhil-dua.mp4" download>⬇ Download</a></div>
 <div class="card" data-t="so kar uthne ki dua"><video controls playsinline preload="none" poster="thumbs/deen-so-kar-uthne-ki-dua.jpg" src="videos/deen-so-kar-uthne-ki-dua.mp4"></video><h3>So Kar Uthne Ki Dua</h3><p>Dua • 1 MB</p><a class="dl" href="videos/deen-so-kar-uthne-ki-dua.mp4" download>⬇ Download</a></div>
@@ -48,7 +78,7 @@
 <div class="card" data-t="doodh peene ke baad ki dua"><video controls playsinline preload="none" poster="thumbs/deen-dua17-doodh.jpg" src="videos/deen-dua17-doodh.mp4"></video><h3>Doodh Peene Ke Baad Ki Dua</h3><p>Dua • 2 MB</p><a class="dl" href="videos/deen-dua17-doodh.mp4" download>⬇ Download</a></div>
 <div class="card" data-t="shukriya ada karne ki dua"><video controls playsinline preload="none" poster="thumbs/deen-dua18-shukriya.jpg" src="videos/deen-dua18-shukriya.mp4"></video><h3>Shukriya Ada Karne Ki Dua</h3><p>Dua • 2 MB</p><a class="dl" href="videos/deen-dua18-shukriya.mp4" download>⬇ Download</a></div>
 </div>
-<h2 style="text-align:center;color:#14532d;margin:10px 14px 0">📁 Aqida Videos</h2><p style="text-align:center;color:#666;margin:4px 14px 14px">Aqida 1 se 6 tak tamam videos</p><div class="grid" id="aqida">
+<div class="sec" id="sec-aqida"><h2>📁 Aqida Videos</h2><p>Aqida 1 se 6 tak tamam videos</p><div class="rule"></div></div><div class="grid" id="aqida">
 <div class="card" data-t="aqida tauheed"><video controls playsinline preload="none" poster="aqida/thumbs/aqida1-tauheed.jpg" src="aqida/videos/aqida1-tauheed.mp4"></video><h3>Aqida 1 — Tauheed</h3><p>Aqida • 10 MB</p><a class="dl" href="aqida/videos/aqida1-tauheed.mp4" download>⬇ Download</a></div>
 <div class="card" data-t="aqida hayat un nabi"><video controls playsinline preload="none" poster="aqida/thumbs/aqida2-hayat-un-nabi.jpg" src="aqida/videos/aqida2-hayat-un-nabi.mp4"></video><h3>Aqida 2 — Hayat-un-Nabi ﷺ</h3><p>Aqida • 16 MB</p><a class="dl" href="aqida/videos/aqida2-hayat-un-nabi.mp4" download>⬇ Download</a></div>
 <div class="card" data-t="aqida ilm e ghaib"><video controls playsinline preload="none" poster="aqida/thumbs/aqida3-ilm-ghaib.jpg" src="aqida/videos/aqida3-ilm-ghaib.mp4"></video><h3>Aqida 3 — Ilm-e-Ghaib</h3><p>Aqida • 17 MB</p><a class="dl" href="aqida/videos/aqida3-ilm-ghaib.mp4" download>⬇ Download</a></div>
@@ -56,7 +86,7 @@
 <div class="card" data-t="aqida noor o bashar"><video controls playsinline preload="none" poster="aqida/thumbs/aqida5-noor-bashar.jpg" src="aqida/videos/aqida5-noor-bashar.mp4"></video><h3>Aqida 5 — Noor-o-Bashar</h3><p>Aqida • 19 MB</p><a class="dl" href="aqida/videos/aqida5-noor-bashar.mp4" download>⬇ Download</a></div>
 <div class="card" data-t="aqida hazir o nazir"><video controls playsinline preload="none" poster="aqida/thumbs/aqida6-hazir-nazir.jpg" src="aqida/videos/aqida6-hazir-nazir.mp4"></video><h3>Aqida 6 — Hazir-o-Nazir</h3><p>Aqida • 10 MB</p><a class="dl" href="aqida/videos/aqida6-hazir-nazir.mp4" download>⬇ Download</a></div>
 </div>
-<footer>Deen with Jilan • Jilan Apps Official</footer><script>
+<footer><b>Deen with Jilan</b> • Jilan Apps Official<br>Duaon me yaad rakhein 🤲</footer><script>
 (function(){
   var vids=[].slice.call(document.querySelectorAll('.card video'));
   function visible(v){var c=v.closest('.card');return !c||c.style.display!=='none';}
@@ -93,6 +123,29 @@
   if(btn)btn.addEventListener('click',function(){
     var list=vids.filter(visible);
     playVideo(list[0]);
+  });
+
+  var curF='all';
+  function applyFilter(){
+    var q=(document.getElementById('q').value||'').toLowerCase();
+    document.querySelectorAll('.card').forEach(function(c){
+      var cat=(c.querySelector('p')||{}).textContent||'';
+      var okF = curF==='all' || cat.indexOf(curF)>-1;
+      var okQ = !q || c.dataset.t.includes(q);
+      c.style.display=(okF&&okQ)?'':'none';
+    });
+    var aq=document.getElementById('sec-aqida');
+    if(aq)aq.style.display=(curF==='all'||curF==='Aqida')?'':'none';
+    var mn=document.getElementById('sec-main');
+    if(mn)mn.style.display=(curF==='Aqida')?'none':'';
+  }
+  document.getElementById('q').addEventListener('input',applyFilter);
+  document.querySelectorAll('.chip').forEach(function(ch){
+    ch.addEventListener('click',function(){
+      document.querySelectorAll('.chip').forEach(function(x){x.classList.remove('on')});
+      ch.classList.add('on');curF=ch.dataset.f;applyFilter();
+      if(curF==='Aqida'){var a=document.getElementById('aqida');if(a)a.scrollIntoView({behavior:'smooth'});}
+    });
   });
 })();
 </script>
