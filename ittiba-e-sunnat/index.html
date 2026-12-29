@@ -4,8 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#141414">
-<title>Preview — تحریکِ اتباعِ سنت پاکستان — Tehreek Ittiba-e-Sunnat Pakistan</title>
+<title>تحریکِ اتباعِ سنت پاکستان — Tehreek Ittiba-e-Sunnat Pakistan</title>
 <meta name="description" content="تحریکِ اتباعِ سنت پاکستان — عبادت، اطاعت، خدمت">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="تحریکِ اتباعِ سنت پاکستان">
+<meta property="og:title" content="تحریکِ اتباعِ سنت پاکستان — عبادت، اطاعت، خدمت">
+<meta property="og:description" content="روزانہ نیا درودِ پاک، بیانات، کتب، مراکز و مدارس — تحریکِ اتباعِ سنت پاکستان">
+<meta property="og:url" content="https://tehreek.jilanapps.com/">
+<meta property="og:image" content="https://tehreek.jilanapps.com/durood-dome.webp">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -202,6 +209,7 @@ html[lang="en"] .dcard .dtr.en{font-family:var(--f-lat); line-height:1.7}
 .dcard .dref{display:inline-block; margin-top:8px; color:var(--saffron-deep); font-weight:700; font-size:.88em; line-height:2; border-top:1px dashed var(--line-2); padding-top:4px}
 .dcard .dref bdi{font-family:var(--f-lat)}
 .dcard .dshare{margin-top:14px}
+.dcard .dcopy{margin-top:10px;background:transparent;color:#141414;border:1.5px solid #d0701f}
 .dcard .dnote{color:var(--muted); font-size:.78em; margin-top:6px; line-height:1.8}
 
 /* About App */
@@ -781,6 +789,7 @@ fetch(EVENT_URL+'?t='+Date.now(),opts).then(function(r){if(!r.ok)throw 0;return 
         <div class="dtr" id="dTr" data-noi></div>
         <div class="dref" id="dRef" data-noi></div><br>
         <button class="btn btn-primary dshare" id="dShare" type="button">اسٹیٹس کے لیے شیئر کریں</button>
+        <button class="btn dcopy" id="dCopy" type="button">کیپشن کاپی کریں (لنکس سمیت)</button>
         <div class="dnote" id="dNote" data-noi></div>
       </div>
     </div>
@@ -1455,17 +1464,36 @@ function azTab(i){document.querySelectorAll(".az-b").forEach(function(b,j){b.cla
   };
   function roundRect(g, x0, y0, w, h, r){ g.beginPath(); g.moveTo(x0+r, y0); g.arcTo(x0+w, y0, x0+w, y0+h, r); g.arcTo(x0+w, y0+h, x0, y0+h, r); g.arcTo(x0, y0+h, x0, y0, r); g.arcTo(x0, y0, x0+w, y0, r); g.closePath(); }
 
+  /* Share caption system (Dr Asif hukm 2026-12-29): poster share ho to caption
+     me durood ke sath Tehreek ka link aur Dr Asif / Jilan Apps ka link lazmi jaye.
+     Poster image bilkul waisi hi rehti hai, sirf caption me links jurtay hain. */
+  function duroodShareText(){
+    var p = cur();
+    return nameOf(p) + '\n\n' + p.ar + '\n\n' + (trOf(p) ? trOf(p) + '\n' : '') + '(' + refOf(p) + ')'
+      + '\n\nتحریکِ اتباعِ سنت پاکستان'
+      + '\nhttps://tehreek.jilanapps.com/'
+      + '\n\nDesigned & Developed by Dr Asif \u00b7 Jilan Apps Official'
+      + '\nhttps://jilanapps.com/';
+  }
+  window.tehreekDuroodShareText = duroodShareText;
+  document.getElementById('dCopy').addEventListener('click', function(){
+    var note = document.getElementById('dNote'), txt = duroodShareText();
+    function done(){ note.textContent = 'کیپشن کاپی ہو گیا — پوسٹر کے ساتھ پیسٹ کر دیں، دونوں لنکس ساتھ جائیں گے'; }
+    function fb(){ try{ var t = document.createElement('textarea'); t.value = txt; t.setAttribute('readonly',''); t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); document.execCommand('copy'); document.body.removeChild(t); }catch(e){} done(); }
+    if (navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(done, fb); } else fb();
+  });
   document.getElementById('dShare').addEventListener('click', function(){
     var note = document.getElementById('dNote'); note.textContent = x('making');
     window.tehreekDuroodCanvas().then(function(c){
       var url = c.toDataURL('image/png');
-      var p = cur(), txt = nameOf(p) + '\n\n' + p.ar + '\n\n' + (trOf(p) ? trOf(p) + '\n' : '') + '(' + refOf(p) + ')\n\nتحریکِ اتباعِ سنت پاکستان';
+      var txt = duroodShareText();
       if (window.Android && typeof Android.shareImage === 'function'){ Android.shareImage(url, txt); note.textContent = ''; return; }
       c.toBlob(function(b){
         var f = new File([b], 'durood-e-pak.png', {type:'image/png'});
         if (navigator.canShare && navigator.canShare({files:[f]})){ navigator.share({files:[f], text:txt}).catch(function(){}); note.textContent = ''; return; }
         var a = document.createElement('a'); a.href = url; a.download = 'durood-e-pak.png'; document.body.appendChild(a); a.click(); a.remove();
-        note.textContent = x('saved');
+        if (navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).catch(function(){}); }
+        note.textContent = x('saved') + ' — کیپشن لنکس سمیت کاپی ہو گیا، پیسٹ کر دیں';
       }, 'image/png');
     });
   });
