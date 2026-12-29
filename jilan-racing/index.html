@@ -15,7 +15,7 @@
   #scoreBox{position:absolute;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);text-align:center;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.8)}
   #score{font-size:clamp(34px,8vw,54px);font-weight:800;letter-spacing:1px;line-height:1}
   #bestLine{font-size:13px;font-weight:700;opacity:.92;margin-top:3px}
-  #speedBox{position:absolute;right:14px;bottom:calc(118px + env(safe-area-inset-bottom));text-align:right;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.85)}
+  #speedBox{position:absolute;right:16px;bottom:calc(232px + env(safe-area-inset-bottom));text-align:right;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.85)}
   #speed{font-size:clamp(30px,7vw,44px);font-weight:800;line-height:1}
   #speedBox small{font-size:12px;font-weight:700;letter-spacing:2px;opacity:.9}
   #timerBox{position:absolute;top:calc(10px + env(safe-area-inset-top));left:14px;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.85)}
@@ -38,22 +38,28 @@
   .ctl{position:fixed;z-index:6;display:none;user-select:none;-webkit-user-select:none;touch-action:none}
   .ctl button{border:2px solid rgba(255,255,255,.55);background:rgba(10,16,38,.42);color:#fff;border-radius:50%;font-weight:800;backdrop-filter:blur(3px);cursor:pointer}
   .ctl button:active,.ctl button.on{background:rgba(220,38,38,.75)}
-  #steer{left:12px;bottom:calc(18px + env(safe-area-inset-bottom));gap:14px}
-  #steer button{width:76px;height:76px;font-size:32px}
-  #pedals{right:12px;bottom:calc(18px + env(safe-area-inset-bottom));gap:14px;align-items:flex-end}
-  #btnGas{width:84px;height:84px;font-size:15px;background:rgba(22,163,74,.5)}
-  #btnBrake{width:70px;height:70px;font-size:14px;background:rgba(220,38,38,.5)}
+  #steer{left:10px;bottom:calc(16px + env(safe-area-inset-bottom));gap:10px}
+  #steer button{width:min(94px,21vw);height:min(94px,21vw);font-size:36px}
+  #pedals{right:10px;bottom:calc(16px + env(safe-area-inset-bottom));gap:10px;align-items:flex-end}
+  #btnGas{width:min(102px,24vw);height:min(102px,24vw);font-size:17px;background:rgba(22,163,74,.5)}
+  #btnBrake{width:min(88px,20.5vw);height:min(88px,20.5vw);font-size:14px;background:rgba(220,38,38,.5)}
   #topBtns{position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:7;display:none;gap:8px}
-  #btnHorn{position:fixed;right:16px;bottom:calc(118px + env(safe-area-inset-bottom));z-index:6;display:none;width:72px;height:72px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(245,158,11,.55);color:#fff;font-weight:800;font-size:13px;user-select:none;-webkit-user-select:none;touch-action:none;cursor:pointer}
+  #btnHorn{position:fixed;right:14px;bottom:calc(132px + env(safe-area-inset-bottom));z-index:6;display:none;width:min(88px,22vw);height:min(88px,22vw);border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(245,158,11,.55);color:#fff;font-weight:800;font-size:14px;user-select:none;-webkit-user-select:none;touch-action:none;cursor:pointer}
 #btnHorn:active,#btnHorn.on{background:rgba(245,158,11,.95)}
 #updateBar{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:20;display:none;background:#fff;color:#16213a;border-radius:999px;padding:8px 10px 8px 16px;font-size:13px;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.45);align-items:center;gap:10px}
 #updateBar button{border:0;background:#dc2626;color:#fff;border-radius:999px;padding:7px 14px;font-weight:800;cursor:pointer}
 #topBtns button{width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(10,16,38,.45);color:#fff;font-size:19px;cursor:pointer}
+  #vignette{position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,transparent 55%,rgba(2,6,20,.55) 100%)}
+  #wind{position:fixed;inset:-40px;pointer-events:none;z-index:4;opacity:0;background:repeating-conic-gradient(from 0deg at 50% 55%,transparent 0deg 6deg,rgba(200,225,255,.10) 6deg 7deg,transparent 7deg 14deg);-webkit-mask-image:radial-gradient(ellipse at center,transparent 42%,#000 78%);mask-image:radial-gradient(ellipse at center,transparent 42%,#000 78%)}
+  #tiltPill{position:absolute;top:calc(150px + env(safe-area-inset-top));left:12px;background:rgba(10,16,38,.55);border:1.5px solid rgba(255,255,255,.5);color:#fff;font-size:12px;font-weight:800;padding:5px 11px;border-radius:999px;backdrop-filter:blur(3px)}
+  #tiltPill.on{border-color:#4ade80;color:#bbf7d0}
+  .confetti{position:fixed;top:-14px;z-index:30;width:9px;height:14px;border-radius:2px;pointer-events:none;animation:confFall linear forwards}
+  @keyframes confFall{to{transform:translateY(110vh) rotate(720deg);opacity:.9}}
   /* ---------- Menu / cards (light premium) ---------- */
   .overlay{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:18px;background:linear-gradient(180deg,rgba(7,11,26,.18),rgba(7,11,26,.55))}
-  .card{background:rgba(255,255,255,.96);border-radius:26px;padding:28px 26px 22px;max-width:420px;width:100%;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+  .card{background:linear-gradient(180deg,#ffffff,#fff8e7);border:2px solid #f3d27a;border-radius:26px;padding:28px 26px 22px;max-width:420px;width:100%;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.5)}
   .badge{display:inline-block;background:#fef3c7;color:#92400e;font-size:11px;font-weight:800;letter-spacing:2px;padding:5px 12px;border-radius:999px}
-  h1{font-size:40px;font-weight:900;letter-spacing:.5px;margin:10px 0 2px;color:#0f1e42}
+  h1{font-size:42px;text-shadow:0 2px 0 #f3d27a;font-weight:900;letter-spacing:.5px;margin:10px 0 2px;color:#0f1e42}
   h1 .red{color:#dc2626}
   .sub{color:#5b6b8c;font-size:15px;font-weight:600;margin-bottom:16px}
   .bigBtn{display:block;width:100%;border:0;border-radius:16px;padding:16px;font-size:20px;font-weight:800;color:#fff;background:linear-gradient(135deg,#dc2626,#991b1b);cursor:pointer;box-shadow:0 10px 24px rgba(220,38,38,.4)}
@@ -73,6 +79,8 @@
 </head>
 <body>
 <div id="game"></div>
+<div id="vignette"></div>
+<div id="wind"></div>
 
 <div id="hud">
   <div id="timerBox"><div id="timer">60</div><small>SECONDS</small></div>
@@ -80,6 +88,7 @@
   <div id="levelBox"><div id="levelLine">LEVEL 1 — 0m / 800m</div><div id="progWrap"><div id="progBar"></div></div><div id="missionLine"></div></div>
   <div id="banner"></div>
   <div id="nearMiss">NEAR MISS +50</div>
+  <div id="tiltPill">📱 Tilt: OFF</div>
   <div id="speedBox"><div id="speed">0</div><small>KM/H</small></div>
 </div>
 
@@ -110,7 +119,7 @@
       <button class="smallBtn" id="btnSoundMenu">🎵 Music: ON</button>
     </div>
     <div class="row">
-      <button class="smallBtn" id="btnTilt">📱 Tilt Steering: OFF</button>
+      <button class="smallBtn" id="btnTilt">📱 Tilt Steering: ON</button>
       <button class="smallBtn" id="btnLevels">🏁 Levels</button>
     </div>
     <div class="how" id="howBox">
@@ -120,7 +129,7 @@
       💨 Traffic ke qareeb se guzro = <b>Near Miss +50</b><br>
       💥 Takkar lagi to game khatam — best score save rehta hai<br>🏁 Har level ka target aur mission poora karo, time khatam honay se pehle<br>⏱️ Har 400m checkpoint par <b>+8 second</b> milte hain
     </div>
-    <div class="ver">Jilan Racing v1.2 &nbsp;•&nbsp; Dr Asif, Jilan Apps Official</div>
+    <div class="ver">Jilan Racing v1.4 &nbsp;•&nbsp; Dr Asif, Jilan Apps Official</div>
   </div>
 </div>
 
@@ -131,7 +140,7 @@
     <div class="sub">Level poora karo, agla khul jayega</div>
     <div id="levelGrid"></div>
     <div class="row"><button class="smallBtn" id="btnLevelsBack">← Back</button></div>
-    <div class="ver">Jilan Racing v1.2 &nbsp;•&nbsp; Jilan Apps Official</div>
+    <div class="ver">Jilan Racing v1.4 &nbsp;•&nbsp; Jilan Apps Official</div>
   </div>
 </div>
 
@@ -145,7 +154,7 @@
     <button class="bigBtn" id="btnNext" style="display:none;background:linear-gradient(135deg,#16a34a,#166534);box-shadow:0 10px 24px rgba(22,163,74,.4)">▶&nbsp; NEXT LEVEL</button>
     <button class="bigBtn" id="btnAgain" style="margin-top:10px">↻&nbsp; RACE AGAIN</button>
     <div class="row"><button class="smallBtn" id="btnMenu">Main Menu</button></div>
-    <div class="ver">Jilan Racing v1.2 &nbsp;•&nbsp; Jilan Apps Official</div>
+    <div class="ver">Jilan Racing v1.4 &nbsp;•&nbsp; Jilan Apps Official</div>
   </div>
 </div>
 
@@ -153,7 +162,7 @@
 <script>
 (function(){
 'use strict';
-var VERSION='1.2';
+var VERSION='1.4';
 /* ================= Renderer / Scene ================= */
 var container=document.getElementById('game');
 var renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
@@ -163,7 +172,7 @@ renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 if(renderer.outputColorSpace!==undefined)renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.15;
+renderer.toneMappingExposure=1.28;
 container.appendChild(renderer.domElement);
 
 var scene=new THREE.Scene();
@@ -270,7 +279,7 @@ var blackTrim=new THREE.MeshStandardMaterial({color:0x111318,roughness:0.6,metal
 
 function buildCar(color,isPlayer){
   var car=new THREE.Group();
-  var paint=new THREE.MeshPhysicalMaterial({color:color,metalness:0.25,roughness:0.32,clearcoat:1,clearcoatRoughness:0.12});
+  var paint=new THREE.MeshPhysicalMaterial({color:color,metalness:0.35,roughness:0.16,clearcoat:1,clearcoatRoughness:0.04,envMapIntensity:1.2});
   var body=new THREE.Mesh(bodyGeo,paint);body.castShadow=true;car.add(body);
   var cabin=new THREE.Mesh(cabinGeo,glassMat);cabin.scale.x=0.9;cabin.castShadow=true;car.add(cabin);
   /* roof panel in body colour */
@@ -370,6 +379,8 @@ function buildCar(color,isPlayer){
 
 /* Player */
 var player=buildCar(0xd81f26,true);
+(function(){var ug=makeGlow(glowRed,5.2,0.35);ug.position.set(0,0.28,0.4);player.add(ug);
+var tp=makeGlow(glowRed,4.2,0.22);tp.position.set(0,0.16,3.1);player.add(tp);})();
 scene.add(player);
 /* headlight beams + road light pool */
 [-0.58,0.58].forEach(function(x){
@@ -384,7 +395,7 @@ scene.add(player);
 
 /* ================= Highway world (recycled segments) ================= */
 var ROAD_W=14,SEG_LEN=25,SEG_N=16;
-var roadMat=new THREE.MeshStandardMaterial({map:asphaltTex,roughness:0.94});
+var roadMat=new THREE.MeshStandardMaterial({map:asphaltTex,roughness:0.55,metalness:0.25,envMapIntensity:0.7});
 var walkMat=new THREE.MeshStandardMaterial({color:0x2b3040,roughness:0.95});
 var railMat=new THREE.MeshStandardMaterial({color:0x9aa7ba,metalness:0.85,roughness:0.35});
 var poleMat=new THREE.MeshStandardMaterial({color:0x39415a,metalness:0.7,roughness:0.45});
@@ -420,7 +431,7 @@ function buildSegment(idx){
     for(var b=0;b<2;b++){
       var bw=11+Math.random()*9,bh=16+Math.random()*38,bd=12+Math.random()*8;
       var tex=bTex[(Math.random()*bTex.length)|0];
-      var mat=new THREE.MeshStandardMaterial({map:tex,emissive:0xffffff,emissiveMap:tex,emissiveIntensity:0.85,roughness:0.9});
+      var mat=new THREE.MeshStandardMaterial({map:tex,emissive:0xffffff,emissiveMap:tex,emissiveIntensity:1.15,roughness:0.85});
       var bld=new THREE.Mesh(new THREE.BoxGeometry(bw,bh,bd),mat);
       bld.position.set(s*(ROAD_W/2+12+bw/2+Math.random()*5),bh/2,-SEG_LEN/2+6+b*13+Math.random()*3);
       g.add(bld);
@@ -623,6 +634,7 @@ function showBanner(txt,color){
   setTimeout(function(){b.style.opacity='0';},1300);
 }
 function startRace(){
+  enableTilt();
   initAudio();if(AC&&AC.state==='suspended')AC.resume();
   clearTraffic();
   speed=0;score=0;distance=0;shake=0;spawnTimer=0;
@@ -639,10 +651,17 @@ function startRace(){
   state='playing';
   setMusic(musicOn);
 }
+function confetti(){
+  var cols=['#f59e0b','#dc2626','#22c55e','#3b82f6','#ffd54a','#ec4899'];
+  for(var i=0;i<70;i++){var d=document.createElement('div');d.className='confetti';
+    d.style.left=(Math.random()*100)+'vw';d.style.background=cols[i%cols.length];
+    d.style.animationDuration=(1.6+Math.random()*1.6)+'s';d.style.animationDelay=(Math.random()*0.5)+'s';
+    document.body.appendChild(d);(function(el){setTimeout(function(){el.remove();},4200);})(d);}
+}
 function endRace(kind){ /* crash | timeup | win */
   state='crashed';
   if(kind==='crash'){shake=1.4;crashSound();}
-  else if(kind==='win'){nearSound();setTimeout(nearSound,220);}
+  else if(kind==='win'){nearSound();setTimeout(nearSound,220);confetti();}
   engineSound(0,false);hornStop();
   var final=Math.floor(score),isNew=final>best;
   if(isNew){best=final;try{localStorage.setItem('jilanRacingBest',String(best));}catch(e){}}
@@ -692,32 +711,40 @@ addEventListener('keydown',function(e){
 });
 addEventListener('keyup',function(e){keys[e.key]=false;});
 /* tilt steering — phone hilao, car ghume */
-var tiltOn=false,tiltVal=0;
+var tiltOn=false,tiltVal=0,tiltWanted=true,tiltSeen=false;
 function onTilt(e){
   var angle=(screen.orientation&&screen.orientation.angle)||window.orientation||0;
   var v;
   if(angle===90)v=-(e.beta||0);
   else if(angle===-90||angle===270)v=(e.beta||0);
   else v=(e.gamma||0);
-  if(Math.abs(v)<3)v=0;
-  tiltVal=THREE.MathUtils.clamp(v/24,-1,1);
+  tiltSeen=true;
+  if(Math.abs(v)<2)v=0;
+  tiltVal=THREE.MathUtils.clamp(v/15,-1,1);
 }
 function setTilt(on){
-  tiltOn=on;tiltVal=0;
+  tiltOn=on;tiltVal=0;tiltWanted=on;
   $('btnTilt').textContent=on?'📱 Tilt Steering: ON':'📱 Tilt Steering: OFF';
+  var pill=$('tiltPill');pill.textContent=on?'📱 Tilt ON — phone hilao':'📱 Tilt OFF';
+  pill.className=on?'on':'';
   if(on)addEventListener('deviceorientation',onTilt);
   else removeEventListener('deviceorientation',onTilt);
 }
-$('btnTilt').addEventListener('click',function(){
-  if(tiltOn){setTilt(false);return;}
+function enableTilt(){
+  if(tiltOn||!tiltWanted)return;
   if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){
     DeviceOrientationEvent.requestPermission().then(function(r){
       if(r==='granted')setTilt(true);
-      else $('btnTilt').textContent='📱 Tilt: permission nahi mili';
-    }).catch(function(){$('btnTilt').textContent='📱 Tilt: permission nahi mili';});
+      else{$('tiltPill').textContent='📱 Tilt: permission dein';}
+    }).catch(function(){});
   }else if('DeviceOrientationEvent' in window){setTilt(true);}
-  else{$('btnTilt').textContent='📱 Tilt: is phone par nahi hai';}
+}
+$('btnTilt').addEventListener('click',function(){
+  if(tiltOn){setTilt(false);return;}
+  tiltWanted=true;enableTilt();
 });
+/* tilt default ON — pehle tap / race shuru par khud on ho jata hai */
+addEventListener('pointerdown',function(){enableTilt();},{once:true});
 /* horn button */
 (function(){
   var el=$('btnHorn');
@@ -827,6 +854,7 @@ function animate(){
     else if(timeLeft<=0){timeLeft=0;endRace('timeup');}
     $('score').textContent=fmt(score);
     $('speed').textContent=Math.round(speed);
+    $('wind').style.opacity=state==='playing'?Math.max(0,Math.min(0.85,(speed-70)/160)):0;
     engineSound(speed,true,brake);
 
     /* world scroll */
