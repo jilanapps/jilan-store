@@ -53,6 +53,10 @@
   #wind{position:fixed;inset:-40px;pointer-events:none;z-index:4;opacity:0;background:repeating-conic-gradient(from 0deg at 50% 55%,transparent 0deg 6deg,rgba(200,225,255,.10) 6deg 7deg,transparent 7deg 14deg);-webkit-mask-image:radial-gradient(ellipse at center,transparent 42%,#000 78%);mask-image:radial-gradient(ellipse at center,transparent 42%,#000 78%)}
   #tiltPill{position:absolute;top:calc(150px + env(safe-area-inset-top));left:12px;background:rgba(10,16,38,.55);border:1.5px solid rgba(255,255,255,.5);color:#fff;font-size:12px;font-weight:800;padding:5px 11px;border-radius:999px;backdrop-filter:blur(3px)}
   #tiltPill.on{border-color:#4ade80;color:#bbf7d0}
+  #tiltMeter{position:absolute;top:calc(186px + env(safe-area-inset-top));left:12px;width:132px;height:14px;background:rgba(10,16,38,.55);border:1.5px solid rgba(255,255,255,.5);border-radius:999px;overflow:hidden}
+  #tiltMeter:before{content:'';position:absolute;left:50%;top:0;width:2px;height:100%;background:rgba(255,255,255,.7)}
+  #tiltDot{position:absolute;top:2px;left:50%;width:18px;height:8px;margin-left:-9px;border-radius:99px;background:#f87171;transition:background .2s}
+  #tiltMeter.live #tiltDot{background:#4ade80}
   .confetti{position:fixed;top:-14px;z-index:30;width:9px;height:14px;border-radius:2px;pointer-events:none;animation:confFall linear forwards}
   @keyframes confFall{to{transform:translateY(110vh) rotate(720deg);opacity:.9}}
   /* ---------- Menu / cards (light premium) ---------- */
@@ -89,11 +93,12 @@
   <div id="banner"></div>
   <div id="nearMiss">NEAR MISS +50</div>
   <div id="tiltPill">📱 Tilt: OFF</div>
+  <div id="tiltMeter"><div id="tiltDot"></div></div>
   <div id="speedBox"><div id="speed">0</div><small>KM/H</small></div>
 </div>
 
 <div id="topBtns">
-  <button id="btnMusic" title="Music on/off">🎵</button>
+  <button id="btnMusic" title="Music on/off">🔇</button>
   <button id="btnPause" title="Pause">⏸</button>
 </div>
 
@@ -116,7 +121,7 @@
     <button class="bigBtn" id="btnPlay">▶&nbsp; PLAY LEVEL 1</button>
     <div class="row">
       <button class="smallBtn" id="btnHow">How to Play</button>
-      <button class="smallBtn" id="btnSoundMenu">🎵 Music: ON</button>
+      <button class="smallBtn" id="btnSoundMenu">🎵 Music: OFF</button>
     </div>
     <div class="row">
       <button class="smallBtn" id="btnTilt">📱 Tilt Steering: ON</button>
@@ -129,7 +134,7 @@
       💨 Traffic ke qareeb se guzro = <b>Near Miss +50</b><br>
       💥 Takkar lagi to game khatam — best score save rehta hai<br>🏁 Har level ka target aur mission poora karo, time khatam honay se pehle<br>⏱️ Har 400m checkpoint par <b>+8 second</b> milte hain
     </div>
-    <div class="ver">Jilan Racing v1.4 &nbsp;•&nbsp; Dr Asif, Jilan Apps Official</div>
+    <div class="ver">Jilan Racing v1.5 &nbsp;•&nbsp; Dr Asif, Jilan Apps Official</div>
   </div>
 </div>
 
@@ -140,7 +145,7 @@
     <div class="sub">Level poora karo, agla khul jayega</div>
     <div id="levelGrid"></div>
     <div class="row"><button class="smallBtn" id="btnLevelsBack">← Back</button></div>
-    <div class="ver">Jilan Racing v1.4 &nbsp;•&nbsp; Jilan Apps Official</div>
+    <div class="ver">Jilan Racing v1.5 &nbsp;•&nbsp; Jilan Apps Official</div>
   </div>
 </div>
 
@@ -154,7 +159,7 @@
     <button class="bigBtn" id="btnNext" style="display:none;background:linear-gradient(135deg,#16a34a,#166534);box-shadow:0 10px 24px rgba(22,163,74,.4)">▶&nbsp; NEXT LEVEL</button>
     <button class="bigBtn" id="btnAgain" style="margin-top:10px">↻&nbsp; RACE AGAIN</button>
     <div class="row"><button class="smallBtn" id="btnMenu">Main Menu</button></div>
-    <div class="ver">Jilan Racing v1.4 &nbsp;•&nbsp; Jilan Apps Official</div>
+    <div class="ver">Jilan Racing v1.5 &nbsp;•&nbsp; Jilan Apps Official</div>
   </div>
 </div>
 
@@ -162,7 +167,7 @@
 <script>
 (function(){
 'use strict';
-var VERSION='1.4';
+var VERSION='1.5';
 /* ================= Renderer / Scene ================= */
 var container=document.getElementById('game');
 var renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
@@ -471,64 +476,100 @@ function spawnTraffic(zMin,zMax){
 function clearTraffic(){traffic.forEach(function(c){scene.remove(c);});traffic=[];}
 
 /* ================= Audio (engine / crash / music) ================= */
-var AC=null,engineOsc=null,engineGain=null,engineFilter=null,brakeGain=null,hornNodes=null,musicOn=true,musicTimer=null,noteIdx=0;
+var AC=null,engineOsc=null,engineGain=null,engineFilter=null,brakeGain=null,hornNodes=null,musicOn=false,musicTimer=null,noteIdx=0;
+var engineRpm=850,engineGear=1;
 function initAudio(){
   if(AC)return;
   try{
     AC=new (window.AudioContext||window.webkitAudioContext)();
-    engineOsc=AC.createOscillator();engineOsc.type='sawtooth';engineOsc.frequency.value=55;
-    var sub=AC.createOscillator();sub.type='square';sub.frequency.value=28;
-    engineFilter=AC.createBiquadFilter();engineFilter.type='lowpass';engineFilter.frequency.value=420;
+    /* master compressor — awaz naram, phatti nahi */
+    var comp=AC.createDynamicsCompressor();
+    comp.threshold.value=-18;comp.knee.value=24;comp.ratio.value=6;
+    comp.attack.value=0.004;comp.release.value=0.18;
+    comp.connect(AC.destination);
+    engineOsc={master:comp};
+    /* asal engine: exhaust ki garaj — harmonics wala custom wave, tez shor wala sawtooth nahi */
+    var real=new Float32Array([0,1,0.55,0.38,0.22,0.13,0.07,0.035,0.015]);
+    var imag=new Float32Array(real.length);
+    var wave=AC.createPeriodicWave(real,imag);
+    var osc=AC.createOscillator();osc.setPeriodicWave(wave);osc.frequency.value=28;
+    var osc2=AC.createOscillator();osc2.type='sine';osc2.frequency.value=14; /* gehra sub */
+    var g2=AC.createGain();g2.gain.value=0.55;
+    /* halki saturation — garaj, shor nahi */
+    var shaper=AC.createWaveShaper();
+    var curve=new Float32Array(256);
+    for(var ci=0;ci<256;ci++){var x=ci/128-1;curve[ci]=Math.tanh(1.6*x);}
+    shaper.curve=curve;
+    engineFilter=AC.createBiquadFilter();engineFilter.type='lowpass';
+    engineFilter.frequency.value=320;engineFilter.Q.value=0.7;
+    var pulse=AC.createGain();pulse.gain.value=0.82; /* exhaust pulse AM yahan lagega */
     engineGain=AC.createGain();engineGain.gain.value=0;
-    engineOsc.connect(engineFilter);sub.connect(engineFilter);
-    engineFilter.connect(engineGain);engineGain.connect(AC.destination);
-    engineOsc.start();sub.start();
-    engineOsc._sub=sub;
-    /* exhaust bhuu-bhuu: LFO amplitude chop, rate speed ke sath */
-    var lfo=AC.createOscillator();lfo.type='square';lfo.frequency.value=14;
-    var lfoGain=AC.createGain();lfoGain.gain.value=0;
-    lfo.connect(lfoGain);lfoGain.connect(engineGain.gain);lfo.start();
-    engineOsc._lfo=lfo;engineOsc._lfoGain=lfoGain;
-    /* brake squeal: bandpass noise, gain 0 se shuru */
+    osc.connect(shaper);osc2.connect(g2);g2.connect(shaper);
+    shaper.connect(engineFilter);engineFilter.connect(pulse);
+    pulse.connect(engineGain);engineGain.connect(comp);
+    osc.start();osc2.start();
+    engineOsc.osc=osc;engineOsc.sub=osc2;engineOsc.pulse=pulse;
+    /* bhuu-bhuu pulse: naram sine LFO, square chop nahi (wahi shor tha) */
+    var lfo=AC.createOscillator();lfo.type='sine';lfo.frequency.value=28;
+    var lfoGain=AC.createGain();lfoGain.gain.value=0.16;
+    lfo.connect(lfoGain);lfoGain.connect(pulse.gain);lfo.start();
+    engineOsc.lfo=lfo;engineOsc.lfoGain=lfoGain;
+    /* brake: halki cheekh sirf tez speed par, boht naram */
     var nb=AC.createBuffer(1,AC.sampleRate,AC.sampleRate),nd=nb.getChannelData(0);
-    for(var ni=0;ni<nd.length;ni++)nd[ni]=Math.random()*2-1;
+    var last=0;
+    for(var ni=0;ni<nd.length;ni++){var w=Math.random()*2-1;last=(last+0.04*w)/1.04;nd[ni]=last*3.2;} /* brown-ish, safed shor nahi */
     var noise=AC.createBufferSource();noise.buffer=nb;noise.loop=true;
-    var bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=2600;bp.Q.value=9;
+    var bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=2100;bp.Q.value=16;
     brakeGain=AC.createGain();brakeGain.gain.value=0;
-    noise.connect(bp);bp.connect(brakeGain);brakeGain.connect(AC.destination);noise.start();
+    noise.connect(bp);bp.connect(brakeGain);brakeGain.connect(comp);noise.start();
   }catch(e){AC=null;}
 }
-function engineSound(kmh,on,braking){
-  if(!AC||!engineOsc)return;
+/* gear ke hisab se RPM: race dabao to RPM charhe, gear badle to RPM gire — asal car jaisa */
+var GEAR_TOP=[0,42,78,118,162,212,265];
+function engineSound(kmh,on,braking,gas){
+  if(!AC||!engineOsc||!engineOsc.osc)return;
   var t=AC.currentTime;
-  engineOsc.frequency.setTargetAtTime(52+kmh*1.15,t,0.08);
-  engineOsc._sub.frequency.setTargetAtTime(26+kmh*0.58,t,0.08);
-  engineFilter.frequency.setTargetAtTime(380+kmh*7,t,0.1);
-  var base=on?0.055+Math.min(kmh,220)/220*0.085:0;
-  engineGain.gain.setTargetAtTime(base,t,0.12);
-  if(engineOsc._lfo){
-    engineOsc._lfo.frequency.setTargetAtTime(11+kmh*0.32,t,0.1);
-    engineOsc._lfoGain.gain.setTargetAtTime(on?base*0.55:0,t,0.12);
-  }
-  if(brakeGain)brakeGain.gain.setTargetAtTime(on&&braking&&kmh>25?0.045:0,t,0.06);
+  var gear=1;
+  while(gear<6&&kmh>GEAR_TOP[gear])gear++;
+  var lo=GEAR_TOP[gear-1],hi=GEAR_TOP[gear];
+  var frac=Math.max(0,Math.min(1,(kmh-lo)/Math.max(1,hi-lo)));
+  var targetRpm=on?(900+frac*4600+(gas?350:0)):0;
+  if(gear!==engineGear&&on){engineRpm=targetRpm;} /* gear shift par RPM foran gire */
+  engineGear=gear;
+  engineRpm+=(targetRpm-engineRpm)*0.16;
+  var fire=engineRpm/30; /* 4-cylinder firing: idle ~30Hz, redline ~185Hz */
+  engineOsc.osc.frequency.setTargetAtTime(Math.max(24,fire),t,0.045);
+  engineOsc.sub.frequency.setTargetAtTime(Math.max(12,fire/2),t,0.045);
+  engineOsc.lfo.frequency.setTargetAtTime(Math.max(20,fire),t,0.045);
+  engineOsc.lfoGain.gain.setTargetAtTime(on?0.20-frac*0.10:0,t,0.08);
+  engineFilter.frequency.setTargetAtTime(300+frac*750+(gas?220:0),t,0.07);
+  var vol=on?(0.075+frac*0.075+(gas?0.035:0)):0;
+  engineGain.gain.setTargetAtTime(vol,t,0.09);
+  if(brakeGain)brakeGain.gain.setTargetAtTime(on&&braking&&kmh>55?0.010:0,t,0.08);
 }
 function hornStart(){
   initAudio();if(!AC)return;if(AC.state==='suspended')AC.resume();
   if(hornNodes)return;
-  var g=AC.createGain();g.gain.value=0;g.connect(AC.destination);
-  g.gain.setTargetAtTime(0.16,AC.currentTime,0.015);
-  var oscs=[392,494].map(function(f){
-    var o=AC.createOscillator();o.type='square';o.frequency.value=f;
-    var fl=AC.createBiquadFilter();fl.type='lowpass';fl.frequency.value=1800;
-    o.connect(fl);fl.connect(g);o.start();return o;
+  var g=AC.createGain();g.gain.value=0;
+  var fl=AC.createBiquadFilter();fl.type='lowpass';fl.frequency.value=1050;fl.Q.value=0.6;
+  g.connect(fl);fl.connect(engineOsc.master||AC.destination);
+  g.gain.setTargetAtTime(0.20,AC.currentTime,0.02);
+  var oscs=[];
+  [400,500].forEach(function(f){
+    var o=AC.createOscillator();o.type='sawtooth';o.frequency.value=f;
+    var og=AC.createGain();og.gain.value=0.5;
+    o.connect(og);og.connect(g);o.start();oscs.push(o);
+    var h=AC.createOscillator();h.type='sine';h.frequency.value=f*2;
+    var hg=AC.createGain();hg.gain.value=0.12;
+    h.connect(hg);hg.connect(g);h.start();oscs.push(h);
   });
   hornNodes={g:g,oscs:oscs};
 }
 function hornStop(){
   if(!hornNodes)return;
   var h=hornNodes;hornNodes=null;
-  h.g.gain.setTargetAtTime(0,AC.currentTime,0.03);
-  setTimeout(function(){h.oscs.forEach(function(o){try{o.stop();}catch(e){}});},160);
+  h.g.gain.setTargetAtTime(0,AC.currentTime,0.035);
+  setTimeout(function(){h.oscs.forEach(function(o){try{o.stop();}catch(e){}});},180);
 }
 function crashSound(){
   if(!AC)return;
@@ -634,7 +675,7 @@ function showBanner(txt,color){
   setTimeout(function(){b.style.opacity='0';},1300);
 }
 function startRace(){
-  enableTilt();
+  tiltBase=null;enableTilt();
   initAudio();if(AC&&AC.state==='suspended')AC.resume();
   clearTraffic();
   speed=0;score=0;distance=0;shake=0;spawnTimer=0;
@@ -710,25 +751,50 @@ addEventListener('keydown',function(e){
   if(e.key===' '&&(state==='menu'||state==='crashed'))startRace();
 });
 addEventListener('keyup',function(e){keys[e.key]=false;});
-/* tilt steering — phone hilao, car ghume */
-var tiltOn=false,tiltVal=0,tiltWanted=true,tiltSeen=false;
+/* tilt steering — phone hilao, car ghume.
+   Asal masla v1.4 me: game iframe me thi aur iframe ko sensor ki ijazat
+   (allow="accelerometer; gyroscope") nahi mili thi, is liye Tilt ON dikhta
+   tha lekin phone hilne ki khabar game tak aati hi nahi thi. Wrapper fix ho gaya.
+   Yahan: race shuru par calibration (phone jis halat me pakra hai wahi zero),
+   aur screen par meter taake sensor chalna nazar aaye. */
+var tiltOn=false,tiltVal=0,tiltWanted=true,tiltSeen=false,tiltDeg=0,tiltBase=null,tiltLastAt=0;
 function onTilt(e){
+  if(e.gamma===null&&e.beta===null)return; /* sensor khabar nahi — jhoot ON nahi */
   var angle=(screen.orientation&&screen.orientation.angle)||window.orientation||0;
   var v;
   if(angle===90)v=-(e.beta||0);
   else if(angle===-90||angle===270)v=(e.beta||0);
   else v=(e.gamma||0);
-  tiltSeen=true;
-  if(Math.abs(v)<2)v=0;
-  tiltVal=THREE.MathUtils.clamp(v/15,-1,1);
+  tiltSeen=true;tiltLastAt=Date.now();
+  if(tiltBase===null)tiltBase=v; /* pehli reading = zero */
+  var rel=v-tiltBase;
+  tiltDeg=rel;
+  if(Math.abs(rel)<1.6)rel=0;
+  tiltVal=THREE.MathUtils.clamp(rel/13,-1,1);
+  var dot=$('tiltDot'),meter=$('tiltMeter');
+  if(dot)dot.style.left=(50+tiltVal*42)+'%';
+  if(meter)meter.className='live';
+  var pill=$('tiltPill');
+  if(pill&&tiltOn)pill.textContent='📱 Tilt ON '+Math.round(rel)+'°';
 }
 function setTilt(on){
   tiltOn=on;tiltVal=0;tiltWanted=on;
+  if(on){tiltBase=null;tiltSeen=false;}
   $('btnTilt').textContent=on?'📱 Tilt Steering: ON':'📱 Tilt Steering: OFF';
-  var pill=$('tiltPill');pill.textContent=on?'📱 Tilt ON — phone hilao':'📱 Tilt OFF';
+  var pill=$('tiltPill');pill.textContent=on?'📱 Tilt: phone hilao…':'📱 Tilt OFF';
   pill.className=on?'on':'';
-  if(on)addEventListener('deviceorientation',onTilt);
-  else removeEventListener('deviceorientation',onTilt);
+  var meter=$('tiltMeter');if(meter)meter.className='';
+  if(on){
+    addEventListener('deviceorientation',onTilt);
+    addEventListener('deviceorientationabsolute',onTilt);
+    /* 2.5 second me sensor khabar na aaye to sach batao */
+    setTimeout(function(){
+      if(tiltOn&&!tiltSeen)$('tiltPill').textContent='📱 Tilt sensor nahi mil raha — button use karo';
+    },2500);
+  }else{
+    removeEventListener('deviceorientation',onTilt);
+    removeEventListener('deviceorientationabsolute',onTilt);
+  }
 }
 function enableTilt(){
   if(tiltOn||!tiltWanted)return;
@@ -736,14 +802,14 @@ function enableTilt(){
     DeviceOrientationEvent.requestPermission().then(function(r){
       if(r==='granted')setTilt(true);
       else{$('tiltPill').textContent='📱 Tilt: permission dein';}
-    }).catch(function(){});
+    }).catch(function(){setTilt(true);});
   }else if('DeviceOrientationEvent' in window){setTilt(true);}
 }
 $('btnTilt').addEventListener('click',function(){
   if(tiltOn){setTilt(false);return;}
   tiltWanted=true;enableTilt();
 });
-/* tilt default ON — pehle tap / race shuru par khud on ho jata hai */
+/* tilt default ON — pehle tap / race shuru par khud on, har race par dobara calibration */
 addEventListener('pointerdown',function(){enableTilt();},{once:true});
 /* horn button */
 (function(){
@@ -855,7 +921,7 @@ function animate(){
     $('score').textContent=fmt(score);
     $('speed').textContent=Math.round(speed);
     $('wind').style.opacity=state==='playing'?Math.max(0,Math.min(0.85,(speed-70)/160)):0;
-    engineSound(speed,true,brake);
+    engineSound(speed,true,brake,gas);
 
     /* world scroll */
     var dz=ms*dt;
@@ -907,7 +973,7 @@ try{
   }).catch(function(){});
 }catch(e){}
 $('btnUpdate').addEventListener('click',function(){location.reload();});
-window.__jilanRacing={getState:function(){return{state:state,speed:speed,score:score,best:best,x:player.position.x,traffic:traffic.length,version:VERSION,tiltOn:tiltOn,tiltVal:tiltVal,horn:!!hornNodes,level:curLevel,timeLeft:timeLeft,distance:distance,near:nearCount,overtake:overtakeCount,unlocked:progress.unlocked};},
+window.__jilanRacing={getState:function(){return{state:state,speed:speed,score:score,best:best,x:player.position.x,traffic:traffic.length,version:VERSION,tiltOn:tiltOn,tiltVal:tiltVal,tiltSeen:tiltSeen,tiltDeg:tiltDeg,rpm:Math.round(engineRpm),gear:engineGear,horn:!!hornNodes,level:curLevel,timeLeft:timeLeft,distance:distance,near:nearCount,overtake:overtakeCount,unlocked:progress.unlocked};},
   start:startRace,keys:keys,touch:touch,setTilt:setTilt,hornStart:hornStart,hornStop:hornStop,
   simulateTilt:function(g){onTilt({gamma:g,beta:0});},
   testSet:function(o){if(o.distance!==undefined)distance=o.distance;if(o.timeLeft!==undefined)timeLeft=o.timeLeft;
