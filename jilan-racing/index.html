@@ -18,7 +18,22 @@
   #speedBox{position:absolute;right:14px;bottom:calc(118px + env(safe-area-inset-bottom));text-align:right;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.85)}
   #speed{font-size:clamp(30px,7vw,44px);font-weight:800;line-height:1}
   #speedBox small{font-size:12px;font-weight:700;letter-spacing:2px;opacity:.9}
-  #nearMiss{position:absolute;top:22%;left:50%;transform:translateX(-50%);color:#ffd54a;font-size:clamp(18px,4.5vw,26px);font-weight:800;text-shadow:0 2px 12px rgba(0,0,0,.8);opacity:0;transition:opacity .25s}
+  #timerBox{position:absolute;top:calc(10px + env(safe-area-inset-top));left:14px;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.85)}
+#timer{font-size:clamp(28px,7vw,40px);font-weight:900;line-height:1}
+#timer.low{color:#f87171}
+#timerBox small{font-size:11px;font-weight:800;letter-spacing:2px}
+#levelBox{position:absolute;top:calc(96px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(420px,78vw);text-align:center;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.85)}
+#levelLine{font-size:13px;font-weight:800}
+#progWrap{height:9px;background:rgba(255,255,255,.28);border-radius:99px;margin-top:5px;overflow:hidden}
+#progBar{height:100%;width:0%;background:linear-gradient(90deg,#22c55e,#ffd54a);border-radius:99px;transition:width .2s}
+#missionLine{font-size:12px;font-weight:700;margin-top:4px;opacity:.95}
+#banner{position:absolute;top:32%;left:50%;transform:translateX(-50%);color:#4ade80;font-size:clamp(24px,6vw,38px);font-weight:900;text-shadow:0 3px 16px rgba(0,0,0,.9);opacity:0;transition:opacity .25s;white-space:nowrap}
+#levelGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:14px}
+.lvlBtn{border:2px solid #e2e8f0;background:#f8fafc;border-radius:16px;padding:14px 2px;font-size:19px;font-weight:900;color:#24365e;cursor:pointer}
+.lvlBtn small{display:block;font-size:10px;font-weight:800;color:#8a97b5;margin-top:2px}
+.lvlBtn.done{background:#dcfce7;border-color:#86efac}
+.lvlBtn.locked{opacity:.45;cursor:not-allowed}
+#nearMiss{position:absolute;top:22%;left:50%;transform:translateX(-50%);color:#ffd54a;font-size:clamp(18px,4.5vw,26px);font-weight:800;text-shadow:0 2px 12px rgba(0,0,0,.8);opacity:0;transition:opacity .25s}
   /* ---------- Touch controls ---------- */
   .ctl{position:fixed;z-index:6;display:none;user-select:none;-webkit-user-select:none;touch-action:none}
   .ctl button{border:2px solid rgba(255,255,255,.55);background:rgba(10,16,38,.42);color:#fff;border-radius:50%;font-weight:800;backdrop-filter:blur(3px);cursor:pointer}
@@ -29,7 +44,11 @@
   #btnGas{width:84px;height:84px;font-size:15px;background:rgba(22,163,74,.5)}
   #btnBrake{width:70px;height:70px;font-size:14px;background:rgba(220,38,38,.5)}
   #topBtns{position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:7;display:none;gap:8px}
-  #topBtns button{width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(10,16,38,.45);color:#fff;font-size:19px;cursor:pointer}
+  #btnHorn{position:fixed;right:16px;bottom:calc(118px + env(safe-area-inset-bottom));z-index:6;display:none;width:72px;height:72px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(245,158,11,.55);color:#fff;font-weight:800;font-size:13px;user-select:none;-webkit-user-select:none;touch-action:none;cursor:pointer}
+#btnHorn:active,#btnHorn.on{background:rgba(245,158,11,.95)}
+#updateBar{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:20;display:none;background:#fff;color:#16213a;border-radius:999px;padding:8px 10px 8px 16px;font-size:13px;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.45);align-items:center;gap:10px}
+#updateBar button{border:0;background:#dc2626;color:#fff;border-radius:999px;padding:7px 14px;font-weight:800;cursor:pointer}
+#topBtns button{width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(10,16,38,.45);color:#fff;font-size:19px;cursor:pointer}
   /* ---------- Menu / cards (light premium) ---------- */
   .overlay{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:18px;background:linear-gradient(180deg,rgba(7,11,26,.18),rgba(7,11,26,.55))}
   .card{background:rgba(255,255,255,.96);border-radius:26px;padding:28px 26px 22px;max-width:420px;width:100%;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.5)}
@@ -56,7 +75,10 @@
 <div id="game"></div>
 
 <div id="hud">
+  <div id="timerBox"><div id="timer">60</div><small>SECONDS</small></div>
   <div id="scoreBox"><div id="score">0</div><div id="bestLine">BEST 0</div></div>
+  <div id="levelBox"><div id="levelLine">LEVEL 1 — 0m / 800m</div><div id="progWrap"><div id="progBar"></div></div><div id="missionLine"></div></div>
+  <div id="banner"></div>
   <div id="nearMiss">NEAR MISS +50</div>
   <div id="speedBox"><div id="speed">0</div><small>KM/H</small></div>
 </div>
@@ -70,6 +92,8 @@
   <button id="btnLeft" aria-label="Steer left">◀</button>
   <button id="btnRight" aria-label="Steer right">▶</button>
 </div>
+<button id="btnHorn" aria-label="Horn">📯<br>HORN</button>
+<div id="updateBar"><span>Naya version aa gaya hai</span><button id="btnUpdate">UPDATE</button></div>
 <div class="ctl" id="pedals">
   <button id="btnBrake">BRAKE</button>
   <button id="btnGas">GAS</button>
@@ -80,32 +104,48 @@
     <span class="badge">NIGHT HIGHWAY</span>
     <h1>JILAN <span class="red">RACING</span></h1>
     <div class="sub">Dodge the traffic. Chase the best score.</div>
-    <button class="bigBtn" id="btnPlay">▶&nbsp; PLAY</button>
+    <button class="bigBtn" id="btnPlay">▶&nbsp; PLAY LEVEL 1</button>
     <div class="row">
       <button class="smallBtn" id="btnHow">How to Play</button>
       <button class="smallBtn" id="btnSoundMenu">🎵 Music: ON</button>
     </div>
+    <div class="row">
+      <button class="smallBtn" id="btnTilt">📱 Tilt Steering: OFF</button>
+      <button class="smallBtn" id="btnLevels">🏁 Levels</button>
+    </div>
     <div class="how" id="howBox">
-      🚗 <b>◀ ▶</b> buttons ya screen drag — car ghumao<br>
+      🚗 <b>◀ ▶</b> buttons, screen drag, ya <b>phone tilt</b> — car ghumao<br>📯 <b>HORN</b> button dabao asal horn ke liye<br>
       🟢 <b>GAS</b> dabao speed ke liye, 🔴 <b>BRAKE</b> slow ke liye<br>
       ⌨️ Computer par <b>Arrow Keys</b> bhi chalti hain<br>
       💨 Traffic ke qareeb se guzro = <b>Near Miss +50</b><br>
-      💥 Takkar lagi to game khatam — best score save rehta hai
+      💥 Takkar lagi to game khatam — best score save rehta hai<br>🏁 Har level ka target aur mission poora karo, time khatam honay se pehle<br>⏱️ Har 400m checkpoint par <b>+8 second</b> milte hain
     </div>
-    <div class="ver">Jilan Racing v1.0 &nbsp;•&nbsp; Dr Asif, Jilan Apps Official</div>
+    <div class="ver">Jilan Racing v1.2 &nbsp;•&nbsp; Dr Asif, Jilan Apps Official</div>
+  </div>
+</div>
+
+<div class="overlay" id="levelsOverlay" style="display:none">
+  <div class="card">
+    <span class="badge">SELECT LEVEL</span>
+    <h1 style="font-size:30px">🏁 LEVELS</h1>
+    <div class="sub">Level poora karo, agla khul jayega</div>
+    <div id="levelGrid"></div>
+    <div class="row"><button class="smallBtn" id="btnLevelsBack">← Back</button></div>
+    <div class="ver">Jilan Racing v1.2 &nbsp;•&nbsp; Jilan Apps Official</div>
   </div>
 </div>
 
 <div class="overlay" id="crashOverlay">
   <div class="card" id="crashCard">
-    <span class="badge">CRASHED</span>
-    <h1>💥 CRASH!</h1>
+    <span class="badge" id="resultBadge">CRASHED</span>
+    <h1 id="resultTitle">💥 CRASH!</h1>
     <div id="newBest"></div>
     <div id="finalScore">0</div>
     <div id="finalBest">Best: 0</div>
-    <button class="bigBtn" id="btnAgain">↻&nbsp; RACE AGAIN</button>
+    <button class="bigBtn" id="btnNext" style="display:none;background:linear-gradient(135deg,#16a34a,#166534);box-shadow:0 10px 24px rgba(22,163,74,.4)">▶&nbsp; NEXT LEVEL</button>
+    <button class="bigBtn" id="btnAgain" style="margin-top:10px">↻&nbsp; RACE AGAIN</button>
     <div class="row"><button class="smallBtn" id="btnMenu">Main Menu</button></div>
-    <div class="ver">Jilan Racing v1.0 &nbsp;•&nbsp; Jilan Apps Official</div>
+    <div class="ver">Jilan Racing v1.2 &nbsp;•&nbsp; Jilan Apps Official</div>
   </div>
 </div>
 
@@ -113,7 +153,7 @@
 <script>
 (function(){
 'use strict';
-var VERSION='1.0';
+var VERSION='1.2';
 /* ================= Renderer / Scene ================= */
 var container=document.getElementById('game');
 var renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
@@ -420,7 +460,7 @@ function spawnTraffic(zMin,zMax){
 function clearTraffic(){traffic.forEach(function(c){scene.remove(c);});traffic=[];}
 
 /* ================= Audio (engine / crash / music) ================= */
-var AC=null,engineOsc=null,engineGain=null,engineFilter=null,musicOn=true,musicTimer=null,noteIdx=0;
+var AC=null,engineOsc=null,engineGain=null,engineFilter=null,brakeGain=null,hornNodes=null,musicOn=true,musicTimer=null,noteIdx=0;
 function initAudio(){
   if(AC)return;
   try{
@@ -433,15 +473,51 @@ function initAudio(){
     engineFilter.connect(engineGain);engineGain.connect(AC.destination);
     engineOsc.start();sub.start();
     engineOsc._sub=sub;
+    /* exhaust bhuu-bhuu: LFO amplitude chop, rate speed ke sath */
+    var lfo=AC.createOscillator();lfo.type='square';lfo.frequency.value=14;
+    var lfoGain=AC.createGain();lfoGain.gain.value=0;
+    lfo.connect(lfoGain);lfoGain.connect(engineGain.gain);lfo.start();
+    engineOsc._lfo=lfo;engineOsc._lfoGain=lfoGain;
+    /* brake squeal: bandpass noise, gain 0 se shuru */
+    var nb=AC.createBuffer(1,AC.sampleRate,AC.sampleRate),nd=nb.getChannelData(0);
+    for(var ni=0;ni<nd.length;ni++)nd[ni]=Math.random()*2-1;
+    var noise=AC.createBufferSource();noise.buffer=nb;noise.loop=true;
+    var bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=2600;bp.Q.value=9;
+    brakeGain=AC.createGain();brakeGain.gain.value=0;
+    noise.connect(bp);bp.connect(brakeGain);brakeGain.connect(AC.destination);noise.start();
   }catch(e){AC=null;}
 }
-function engineSound(kmh,on){
+function engineSound(kmh,on,braking){
   if(!AC||!engineOsc)return;
   var t=AC.currentTime;
   engineOsc.frequency.setTargetAtTime(52+kmh*1.15,t,0.08);
   engineOsc._sub.frequency.setTargetAtTime(26+kmh*0.58,t,0.08);
   engineFilter.frequency.setTargetAtTime(380+kmh*7,t,0.1);
-  engineGain.gain.setTargetAtTime(on?0.05+Math.min(kmh,220)/220*0.075:0,t,0.12);
+  var base=on?0.055+Math.min(kmh,220)/220*0.085:0;
+  engineGain.gain.setTargetAtTime(base,t,0.12);
+  if(engineOsc._lfo){
+    engineOsc._lfo.frequency.setTargetAtTime(11+kmh*0.32,t,0.1);
+    engineOsc._lfoGain.gain.setTargetAtTime(on?base*0.55:0,t,0.12);
+  }
+  if(brakeGain)brakeGain.gain.setTargetAtTime(on&&braking&&kmh>25?0.045:0,t,0.06);
+}
+function hornStart(){
+  initAudio();if(!AC)return;if(AC.state==='suspended')AC.resume();
+  if(hornNodes)return;
+  var g=AC.createGain();g.gain.value=0;g.connect(AC.destination);
+  g.gain.setTargetAtTime(0.16,AC.currentTime,0.015);
+  var oscs=[392,494].map(function(f){
+    var o=AC.createOscillator();o.type='square';o.frequency.value=f;
+    var fl=AC.createBiquadFilter();fl.type='lowpass';fl.frequency.value=1800;
+    o.connect(fl);fl.connect(g);o.start();return o;
+  });
+  hornNodes={g:g,oscs:oscs};
+}
+function hornStop(){
+  if(!hornNodes)return;
+  var h=hornNodes;hornNodes=null;
+  h.g.gain.setTargetAtTime(0,AC.currentTime,0.03);
+  setTimeout(function(){h.oscs.forEach(function(o){try{o.stop();}catch(e){}});},160);
 }
 function crashSound(){
   if(!AC)return;
@@ -493,9 +569,26 @@ function setMusic(on){
 /* ================= Game state ================= */
 var state='menu'; /* menu | playing | paused | crashed */
 var speed=0,score=0,distance=0,steerVis=0,shake=0,spawnTimer=0;
-var best=parseInt(localStorage.getItem('jilanRacingBest')||'0',10)||0;
+var timeLeft=60,nearCount=0,overtakeCount=0,nextCheckpoint=400,missionDone=false;
+var best=0;try{best=parseInt(localStorage.getItem('jilanRacingBest')||'0',10)||0;}catch(e){}
 var keys={},touch={left:false,right:false,gas:false,brake:false};
 var $=function(id){return document.getElementById(id);};
+var LEVELS=[
+ {dist:800,time:60,maxSpeed:185,traffic:5,mission:{type:'near',n:3,label:'3 Near Miss karo'}},
+ {dist:1200,time:70,maxSpeed:195,traffic:6,mission:{type:'overtake',n:10,label:'10 cars overtake karo'}},
+ {dist:1600,time:80,maxSpeed:205,traffic:7,mission:{type:'near',n:5,label:'5 Near Miss karo'}},
+ {dist:2000,time:85,maxSpeed:212,traffic:7,mission:{type:'score',n:2500,label:'Score 2,500 karo'}},
+ {dist:2500,time:95,maxSpeed:218,traffic:8,mission:{type:'overtake',n:20,label:'20 cars overtake karo'}},
+ {dist:3000,time:105,maxSpeed:224,traffic:8,mission:{type:'near',n:8,label:'8 Near Miss karo'}},
+ {dist:3500,time:110,maxSpeed:228,traffic:9,mission:{type:'score',n:5000,label:'Score 5,000 karo'}},
+ {dist:4000,time:120,maxSpeed:232,traffic:9,mission:{type:'overtake',n:30,label:'30 cars overtake karo'}},
+ {dist:4500,time:125,maxSpeed:236,traffic:10,mission:{type:'near',n:10,label:'10 Near Miss karo'}},
+ {dist:5500,time:140,maxSpeed:240,traffic:11,mission:{type:'score',n:9000,label:'Score 9,000 karo'}}
+];
+var progress={unlocked:1,done:{}};
+try{var _pr=JSON.parse(localStorage.getItem('jilanRacingProgress')||'null');if(_pr&&_pr.unlocked)progress=_pr;}catch(e){}
+function saveProgress(){try{localStorage.setItem('jilanRacingProgress',JSON.stringify(progress));}catch(e){}}
+var curLevel=Math.min(progress.unlocked,LEVELS.length);
 function fmt(n){return Math.floor(n).toLocaleString('en-US');}
 function updateBestLine(){$('bestLine').textContent='BEST '+fmt(best);}
 updateBestLine();
@@ -505,33 +598,77 @@ function showGameUI(on){
   $('steer').style.display=on?'flex':'none';
   $('pedals').style.display=on?'flex':'none';
   $('topBtns').style.display=on?'flex':'none';
+  $('btnHorn').style.display=on?'block':'none';
+}
+function missionProgress(){
+  var m=LEVELS[curLevel-1].mission;
+  if(m.type==='near')return nearCount;
+  if(m.type==='overtake')return overtakeCount;
+  return Math.floor(score);
+}
+function refreshMenuPlay(){$('btnPlay').innerHTML='▶&nbsp; PLAY LEVEL '+curLevel;}
+function buildLevelGrid(){
+  var g=$('levelGrid');g.innerHTML='';
+  LEVELS.forEach(function(L,i){
+    var n=i+1,b=document.createElement('button');
+    var locked=n>progress.unlocked,done=!!progress.done[n];
+    b.className='lvlBtn'+(done?' done':'')+(locked?' locked':'');
+    b.innerHTML=(locked?'🔒':n)+'<small>'+(done?'✓ DONE':L.dist+'m')+'</small>';
+    if(!locked)b.addEventListener('click',function(){curLevel=n;refreshMenuPlay();$('levelsOverlay').style.display='none';startRace();});
+    g.appendChild(b);
+  });
+}
+function showBanner(txt,color){
+  var b=$('banner');b.textContent=txt;b.style.color=color||'#4ade80';b.style.opacity='1';
+  setTimeout(function(){b.style.opacity='0';},1300);
 }
 function startRace(){
   initAudio();if(AC&&AC.state==='suspended')AC.resume();
   clearTraffic();
   speed=0;score=0;distance=0;shake=0;spawnTimer=0;
+  timeLeft=LEVELS[curLevel-1].time;nearCount=0;overtakeCount=0;nextCheckpoint=400;missionDone=false;
+  $('timer').textContent=timeLeft;$('timer').className='';
   player.position.set(0,0,0);player.rotation.set(0,0,0);
   for(var i=0;i<5;i++)spawnTraffic(-90-i*55,-70-i*55);
+  touch.left=touch.right=touch.gas=touch.brake=false;keys={};
+  $('btnPause').textContent='⏸';
   $('menuOverlay').style.display='none';
+  $('levelsOverlay').style.display='none';
   $('crashOverlay').style.display='none';
   showGameUI(true);
   state='playing';
   setMusic(musicOn);
 }
-function crash(){
-  state='crashed';shake=1.4;crashSound();engineSound(0,false);
+function endRace(kind){ /* crash | timeup | win */
+  state='crashed';
+  if(kind==='crash'){shake=1.4;crashSound();}
+  else if(kind==='win'){nearSound();setTimeout(nearSound,220);}
+  engineSound(0,false);hornStop();
   var final=Math.floor(score),isNew=final>best;
-  if(isNew){best=final;localStorage.setItem('jilanRacingBest',String(best));}
+  if(isNew){best=final;try{localStorage.setItem('jilanRacingBest',String(best));}catch(e){}}
   updateBestLine();
+  if(kind==='win'){
+    progress.done[curLevel]=true;
+    if(curLevel<LEVELS.length)progress.unlocked=Math.max(progress.unlocked,curLevel+1);
+    saveProgress();
+  }
+  $('resultBadge').textContent=kind==='win'?'LEVEL COMPLETE':(kind==='timeup'?'TIME UP':'CRASHED');
+  $('resultTitle').textContent=kind==='win'?'🏆 LEVEL '+curLevel+' COMPLETE!':(kind==='timeup'?'⏰ TIME KHATAM!':'💥 CRASH!');
+  $('resultTitle').style.color=kind==='win'?'#16a34a':'#dc2626';
   $('newBest').textContent=isNew?'🏆 NEW BEST SCORE!':'';
   $('finalScore').textContent=fmt(final);
-  $('finalBest').textContent='Crashed — Best: '+fmt(best);
-  setTimeout(function(){showGameUI(false);$('crashOverlay').style.display='flex';},850);
+  var m=LEVELS[curLevel-1].mission;
+  $('finalBest').textContent='Level '+curLevel+' — '+Math.floor(distance)+'m / '+LEVELS[curLevel-1].dist+'m • Mission: '+Math.min(missionProgress(),m.n)+'/'+m.n+' • Best: '+fmt(best);
+  $('btnNext').style.display=(kind==='win'&&curLevel<LEVELS.length)?'block':'none';
+  $('btnAgain').innerHTML=kind==='win'?'↻&nbsp; PLAY AGAIN':'↻&nbsp; TRY AGAIN';
+  refreshMenuPlay();
+  setTimeout(function(){if(state!=='crashed')return;showGameUI(false);$('crashOverlay').style.display='flex';},kind==='crash'?850:500);
 }
+function crash(){endRace('crash');}
 function toMenu(){
   state='menu';speed=0;engineSound(0,false);
   clearTraffic();player.position.set(0,0,0);player.rotation.set(0,0,0);
-  $('crashOverlay').style.display='none';showGameUI(false);
+  $('crashOverlay').style.display='none';showGameUI(false);refreshMenuPlay();
   $('menuOverlay').style.display='flex';
 }
 
@@ -554,6 +691,44 @@ addEventListener('keydown',function(e){
   if(e.key===' '&&(state==='menu'||state==='crashed'))startRace();
 });
 addEventListener('keyup',function(e){keys[e.key]=false;});
+/* tilt steering — phone hilao, car ghume */
+var tiltOn=false,tiltVal=0;
+function onTilt(e){
+  var angle=(screen.orientation&&screen.orientation.angle)||window.orientation||0;
+  var v;
+  if(angle===90)v=-(e.beta||0);
+  else if(angle===-90||angle===270)v=(e.beta||0);
+  else v=(e.gamma||0);
+  if(Math.abs(v)<3)v=0;
+  tiltVal=THREE.MathUtils.clamp(v/24,-1,1);
+}
+function setTilt(on){
+  tiltOn=on;tiltVal=0;
+  $('btnTilt').textContent=on?'📱 Tilt Steering: ON':'📱 Tilt Steering: OFF';
+  if(on)addEventListener('deviceorientation',onTilt);
+  else removeEventListener('deviceorientation',onTilt);
+}
+$('btnTilt').addEventListener('click',function(){
+  if(tiltOn){setTilt(false);return;}
+  if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){
+    DeviceOrientationEvent.requestPermission().then(function(r){
+      if(r==='granted')setTilt(true);
+      else $('btnTilt').textContent='📱 Tilt: permission nahi mili';
+    }).catch(function(){$('btnTilt').textContent='📱 Tilt: permission nahi mili';});
+  }else if('DeviceOrientationEvent' in window){setTilt(true);}
+  else{$('btnTilt').textContent='📱 Tilt: is phone par nahi hai';}
+});
+/* horn button */
+(function(){
+  var el=$('btnHorn');
+  el.addEventListener('pointerdown',function(e){e.preventDefault();el.classList.add('on');hornStart();});
+  ['pointerup','pointerleave','pointercancel'].forEach(function(ev){
+    el.addEventListener(ev,function(e){e.preventDefault();el.classList.remove('on');hornStop();});
+  });
+  el.addEventListener('contextmenu',function(e){e.preventDefault();});
+  addEventListener('keydown',function(e){if(e.key==='h'||e.key==='H')hornStart();});
+  addEventListener('keyup',function(e){if(e.key==='h'||e.key==='H')hornStop();});
+})();
 /* drag steering */
 var dragX=null;
 renderer.domElement.addEventListener('pointerdown',function(e){dragX=e.clientX;});
@@ -568,10 +743,14 @@ addEventListener('pointerup',function(){dragX=null;});
 $('btnPlay').addEventListener('click',startRace);
 $('btnAgain').addEventListener('click',startRace);
 $('btnMenu').addEventListener('click',toMenu);
+$('btnLevels').addEventListener('click',function(){buildLevelGrid();$('menuOverlay').style.display='none';$('levelsOverlay').style.display='flex';});
+$('btnLevelsBack').addEventListener('click',function(){$('levelsOverlay').style.display='none';$('menuOverlay').style.display='flex';});
+$('btnNext').addEventListener('click',function(){if(curLevel<LEVELS.length)curLevel++;refreshMenuPlay();startRace();});
+refreshMenuPlay();
 $('btnHow').addEventListener('click',function(){
   var b=$('howBox');b.style.display=b.style.display==='block'?'none':'block';
 });
-$('btnSoundMenu').addEventListener('click',function(){initAudio();setMusic(!musicOn);});
+$('btnSoundMenu').addEventListener('click',function(){initAudio();if(AC&&AC.state==='suspended')AC.resume();setMusic(!musicOn);});
 $('btnMusic').addEventListener('click',function(){setMusic(!musicOn);});
 $('btnPause').addEventListener('click',function(){
   if(state==='playing'){state='paused';$('btnPause').textContent='▶';engineSound(0,false);}
@@ -608,7 +787,7 @@ function animate(){
     var brake=touch.brake||keys['ArrowDown']||keys['s']||keys['S'];
     var left=touch.left||keys['ArrowLeft']||keys['a']||keys['A'];
     var right=touch.right||keys['ArrowRight']||keys['d']||keys['D'];
-    var maxSpeed=228;
+    var maxSpeed=LEVELS[curLevel-1].maxSpeed;
     if(gas)speed+=62*dt;
     else if(brake)speed-=150*dt;
     else speed+=26*dt; /* auto cruise builds up */
@@ -617,8 +796,9 @@ function animate(){
     var ms=speed/3.6; /* m/s */
 
     var steerTarget=(right?1:0)-(left?1:0);
+    if(steerTarget===0&&tiltOn)steerTarget=tiltVal;
     if(steerTarget!==0){
-      player.position.x+=steerTarget*(4.5+speed*0.045)*dt;
+      player.position.x+=steerTarget*(4.5+speed*0.045)*dt*(Math.abs(steerTarget)<1?Math.max(Math.abs(steerTarget),0.25):1);
       steerVis+=(steerTarget-steerVis)*Math.min(1,dt*9);
     }else{
       steerVis+=(0-steerVis)*Math.min(1,dt*6);
@@ -631,9 +811,23 @@ function animate(){
 
     distance+=ms*dt;
     score+=ms*dt*(1+speed/160);
+    /* timer + checkpoint + level complete */
+    timeLeft-=dt;
+    if(distance>=nextCheckpoint&&nextCheckpoint<LEVELS[curLevel-1].dist){
+      nextCheckpoint+=400;timeLeft+=8;nearSound();showBanner('⏱️ CHECKPOINT +8s');
+    }
+    var _m=LEVELS[curLevel-1].mission;
+    if(!missionDone&&missionProgress()>=_m.n){missionDone=true;showBanner('🎯 MISSION COMPLETE!','#ffd54a');nearSound();}
+    $('timer').textContent=Math.max(0,Math.ceil(timeLeft));
+    $('timer').className=timeLeft<10?'low':'';
+    $('levelLine').textContent='LEVEL '+curLevel+' — '+Math.floor(distance)+'m / '+LEVELS[curLevel-1].dist+'m';
+    $('progBar').style.width=Math.min(100,distance/LEVELS[curLevel-1].dist*100)+'%';
+    $('missionLine').textContent='🎯 '+_m.label+': '+Math.min(missionProgress(),_m.n)+'/'+_m.n+(missionDone?' ✓':'');
+    if(distance>=LEVELS[curLevel-1].dist&&missionDone){endRace('win');}
+    else if(timeLeft<=0){timeLeft=0;endRace('timeup');}
     $('score').textContent=fmt(score);
     $('speed').textContent=Math.round(speed);
-    engineSound(speed,true);
+    engineSound(speed,true,brake);
 
     /* world scroll */
     var dz=ms*dt;
@@ -643,7 +837,7 @@ function animate(){
     });
     /* traffic */
     spawnTimer-=dt;
-    var want=Math.min(6+Math.floor(distance/900),11);
+    var want=LEVELS[curLevel-1].traffic;
     if(spawnTimer<=0&&traffic.length<want){spawnTraffic(-300,-240);spawnTimer=0.55;}
     for(var i=traffic.length-1;i>=0;i--){
       var c=traffic[i];
@@ -651,10 +845,10 @@ function animate(){
       c.position.z+=rel*dt;
       c.userData.wheels.forEach(function(w){w.rotation.x-=(c.userData.speed/3.6)*dt/0.37;});
       if(!c.userData.passed&&c.position.z>3){
-        c.userData.passed=true;
+        c.userData.passed=true;overtakeCount++;
         var gap=Math.abs(c.position.x-player.position.x);
         if(gap>1.75&&gap<3.1&&speed>70){
-          score+=50;nearSound();
+          score+=50;nearCount++;nearSound();
           var nm=$('nearMiss');nm.style.opacity='1';
           setTimeout(function(){nm.style.opacity='0';},750);
         }
@@ -678,8 +872,18 @@ function animate(){
 }
 animate();
 /* test hook */
-window.__jilanRacing={getState:function(){return{state:state,speed:speed,score:score,best:best,x:player.position.x,traffic:traffic.length,version:VERSION};},
-  start:startRace,keys:keys,touch:touch};
+/* update check — naya version ho to UPDATE bar */
+try{
+  fetch('version.json?ts='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){
+    if(v&&v.version&&v.version!==VERSION)$('updateBar').style.display='flex';
+  }).catch(function(){});
+}catch(e){}
+$('btnUpdate').addEventListener('click',function(){location.reload();});
+window.__jilanRacing={getState:function(){return{state:state,speed:speed,score:score,best:best,x:player.position.x,traffic:traffic.length,version:VERSION,tiltOn:tiltOn,tiltVal:tiltVal,horn:!!hornNodes,level:curLevel,timeLeft:timeLeft,distance:distance,near:nearCount,overtake:overtakeCount,unlocked:progress.unlocked};},
+  start:startRace,keys:keys,touch:touch,setTilt:setTilt,hornStart:hornStart,hornStop:hornStop,
+  simulateTilt:function(g){onTilt({gamma:g,beta:0});},
+  testSet:function(o){if(o.distance!==undefined)distance=o.distance;if(o.timeLeft!==undefined)timeLeft=o.timeLeft;
+    if(o.near!==undefined)nearCount=o.near;if(o.score!==undefined)score=o.score;if(o.level!==undefined)curLevel=o.level;}};
 })();
 </script>
 </body>
