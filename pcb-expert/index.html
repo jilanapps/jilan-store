@@ -246,13 +246,13 @@ html,body{overflow-x:hidden}
 <header>
   <div class="logo">🔌</div>
   <div><h1>PCB <span>Expert</span></h1><div class="sub">Board Fault Scanner &amp; Repair Guide</div></div>
-  <div class="badge">v1.9</div>
+  <div class="badge">v1.10</div>
 </header>
 
 <section class="hero">
   <h2>1. Photo lo &nbsp;→&nbsp; 2. Masla chuno &nbsp;→&nbsp; 3. Jawab dekho</h2>
   <p>Board ki photo lo, masla chuno, jawab samne aa jayega. Koi key nahi, koi mushkil step nahi. Photo phone par hi rehti hai.</p>
-  <div class="btns" id="updateWrap"><button class="primary" id="updateBtn" style="flex:1 1 100%;font-size:19px;padding:18px" onclick="checkUpdate()">⬆️ Update Check Karo</button></div>
+  <div class="btns" id="updateWrap"><button class="ghost" id="curVerBtn" style="flex:1;font-size:16px;padding:16px" onclick="showCurVer()">📌 Current Version: v1.10</button><button class="primary" id="updateBtn" style="flex:1;font-size:18px;padding:16px" onclick="checkUpdate()">⬆️ Update Check Karo</button></div>
   <div id="updateStatus" class="hint" style="text-align:center;margin-top:8px">Naya version ho to yahin se download ho kar Install khulega, browser nahi khulega.</div>
   <div id="updateProgWrap" style="display:none;background:#e5e7eb;border-radius:99px;height:16px;margin-top:8px;overflow:hidden"><div id="updateProg" style="height:100%;width:0%;background:#16a34a;transition:width .3s"></div></div>
   <div class="btns" id="dlWrap"><a href="pcb-expert.apk" download style="flex:1;text-decoration:none"><button class="primary" style="width:100%">📱 App Download Karo</button></a></div>
@@ -605,7 +605,7 @@ html,body{overflow-x:hidden}
 </section>
 </div>
 
-<footer>PCB Expert v1.9<br>© 2026 Jilan Apps Official. All Rights Reserved.<br>Design &amp; Developed by <b>Dr Asif</b><br>Scan aur hal andaza hai — pakka fault multimeter test se confirm hota hai.<br>Android app me scan, guide, masla-hal aur calculator bager internet ke chalte hain. Bol kar wala option internet mang sakta hai.</footer>
+<footer>PCB Expert v1.10<br>© 2026 Jilan Apps Official. All Rights Reserved.<br>Design &amp; Developed by <b>Dr Asif</b><br>Scan aur hal andaza hai — pakka fault multimeter test se confirm hota hai.<br>Android app me scan, guide, masla-hal aur calculator bager internet ke chalte hain. Bol kar wala option internet mang sakta hai.</footer>
 </div>
 
 <nav>
@@ -1283,17 +1283,19 @@ function tryRecog(lang){
   catch(e){listening=false;micLabel();voiceMsg('Bol kar wala option abhi nahi chal raha. Masla likh kar bata dein.');}
 }
 
-/* ===== Update button (v1.9) ===== */
-var APP_VC=10;
+/* ===== Update button (v1.10) ===== */
+var APP_VC=11;
 function updStatus(t){var e=document.getElementById('updateStatus');if(e)e.textContent=t;}
 window.onUpdateProgress=function(pct){var w=document.getElementById('updateProgWrap'),b=document.getElementById('updateProg');if(w)w.style.display='block';if(b)b.style.width=pct+'%';updStatus('Update download ho raha hai: '+pct+'%');};
 window.onUpdateState=function(t){updStatus(t);};
+function showCurVer(){updStatus('Current Version: v1.10 hai. Naya version check karne ke liye Update wala button dabayein.');}
+window.onUpdateAvailable=function(name){var b=document.getElementById('updateBtn');if(b){b.textContent='⬆️ Naya Update v'+name+' — Install Karo';b.style.background='#dc2626';}updStatus('Naya update v'+name+' aa gaya hai. Upar laal button dabayein, download progress ke sath hoga, phir Install khulega.');};
 function checkUpdate(){
   if(window.PCBUpdate&&PCBUpdate.check){updStatus('Naya version check ho raha hai...');PCBUpdate.check();return;}
   updStatus('Naya version check ho raha hai...');
   fetch('version.json?x='+Date.now()).then(function(r){return r.json();}).then(function(j){
     if(j.versionCode>APP_VC){updStatus('Naya version v'+j.versionName+' hai. Download ho raha hai...');window.location.href=j.apkUrl||'pcb-expert.apk';}
-    else updStatus('Aap ke paas sab se naya version hai (v1.9).');
+    else updStatus('Aap ke paas sab se naya version hai (v1.10).');
   }).catch(function(){updStatus('Internet nahi mila. Net on kar ke dobara dabayein.');});
 }
 /* App (offline bundle) me download button chhupa do */
