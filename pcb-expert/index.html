@@ -217,13 +217,36 @@ img,video{max-width:100%}
 *{box-sizing:border-box}
 html,body{overflow-x:hidden}
 </style>
+
+<style>
+/* v1.6 preview: photo fault marking like reference */
+.scanbox.has-photo{padding:0;background:#111}
+.scanbox.has-photo img{width:100%;max-height:none;border-radius:0}
+.marker{width:92px;height:72px;border:4px solid #ff0000;border-radius:50%;box-shadow:0 0 0 2px #ffffff88,0 4px 14px #0009;z-index:4;background:transparent}
+.marker:after{content:none}
+.marker .tag{position:absolute;left:50%;bottom:calc(100% + 24px);transform:translateX(-50%);background:#ff0000;color:#fff;font-size:12px;font-weight:900;letter-spacing:.02em;line-height:1;padding:7px 9px;white-space:nowrap;box-shadow:0 3px 10px #0008}
+.marker .tag:before{content:attr(data-n)" "}
+.marker .leader{position:absolute;left:50%;bottom:100%;width:3px;height:26px;background:#ff0000;transform:translateX(-50%) rotate(18deg);transform-origin:bottom}
+.marker.flip .tag{bottom:auto;top:calc(100% + 24px)}
+.marker.flip .leader{bottom:auto;top:100%;transform:translateX(-50%) rotate(198deg);transform-origin:top}
+.marker.left .tag{left:0;transform:none}
+.marker.right .tag{left:auto;right:0;transform:none}
+.faultlist{background:#fff;border:1px solid #fecaca;border-radius:18px;padding:16px;margin-top:12px;color:#1f2937}
+.faultlist h4{font-size:17px;margin-bottom:10px;color:#991b1b}
+.faultlist ol{margin-left:22px;line-height:1.65;font-size:14px}
+.faultlist li{margin:7px 0}
+.faultlist li b{color:#b91c1c}
+.marktools{display:none;gap:10px;flex-wrap:wrap;margin-top:12px}
+.marktools button{flex:1}
+@media(max-width:520px){.marker{width:74px;height:58px;border-width:3px}.marker .tag{font-size:10.5px;padding:6px 7px}}
+</style>
 </head>
 <body>
 <div class="wrap">
 <header>
   <div class="logo">🔌</div>
   <div><h1>PCB <span>Expert</span></h1><div class="sub">Board Fault Scanner &amp; Repair Guide</div></div>
-  <div class="badge">v1.5</div>
+  <div class="badge">v1.6</div>
 </header>
 
 <section class="hero">
@@ -282,7 +305,7 @@ html,body{overflow-x:hidden}
     <option value="tv">📺 TV Board</option>
     <option value="smps">🔋 SMPS / Charger Board</option>
   </select>
-  <div class="result" id="scanResult"></div>
+  <input type="text" id="markLabel" placeholder="Nishan ka naam likho — maslan CPU FAN GAYAB, phir photo par tap karo"><div id="manualFaultList"></div><div class="marktools" id="markTools"><button class="ghost" onclick="downloadMarked()">⬇️ Nishan wali photo save karo</button><button class="ghost" onclick="clearMarks()">Nishan saaf karo</button></div><div class="result" id="scanResult"></div>
 </section>
 
 <section class="card wide" id="hal">
@@ -291,6 +314,9 @@ html,body{overflow-x:hidden}
   <textarea id="maslaText" placeholder="Apna masla yahan likho… maslan: TV me awaz hai lekin tasveer nahi aa rahi"></textarea>
   <div class="examples" id="maslaExamples"></div>
   <div class="btns"><button class="ghost" id="micBtn" onclick="startVoice()">🎙️ Bol Kar Batao</button><button class="primary" onclick="runHal()">💡 Jawab Dekho</button></div>
+  <p class="hint" style="margin-top:12px">Board ki <b>photo</b> bhi yahin se laga sakte ho — photo upar wale scanner me lag jayegi, wahan fault par laal nishan bhi lagenge.</p>
+  <div class="btns"><button class="primary" onclick="document.getElementById('fileCamera').click()">📸 Camera se Photo</button><button class="ghost" onclick="document.getElementById('fileGallery').click()">🖼️ Photo Upload Karo</button></div>
+  <img id="halPhoto" alt="Board photo" style="display:none;width:100%;border-radius:14px;margin-top:12px">
   <p class="hint" id="voiceStatus" style="display:none;margin-top:10px"></p>
   <p class="hint" id="aiStatus" style="display:none;margin-top:10px"></p>
   <div class="result" id="halResult"></div>
@@ -574,7 +600,7 @@ html,body{overflow-x:hidden}
 </section>
 </div>
 
-<footer>PCB Expert v1.5<br>© 2026 Jilan Apps Official. All Rights Reserved.<br>Design &amp; Developed by <b>Dr Asif</b><br>Scan aur hal andaza hai — pakka fault multimeter test se confirm hota hai.<br>Android app me scan, guide, masla-hal aur calculator bager internet ke chalte hain. Bol kar wala option internet mang sakta hai.</footer>
+<footer>PCB Expert v1.6<br>© 2026 Jilan Apps Official. All Rights Reserved.<br>Design &amp; Developed by <b>Dr Asif</b><br>Scan aur hal andaza hai — pakka fault multimeter test se confirm hota hai.<br>Android app me scan, guide, masla-hal aur calculator bager internet ke chalte hain. Bol kar wala option internet mang sakta hai.</footer>
 </div>
 
 <nav>
@@ -592,21 +618,82 @@ var img=document.getElementById('boardImg'),box=document.getElementById('scanbox
 function onPhoto(e){
   var f=e.target.files[0];if(!f)return;
   var r=new FileReader();
-  r.onload=function(){img.src=r.result;img.style.display='block';document.getElementById('placeholder').style.display='none';hasPhoto=true;document.getElementById('scanResult').style.display='none';document.querySelectorAll('.marker').forEach(function(m){m.remove();});marks=0;toast('Photo lag gayi, ab Scan Karo dabao');};
+  r.onload=function(){img.src=r.result;var hp=document.getElementById('halPhoto');if(hp){hp.src=r.result;hp.style.display='block';}img.style.display='block';box.classList.add('has-photo');document.getElementById('guideFrame').style.display='none';faultMarks=[];document.getElementById('placeholder').style.display='none';hasPhoto=true;document.getElementById('scanResult').style.display='none';document.querySelectorAll('.marker').forEach(function(m){m.remove();});marks=0;toast('Photo lag gayi, ab Scan Karo dabao');};
   r.readAsDataURL(f);
   e.target.value='';
+}
+
+if(location.search.indexOf('demo=1')>-1){
+ img.onload=function(){hasPhoto=true;img.style.display='block';box.classList.add('has-photo');document.getElementById('placeholder').style.display='none';document.getElementById('guideFrame').style.display='none';setTimeout(function(){clearMarks();var demo=[[0.52,0.48,'CPU FAN GAYAB','CPU par heatsink/fan gayab hai'],[0.80,0.40,'CPU_FAN KHALI','Laal CPU_FAN connector khali hai, fan ki wire yahan lagegi'],[0.27,0.32,'MITTI / DUST','VGA aur board par mitti jami hai'],[0.45,0.84,'SATA / HDD NAHI','Orange SATA port khali hai, hard disk lagi nazar nahi aa rahi']];demo.forEach(function(d,i){marks=i+1;makeMarker(d[0],d[1],i+1,d[2],d[3]);});document.getElementById('markTools').style.display='flex';renderFaultList();document.getElementById('scanner').scrollIntoView();},300);};
+ img.src='sample-pc.jpg';
 }
 document.getElementById('fileCamera').addEventListener('change',onPhoto);
 document.getElementById('fileGallery').addEventListener('change',onPhoto);
 box.addEventListener('click',function(e){
   if(!hasPhoto||e.target.className==='marker')return;
-  var rect=box.getBoundingClientRect(),m=document.createElement('div');
-  m.className='marker';marks++;m.dataset.n=marks;
-  m.style.left=(e.clientX-rect.left)+'px';m.style.top=(e.clientY-rect.top)+'px';
-  m.title='Shak wali jagah '+marks;
-  m.onclick=function(ev){ev.stopPropagation();toast('Nishan '+m.dataset.n+': is part ko multimeter se test karo');};
-  box.appendChild(m);toast('Nishan lag gaya — is part ko test karo');
+  var ir=img.getBoundingClientRect();
+  if(e.clientX<ir.left||e.clientX>ir.right||e.clientY<ir.top||e.clientY>ir.bottom)return;
+  marks++;
+  var lab=(document.getElementById('markLabel').value.trim()||'SHAK WALI JAGAH').toUpperCase().slice(0,28);makeMarker((e.clientX-ir.left)/ir.width,(e.clientY-ir.top)/ir.height,marks,lab,'Is jagah ko qareeb se dekho aur multimeter se test karo');renderFaultList();
+  document.getElementById('markTools').style.display='flex';
+  toast('Nishan '+marks+' lag gaya — is part ko test karo');
 });
+
+var faultMarks=[];
+function spotLabel(kind){
+ if(kind==='burnt')return 'JALA HISSA';
+ if(kind==='leak')return 'LEAK / CORROSION';
+ if(kind==='darkpart')return 'KALA PART CHECK';
+ return 'SHAK WALI JAGAH';
+}
+function makeMarker(x,y,n,label,detail){
+ var br=box.getBoundingClientRect(),ir=img.getBoundingClientRect();
+ var m=document.createElement('div');m.className='marker';m.dataset.n=n;
+ m.style.left=(ir.left-br.left+x*ir.width)+'px';
+ m.style.top=(ir.top-br.top+y*ir.height)+'px';
+ if(y<0.24)m.classList.add('flip');
+ if(x<0.28)m.classList.add('left');
+ if(x>0.72)m.classList.add('right');
+ m.innerHTML='<span class="leader"></span><span class="tag" data-n="'+n+'">'+label+'</span>';
+ m.title=detail||label;
+ m.onclick=function(ev){ev.stopPropagation();toast('Fault '+n+': '+(detail||label));};
+ box.appendChild(m);
+ faultMarks.push({x:x,y:y,n:n,label:label,detail:detail||label});
+ return m;
+}
+
+function renderFaultList(){
+ var el=document.getElementById('manualFaultList');if(!el)return;
+ if(!faultMarks.length){el.innerHTML='';return;}
+ el.innerHTML='<div class="faultlist"><h4>Ye lo, '+faultMarks.length+' faults mark kar diye hain:</h4><ol>'
+  +faultMarks.map(function(f){return '<li><b>'+f.label+':</b> '+f.detail+'</li>';}).join('')
+  +'</ol></div>';
+}
+function clearMarks(){
+ document.querySelectorAll('.marker').forEach(function(m){m.remove();});
+ faultMarks=[];marks=0;renderFaultList();
+ var t=document.getElementById('markTools');if(t)t.style.display='none';
+ toast('Nishan saaf ho gaye');
+}
+function downloadMarked(){
+ if(!hasPhoto||!faultMarks.length){toast('Pehle scan kar ke nishan lagao');return;}
+ var c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;
+ var x=c.getContext('2d');x.drawImage(img,0,0);
+ var scale=Math.max(2,c.width/900);
+ x.lineWidth=5*scale;x.strokeStyle='#ff0000';x.font='900 '+(24*scale)+'px Arial';x.textBaseline='middle';
+ faultMarks.forEach(function(f){
+   var cx=f.x*c.width,cy=f.y*c.height,rx=70*scale,ry=54*scale;
+   x.beginPath();x.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);x.stroke();
+   var label=f.n+' '+f.label,tw=x.measureText(label).width+22*scale,th=38*scale;
+   var lx=Math.min(Math.max(8,cx-tw/2),c.width-tw-8);
+   var ly=f.y<0.24?cy+ry+34*scale:cy-ry-58*scale;
+   x.beginPath();x.moveTo(cx,cy-ry);x.lineTo(lx+tw/2,ly+th);x.stroke();
+   x.fillStyle='#ff0000';x.fillRect(lx,ly,tw,th);
+   x.fillStyle='#fff';x.fillText(label,lx+11*scale,ly+th/2);
+ });
+ var a=document.createElement('a');a.download='pcb-expert-fault-mark.jpg';a.href=c.toDataURL('image/jpeg',0.92);a.click();
+ toast('Nishan wali photo save ho gayi');
+}
 function analyzePhoto(){
   var W=220,H=Math.max(80,Math.round(220*img.naturalHeight/Math.max(1,img.naturalWidth)));
   if(H>300){H=300;W=Math.round(300*img.naturalWidth/Math.max(1,img.naturalHeight));}
@@ -696,7 +783,7 @@ function runScan(){
   box.classList.add('scanning');
   document.getElementById('scanBtn').textContent='⏳ Photo parhi ja rahi hai…';
   document.getElementById('scanResult').style.display='none';
-  document.querySelectorAll('.marker').forEach(function(m){m.remove();});marks=0;
+  document.querySelectorAll('.marker').forEach(function(m){m.remove();});marks=0;faultMarks=[];
   setTimeout(function(){
     box.classList.remove('scanning');
     document.getElementById('scanBtn').textContent='🔍 Dobara Scan';
@@ -714,7 +801,12 @@ function runScan(){
     var K=KIND[kind];
     var html='<div class="finding" style="border-left-color:var(--acc)"><b>🔍 Board ki qisam: '+K.n+'</b><p>'+(sel==='auto'?'Photo se andaza: '+a.why+'. Galat lage to upar se qisam khud chun kar dobara scan karo.':'Aap ne khud chuna hai.')+'</p></div>';
     if(a.spots.length){
-      html+='<div class="finding"><b>⚠️ Shak wali jaghen: '+a.spots.length+'</b><p>Photo par laal nishan wahi jaghen hain jahan rang badla / jala hua lag raha hai. Har nishan ko qareeb se dekho aur test karo.</p></div>';
+      html+='<div class="faultlist"><h4>Ye lo, '+a.spots.length+' faults mark kar diye hain:</h4><ol>';
+      a.spots.forEach(function(sp,i){
+        var lt=sp.kind==='burnt'?'Jala / garam hua hissa lag raha hai':(sp.kind==='leak'?'Safed nishan, leakage ya corrosion ka shak hai':'Kala part hai, jala ho sakta hai, test karo');
+        html+='<li><b>'+spotLabel(sp.kind)+':</b> '+lt+' — jagah '+jagah(sp.x,sp.y)+'.</li>';
+      });
+      html+='</ol></div>';
       a.spots.forEach(function(sp,i){
         var t,p;
         if(sp.kind==='burnt'){t='Jala / garam hua hissa lag raha hai';p='Is jagah ka rang bhura-kala ho gaya hai — zyada garam hone ya jalne ki nishani. Yahan ke part (MOSFET, resistor, IC) ko diode mode par check karo, track bhi dekho.';}
@@ -730,15 +822,11 @@ function runScan(){
     html+='</ol><div class="warn">⚠️ <b>Safety:</b> Ye report isi photo ko parh kar bani hai, andaza hai — pakka fault multimeter test se confirm hota hai. Power on karne se pehle short check karo. Mains voltage par kaam sirf trained technician kare.</div>';
     r.innerHTML=html;r.style.display='block';
     // nishan photo ke asal hisse par lagao
-    var br=box.getBoundingClientRect(),ir=img.getBoundingClientRect();
     a.spots.forEach(function(sp,i){
-      var m=document.createElement('div');m.className='marker';m.dataset.n=i+1;marks=i+1;
-      m.style.left=(ir.left-br.left+sp.x*ir.width)+'px';
-      m.style.top=(ir.top-br.top+sp.y*ir.height)+'px';
-      m.title='Shak wali jagah '+(i+1);
-      m.onclick=function(ev){ev.stopPropagation();toast('Nishan '+(i+1)+': '+jagah(sp.x,sp.y)+' — is part ko test karo');};
-      box.appendChild(m);
+      marks=i+1;
+      makeMarker(sp.x,sp.y,i+1,spotLabel(sp.kind),jagah(sp.x,sp.y)+' — is part ko test karo');
     });
+    if(a.spots.length){document.getElementById('markTools').style.display='flex';renderFaultList();}
     r.scrollIntoView({behavior:'smooth',block:'nearest'});
     toast('Scan mukammal — '+K.n.replace(/^[^ ]+ /,'')+' ki report tayyar');
   },1600);
