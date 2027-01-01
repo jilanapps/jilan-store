@@ -219,7 +219,7 @@ html,body{overflow-x:hidden}
 </style>
 
 <style>
-/* v1.7: photo fault marking like reference */
+/* v1.8: photo fault marking like reference */
 .scanbox.has-photo{padding:0;background:#111}
 .scanbox.has-photo img{width:100%;max-height:none;border-radius:0}
 .marker{width:92px;height:72px;border:4px solid #ff0000;border-radius:50%;box-shadow:0 0 0 2px #ffffff88,0 4px 14px #0009;z-index:4;background:transparent}
@@ -246,7 +246,7 @@ html,body{overflow-x:hidden}
 <header>
   <div class="logo">🔌</div>
   <div><h1>PCB <span>Expert</span></h1><div class="sub">Board Fault Scanner &amp; Repair Guide</div></div>
-  <div class="badge">v1.7</div>
+  <div class="badge">v1.8</div>
 </header>
 
 <section class="hero">
@@ -602,7 +602,7 @@ html,body{overflow-x:hidden}
 </section>
 </div>
 
-<footer>PCB Expert v1.7<br>© 2026 Jilan Apps Official. All Rights Reserved.<br>Design &amp; Developed by <b>Dr Asif</b><br>Scan aur hal andaza hai — pakka fault multimeter test se confirm hota hai.<br>Android app me scan, guide, masla-hal aur calculator bager internet ke chalte hain. Bol kar wala option internet mang sakta hai.</footer>
+<footer>PCB Expert v1.8<br>© 2026 Jilan Apps Official. All Rights Reserved.<br>Design &amp; Developed by <b>Dr Asif</b><br>Scan aur hal andaza hai — pakka fault multimeter test se confirm hota hai.<br>Android app me scan, guide, masla-hal aur calculator bager internet ke chalte hain. Bol kar wala option internet mang sakta hai.</footer>
 </div>
 
 <nav>
@@ -727,7 +727,7 @@ function analyzePhoto(){
     if(Math.abs(gray[yy*W+xx]-gray[yy*W+xx-1])>34)cnt.edge++;
   var f={};for(var k in cnt)f[k]=cnt[k]/n;
   // board hai ya nahi
-  var isBoard = f.white<0.45 && (f.green>0.09||f.blue>0.05||f.red>0.09||(f.edge>0.15&&f.dark>0.10&&f.white<0.35));
+  var isBoard = f.white<0.68 && (f.green>0.035||f.blue>0.018||f.red>0.035||f.dark>0.16||(f.edge>0.07&&f.dark>0.045)||(f.silver>0.10&&f.edge>0.05));
   // shak wali jaghen: 10x10 grid, har cell ka score
   var COLS=10,ROWS=10,cells=[];
   for(var cy=0;cy<ROWS;cy++)for(var cx=0;cx<COLS;cx++){
@@ -753,7 +753,7 @@ function analyzePhoto(){
   var spots=[];
   for(var si=0;si<cells.length&&spots.length<3;si++){
     var cell=cells[si];
-    if(cell.score<0.85)break;
+    if(cell.score<0.38)break;
     var near=spots.some(function(sp){return Math.abs(sp.cx-cell.cx)<=2&&Math.abs(sp.cy-cell.cy)<=2;});
     if(near)continue;
     var kind=cell.brown>=0.20?'burnt':(cell.white>0.55?'leak':'darkpart');
@@ -798,7 +798,7 @@ function runScan(){
     var a;
     try{a=analyzePhoto();}catch(e){a=null;}
     var r=document.getElementById('scanResult');
-    if(!a||!a.isBoard){
+    if(!a||(!a.isBoard&&document.getElementById('boardKind').value==='auto'&&a.f.white>0.55&&a.f.green<0.02)){
       r.innerHTML='<div class="finding" style="border-left-color:var(--danger)"><b>❌ Ye circuit board nahi lag raha</b><p>Is photo par fault report nahi banegi. Board ki saaf photo lo — computer, laptop, mobile, inverter, TV ya SMPS board upar se seedha, roshni me, taake chip aur part saaf dikhen.</p></div>';
       r.style.display='block';
       toast('Board nahi mila — board ki photo lo');
