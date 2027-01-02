@@ -3169,7 +3169,7 @@ try {
    dabane se APK download hoti hai (Android DownloadManager) aur
    notification se install hoti hai. APP_VERSION har APK release par
    barhao — yehi version.json se compare hota hai. */
-var APP_VERSION = 'v107';
+var APP_VERSION = 'v108';
 /* ---------- social links (Design 4, 2026-11-17) ----------
    SIRF More menu wale developer card ("Developed by Dr Asif") me gol
    FB / TikTok / WhatsApp icon button dikhate hain — likhe hue
@@ -3486,8 +3486,11 @@ function qAll0(coll, cb){
       var _ids = {}; list.forEach(function(o){ _ids[o.id] = 1; });
       var _full = list.length < _lim; var _minC = Infinity; list.forEach(function(o){ var c = +o.createdAt || 0; if (c < _minC) _minC = c; });
       var _qIds = {}; try { lsGet(LS.queue).forEach(function(op){ if (op && op.coll === coll) { if (op.obj && op.obj.id) _qIds[op.obj.id] = 1; if (op.id) _qIds[op.id] = 1; } }); } catch(e){}
-      lsSet(k, lsGet(k).filter(function(x){ if (!x || x.demo) return false; if (_ids[x.id] || _qIds[x.id]) return true; if (_full) return false; return (+x.createdAt || 0) < _minC; }));
-      list.forEach(function(o){ cacheUpsert(coll, o); });
+      /* v108-speed: aik hi cache write. Pehle har doc par cacheUpsert
+         poora array dobara parse/stringify karta tha — 708 donors par
+         app hang ho jati thi (Close app / Wait dialog). */
+      var _keep = lsGet(k).filter(function(x){ if (!x || x.demo || _ids[x.id]) return false; if (_qIds[x.id]) return true; if (_full) return false; return (+x.createdAt || 0) < _minC; });
+      lsSet(k, list.concat(_keep));
       cb(list, true); })
     .catch(function(err){ try { console.error('[BDBS] qAll ' + coll + ' failed: ' + ((err && err.code) || 'error'), err); } catch(e){} cb(lsGet(lsKey(coll))); }); }
   else { cb(lsGet(lsKey(coll))); }
@@ -4157,6 +4160,7 @@ function donorNoSort(a, b){
   if (na !== nb) return na - nb;
   return (b.createdAt||0)-(a.createdAt||0);
 }
+function findShowMore(){ window._findLimit = (window._findLimit || 60) + 60; searchDonors(); }
 function searchDonors(){
   var g = _fGroup, c = val('fCity').toLowerCase();
   var availOnly = document.getElementById('fAvail') && document.getElementById('fAvail').checked;
@@ -4177,7 +4181,10 @@ function searchDonors(){
       return;
     }
     var head = '<p class="mut">' + out.length + ' donor(s) found. Contact the donor directly on the number below.</p>';
-    box.innerHTML = head + '<div class="donor-grid">' + out.map(function(d){
+    /* v108-speed: saaray cards aik sath render karne se phone hang
+       hota tha (708 donors). Pehle 60, phir Show More se aur. */
+    var _shown = Math.min(out.length, window._findLimit || 60);
+    box.innerHTML = head + '<div class="donor-grid">' + out.slice(0, _shown).map(function(d){
       var st = donorStatus(d.lastDonation);
       var ph = d.phone || phoneById[d.id] || '';
       var card = '<div class="donor-card"><div class="dc-top"><span class="bgpill">' + esc(d.group) + '</span><span class="status-pill ' + ((d.available === false || !st.ok) ? 'cool' : 'ok') + '">● ' + (d.available === false ? 'Unavailable' : st.label) + '</span></div>' +
@@ -4198,7 +4205,7 @@ function searchDonors(){
         card += '<div class="mut small">📵 Number hidden during cooldown \u2014 available in ' + st.daysLeft + ' day(s).</div>';
       }
       return card + '</div>';
-    }).join('') + '</div>';
+    }).join('') + '</div>' + (out.length > _shown ? '<div style="text-align:center;margin:16px 0"><button class="btn" onclick="findShowMore()">Show More Donors (' + _shown + ' / ' + out.length + ')</button></div>' : '');
   };
   qAll('donorsPublic', function(ds){
     if (admin) {
